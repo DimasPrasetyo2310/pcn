@@ -69,10 +69,75 @@ function friendlyError(error) {
   return msg || 'Login gagal. Coba lagi.';
 }
 
-// Jika sudah login, langsung ke dashboard.
+// ---- Wajib ganti password (akun yang masih memakai password default) ----
+const pwForm = document.getElementById('pw-form');
+const pwNew = document.getElementById('pw-new');
+const pwNew2 = document.getElementById('pw-new2');
+const pwError = document.getElementById('pw-error');
+const pwSubmit = document.getElementById('pw-submit');
+let pwEmail = '', pwTarget = DASHBOARD_URL;
+
+async function mustChange() {
+  try { const { data, error } = await sb.rpc('pw_must_change'); return !error && data === true; }
+  catch (e) { return false; }
+}
+function pwChecks() {
+  const a = pwNew.value, b = pwNew2.value, local = (pwEmail.split('@')[0] || '').toLowerCase();
+  const parts = local.split(/[._-]+/).filter(x => x.length >= 3);
+  return {
+    len: a.length >= 8,
+    mix: /[a-z]/i.test(a) && /\d/.test(a),
+    def: !!a && !/mitra10/i.test(a) && !parts.some(x => a.toLowerCase().includes(x)),
+    same: !!a && a === b
+  };
+}
+function pwPaint() {
+  const c = pwChecks();
+  document.querySelectorAll('#pw-rules li').forEach(li => li.classList.toggle('ok', !!c[li.dataset.r]));
+  return c.len && c.mix && c.def && c.same;
+}
+function showPwForm(email, target) {
+  pwEmail = email || ''; pwTarget = target || DASHBOARD_URL;
+  document.getElementById('pw-who').textContent = pwEmail;
+  form.hidden = true; pwForm.hidden = false;
+  const bl = document.getElementById('back-link'); if (bl) bl.hidden = true;
+  document.querySelector('h1').textContent = 'Ganti Password';
+  document.querySelector('.sub').hidden = true;
+  pwPaint(); pwNew.focus();
+}
+const pwInput = () => { pwError.hidden = true; pwPaint(); };
+pwNew.addEventListener('input', pwInput); pwNew2.addEventListener('input', pwInput);
+document.getElementById('pw-logout').addEventListener('click', async (e) => {
+  e.preventDefault(); try { await sb.auth.signOut(); } catch (err) {} window.location.replace('login.html');
+});
+pwForm.addEventListener('submit', async (e) => {
+  e.preventDefault(); pwError.hidden = true;
+  if (!pwPaint()) { pwError.textContent = 'Password baru belum memenuhi semua syarat di atas.'; pwError.hidden = false; return; }
+  pwSubmit.disabled = true; pwSubmit.textContent = 'Menyimpan…';
+  try {
+    const { error } = await sb.auth.updateUser({ password: pwNew.value });
+    if (error) throw error;
+    const { data, error: e2 } = await sb.rpc('pw_changed');
+    if (e2) throw e2;
+    if (!data || !data.ok) throw new Error(data && data.err === 'default' ? 'Password baru tidak boleh sama dengan password default.' : 'Password belum tersimpan, coba lagi.');
+    window.location.replace(pwTarget); return;
+  } catch (err) {
+    const m = (err && err.message) || '';
+    pwError.textContent = /different from the old|same.*password/i.test(m) ? 'Password baru harus berbeda dari password lama.'
+      : /weak|short|least/i.test(m) ? 'Password terlalu lemah. Gunakan minimal 8 karakter berisi huruf dan angka.'
+      : friendlyError(err);
+    pwError.hidden = false;
+  }
+  pwSubmit.disabled = false; pwSubmit.textContent = 'Simpan password baru';
+});
+
+// Jika sudah login: wajib ganti password dulu bila masih default, lalu ke dashboard.
 if (sb) {
-  sb.auth.getSession().then(({ data }) => {
-    if (data && data.session) window.location.replace(targetFor(data.session.user.email));
+  sb.auth.getSession().then(async ({ data }) => {
+    if (!(data && data.session)) return;
+    const em = data.session.user.email, tg = targetFor(em);
+    if (await mustChange()) { showPwForm(em, tg); return; }
+    window.location.replace(tg);
   });
 } else {
   showFormError('Konfigurasi belum lengkap: isi SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY di public/config.js.');
@@ -95,6 +160,10 @@ form.addEventListener('submit', async (event) => {
     const { error } = await sb.auth.signInWithPassword({ email: loginEmail, password });
     if (error) {
       showFormError(friendlyError(error));
+    } else if (await mustChange()) {
+      showPwForm(loginEmail, targetFor(loginEmail));
+      submitBtn.disabled = false; submitBtn.textContent = 'Masuk';
+      return;
     } else {
       window.location.href = targetFor(loginEmail);
       return;
