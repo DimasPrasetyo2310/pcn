@@ -7,7 +7,7 @@
 --  * license_status(store): dipakai dashboard saat dibuka; bila ok=false tampil layar "Akses diblokir".
 -- Memberi izin store baru (jalankan di SQL Editor sebagai pemilik):
 --   insert into public.store_licenses(store_code,store_name,approved_by,note)
---   values ('10xxx','MITRA10 Nama Store','dimasprasetyo2310@gmail.com','izin tertulis ...');
+--   values ('10xxx','MITRA10 Nama Store','email-admin@contoh.com','izin tertulis ...');
 -- Mencabut izin:  update public.store_licenses set status='revoked' where store_code='10xxx';
 -- Catatan: dashboard.js juga memakai konstanta D.code='10005' dan menolak file (Sales Detail, NAV, Stock Movement)
 -- yang berisi kode store lain. Untuk store lain perlu ubah D.code di salinan kodenya, dan itu pun tetap

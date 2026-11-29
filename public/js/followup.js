@@ -659,7 +659,7 @@ document.querySelectorAll('th [data-sort]').forEach(b=>b.addEventListener('click
 /* ---------- Boot ---------- */
 const bootMsg=(t,out)=>{$('boot-msg').textContent=t;$('boot-out').hidden=!out;$('boot').hidden=false;$('app').hidden=true};
 const toLogin=()=>{try{sessionStorage.setItem('mitra10_next','followup.html')}catch(e){}location.replace('login.html?next=followup.html')};
-const signOut=async()=>{try{if(SB)await SB.auth.signOut()}catch(e){}location.replace('index.html')};
+const signOut=async()=>{try{if(SB)await SB.auth.signOut()}catch(e){}try{sessionStorage.clear()}catch(e){} location.replace('index.html')};
 $('btn-pin').addEventListener('click',()=>{dlgMsg('pin-msg','');$('pin-1').value='';$('pin-2').value='';$('dlg-pin').showModal();$('pin-1').focus()});
 $('pin-save').addEventListener('click',async()=>{
   const a=$('pin-1').value,b=$('pin-2').value;

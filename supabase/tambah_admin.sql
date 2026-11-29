@@ -7,7 +7,7 @@
 -- =====================================================================
 do $$
 declare
-  v_email    text := 'dimasprasetyo2310@gmail.com';   -- <- email akun admin
+  v_email    text := 'email-admin@contoh.com';   -- <- email akun admin
   v_password text := 'GANTI-PASSWORD-ANDA';           -- <- password, minimal 6 karakter
   v_id uuid;
 begin

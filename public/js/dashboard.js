@@ -1947,7 +1947,7 @@ async function boot(){
   document.addEventListener('visibilitychange',refresh);
   addEventListener('focus',refresh);
 }
-const signOut=async()=>{ try{ if(SB) await SB.auth.signOut(); }catch(e){} location.replace('index.html'); };
+const signOut=async()=>{ try{ if(SB) await SB.auth.signOut(); }catch(e){} try{sessionStorage.clear()}catch(e){} location.replace('index.html'); };
 $('logout').addEventListener('click',signOut); $('boot-out').addEventListener('click',signOut);
 boot().catch(e=>bootMsg('Gagal memulai: '+(e&&e.message||e),true));
 

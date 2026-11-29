@@ -359,7 +359,7 @@ window.YTD={
 /* ---------------- boot ---------------- */
 const bootMsg=(t,showOut)=>{$('boot-msg').textContent=t;$('boot-out').hidden=!showOut;$('boot').hidden=false;$('app').hidden=true};
 const toLogin=()=>{try{sessionStorage.setItem('mitra10_next','ytd.html')}catch(e){}location.replace('login.html?next=ytd.html')};
-const signOut=async()=>{try{if(SB)await SB.auth.signOut()}catch(e){}location.replace('index.html')};
+const signOut=async()=>{try{if(SB)await SB.auth.signOut()}catch(e){}try{sessionStorage.clear()}catch(e){} location.replace('index.html')};
 $('logout').addEventListener('click',signOut);$('boot-out').addEventListener('click',signOut);
 $('btn-up').addEventListener('click',()=>$('upfile').click());$('boot-up').addEventListener('click',()=>$('upfile').click());
 $('upfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('boot').hidden=true;$('app').hidden=false;upload(f)});
