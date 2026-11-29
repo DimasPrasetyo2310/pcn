@@ -218,3 +218,5 @@ grant execute on function public.sp_pin_state(text,text), public.sp_pin_create(t
   public.fu_sp_tasks(text,text), public.fu_sp_send(text,text,bigint,bigint,text), public.fu_sp_status(text,text,bigint,text,text)
   to anon, authenticated;
 grant execute on function public.sp_link_pin_reset(text,text), public.sp_link_pin_list(text) to authenticated;
+
+revoke all on function public.sp_link_pin_reset(text,text), public.sp_link_pin_list(text) from anon;
