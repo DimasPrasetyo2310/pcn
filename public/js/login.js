@@ -149,7 +149,14 @@ fgForm.addEventListener('submit', async (e) => {
     const { error } = await sb.rpc('pw_reset_request', { p_email: em });
     if (error) throw error;
     msg.style.background = ''; msg.style.color = '';
-    msg.textContent = 'Permintaan terkirim. Hubungi admin untuk mendapatkan password sementara. Jika email terdaftar sebagai akun tim, permintaan Anda akan muncul di daftar admin.';
+    msg.textContent = 'Permintaan tercatat. Kirim pesan ke admin lewat tombol WhatsApp di bawah supaya cepat diproses. Admin akan memberikan password sementara kepada Anda.';
+    if (CFG.ADMIN_WA) {
+      const t = new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const text = 'Permintaan reset password dashboard\nEmail: ' + em + '\nWaktu: ' + t + '\n\nSetujui di dashboard: ' + (CFG.DASHBOARD_URL || '') + '#reset-akun';
+      const a = document.createElement('a'); a.className = 'wa-btn'; a.target = '_blank'; a.rel = 'noopener';
+      a.href = 'https://wa.me/' + CFG.ADMIN_WA + '?text=' + encodeURIComponent(text); a.textContent = '💬 Kirim ke admin via WhatsApp';
+      msg.appendChild(a);
+    }
   } catch (err) { msg.style.background = '#fdeae8'; msg.style.color = '#b4271c'; msg.textContent = friendlyError(err); }
   msg.hidden = false; btn.disabled = false;
 });

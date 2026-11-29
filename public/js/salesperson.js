@@ -278,18 +278,23 @@ function mvRender(){
 }
 // ---- PIN 4 angka link salesperson ----
 function pinReset(){ PSTEP=null; $('pin-step').hidden=true; $('pin1').value=''; $('pin2').value=''; $('go').textContent='Lanjut'; }
+// Tombol WhatsApp ke admin untuk permintaan reset PIN
+function waAdminBtn(){ const C=window.APP_CONFIG||{}; if(!C.ADMIN_WA||!PSTEP) return '';
+  const t=new Date().toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const msg='Permintaan reset PIN link pencapaian\nNama: '+(PSTEP.name||'-')+'\nKode: '+PSTEP.id+'\nWaktu: '+t+'\n\nSetujui di dashboard: '+(C.DASHBOARD_URL||'')+'#reset-pin';
+  return '<a class="wa-btn" href="https://wa.me/'+C.ADMIN_WA+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">💬 Kirim ke admin via WhatsApp</a>'; }
 async function pinStart(code,msg){
   showErr(''); const {data,error}=await SB.rpc('sp_pin_state',{p_key:KEY,p_code:code});
   if(error||!data){ showLogin(); showErr('Gagal terhubung. Periksa internet Anda lalu coba lagi.'); return; }
   if(!data.ok){ showLogin(); showErr(data.err==='key'?'Link tidak valid atau sudah dicabut. Minta link terbaru ke Team Leader.':'Terjadi kesalahan, coba lagi.'); return; }
   if(!data.found){ pinReset(); showLogin(); showErr('Kode tidak ditemukan di jadwal bulan ini. Periksa kembali kode Anda.'); return; }
   TYPED=code; lsSet(SKEY,code);
-  PSTEP={mode:data.has_pin?'login':'create', code};
+  PSTEP={mode:data.has_pin?'login':'create', code, name:data.name||'', id:data.id||code};
   const nm=esc(data.name||'');
   $('pin-hd').innerHTML=data.has_pin?'<b>'+nm+'</b>Masukkan PIN 4 angka Anda.':'<b>Halo, '+nm+'</b>Ini pertama kali Anda membuka link. Buat PIN 4 angka yang mudah Anda ingat. PIN ini dipakai setiap membuka link dan jangan dibagikan ke orang lain.';
   $('pin1-l').textContent=data.has_pin?'PIN':'PIN baru (4 angka)'; $('pin2-w').hidden=data.has_pin;
   $('pin-tip').innerHTML=!data.has_pin?'Hindari PIN yang mudah ditebak seperti 1234 atau 0000.'
-    : data.reset_pending?'⏳ Permintaan reset PIN Anda sudah dikirim dan <b>menunggu persetujuan admin</b>. Setelah disetujui, buka link ini lagi untuk membuat PIN baru.'
+    : data.reset_pending?'⏳ Permintaan reset PIN Anda sudah dikirim dan <b>menunggu persetujuan admin</b>. Setelah disetujui, buka link ini lagi untuk membuat PIN baru.'+waAdminBtn()
     : 'Lupa PIN? <button type="button" class="linkbtn" data-pinreq>Minta reset PIN ke admin</button>';
   $('pin-step').hidden=false; $('pin1').value=''; $('pin2').value=''; $('go').textContent=data.has_pin?'Masuk':'Simpan PIN & masuk';
   showLogin(); if(msg) showErr(msg); if(data.wait) showErr('Terlalu banyak salah PIN. Coba lagi dalam '+data.wait+' menit.');
@@ -366,7 +371,7 @@ function init(){
   $('pin-step').addEventListener('click',async e=>{ const b=e.target.closest('[data-pinreq]'); if(!b||!PSTEP) return;
     if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Ya, kirim permintaan reset'; return; }
     b.disabled=true; let r=null; try{ r=(await SB.rpc('sp_pin_reset_request',{p_key:KEY,p_code:PSTEP.code})).data; }catch(x){}
-    if(r&&r.ok){ $('pin-tip').innerHTML='⏳ Permintaan reset PIN sudah dikirim dan <b>menunggu persetujuan admin</b>. Setelah disetujui, buka link ini lagi untuk membuat PIN baru.'; showErr(''); }
+    if(r&&r.ok){ $('pin-tip').innerHTML='⏳ Permintaan reset PIN sudah tercatat. <b>Kirim pesan ke admin</b> lewat tombol di bawah supaya cepat disetujui, lalu buka link ini lagi untuk membuat PIN baru.'+waAdminBtn(); showErr(''); }
     else { b.disabled=false; b.textContent='Gagal, coba lagi'; } });
   // Tombol Ots: salin kode salesperson lengkap (untuk kolom Username Ots) + kirim kode di link (?u=) bila Ots kelak mendukungnya
   $('ots-cp').addEventListener('click',()=>{ const id=(RD&&RD.p&&RD.p.id)||'', b=$('ots-cp'); if(!id) return;

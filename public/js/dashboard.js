@@ -850,7 +850,11 @@ async function spLoadRole(email){
   spMgr=!!m; spJab=m?(m.jabatan||'Manager'):'';
   if(m&&$('who-role')) $('who-role').textContent=spJab; else if(canWrite===true&&$('who-role')) $('who-role').textContent='Team Leader';
   try{ const { data:st } = await SB.rpc('sp_pin_status'); pinInfo=st||null; }catch(e){ pinInfo=null; }
-  if(pinInfo&&pinInfo.role==='admin'){ pinLinkBadge(); pwAdmBadge(); const pa=$('pw-adm'); if(pa) pa.hidden=false; }
+  if(pinInfo&&pinInfo.role==='admin'){ pinLinkBadge(); pwAdmBadge(); const pa=$('pw-adm'); if(pa) pa.hidden=false;
+    // Dibuka dari link WhatsApp: langsung tampilkan daftar persetujuan
+    let op=location.hash; try{ if(!/^#reset-/.test(op)) op=sessionStorage.getItem('mitra10_open')||''; sessionStorage.removeItem('mitra10_open'); }catch(e){}
+    if(op==='#reset-pin') pinLinkAdmin(); else if(op==='#reset-akun') pwAdmin();
+    if(/^#reset-/.test(location.hash)) try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} }
   const pb=$('sp-pinbtns'); if(pb){ pb.hidden=!(pinInfo&&(pinInfo.role==='editor'||pinInfo.role==='admin')); const ad=$('pin-adm'); if(ad) ad.hidden=!(pinInfo&&pinInfo.role==='admin'); const nt=$('pin-note'); if(nt) nt.textContent=(pinInfo&&!pinInfo.has_pin&&pinInfo.role!=='viewer')?'PIN approval Anda belum diatur. Minta admin mengatur PIN.':''; }
   renderSP(true);
 }
@@ -1860,7 +1864,7 @@ async function licCheck(){
   return true;
 }
 const bootMsg=(t,showOut)=>{ $('boot-msg').textContent=t; $('boot-out').hidden=!showOut; bootEl.hidden=false; appEl.hidden=true; $('psdock').hidden=true; };
-const toLogin=()=>{ try{sessionStorage.setItem('mitra10_next','dashboard.html')}catch(e){} location.replace('login.html?next=dashboard.html'); };
+const toLogin=()=>{ try{sessionStorage.setItem('mitra10_next','dashboard.html'); if(/^#reset-(pin|akun)$/.test(location.hash)) sessionStorage.setItem('mitra10_open',location.hash);}catch(e){} location.replace('login.html?next=dashboard.html'); };
 async function loadAll(){
   if(!SB) return;
   if(TIM){
