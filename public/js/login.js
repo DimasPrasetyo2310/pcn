@@ -64,6 +64,7 @@ function validate(email, password) {
 function friendlyError(error) {
   const msg = (error && error.message) || '';
   if (/invalid login credentials/i.test(msg)) return 'Email/ID atau password/PIN salah.';
+  if (/banned/i.test(msg)) return 'Akun ini sudah dinonaktifkan. Hubungi admin jika ini keliru.';
   if (/email not confirmed/i.test(msg)) return 'Email belum dikonfirmasi. Cek kotak masuk Anda.';
   if (/failed to fetch|network/i.test(msg)) return 'Tidak bisa terhubung ke server. Periksa koneksi internet Anda.';
   return msg || 'Login gagal. Coba lagi.';
