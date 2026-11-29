@@ -288,7 +288,9 @@ async function pinStart(code,msg){
   const nm=esc(data.name||'');
   $('pin-hd').innerHTML=data.has_pin?'<b>'+nm+'</b>Masukkan PIN 4 angka Anda.':'<b>Halo, '+nm+'</b>Ini pertama kali Anda membuka link. Buat PIN 4 angka yang mudah Anda ingat. PIN ini dipakai setiap membuka link dan jangan dibagikan ke orang lain.';
   $('pin1-l').textContent=data.has_pin?'PIN':'PIN baru (4 angka)'; $('pin2-w').hidden=data.has_pin;
-  $('pin-tip').textContent=data.has_pin?'Lupa PIN? Minta Team Leader me-reset PIN Anda.':'Hindari PIN yang mudah ditebak seperti 1234 atau 0000.';
+  $('pin-tip').innerHTML=!data.has_pin?'Hindari PIN yang mudah ditebak seperti 1234 atau 0000.'
+    : data.reset_pending?'⏳ Permintaan reset PIN Anda sudah dikirim dan <b>menunggu persetujuan admin</b>. Setelah disetujui, buka link ini lagi untuk membuat PIN baru.'
+    : 'Lupa PIN? <button type="button" class="linkbtn" data-pinreq>Minta reset PIN ke admin</button>';
   $('pin-step').hidden=false; $('pin1').value=''; $('pin2').value=''; $('go').textContent=data.has_pin?'Masuk':'Simpan PIN & masuk';
   showLogin(); if(msg) showErr(msg); if(data.wait) showErr('Terlalu banyak salah PIN. Coba lagi dalam '+data.wait+' menit.');
   $('pin1').focus();
@@ -360,6 +362,12 @@ function init(){
   $('t-body').addEventListener('click',e=>{const c=e.target.closest('td[data-d]');if(c)openPop('Item terjual · '+fd(c.dataset.d),fdl(c.dataset.d),[c.dataset.d])});
   $('code').addEventListener('input',()=>{ if(PSTEP){ pinReset(); showErr(''); } });
   $('pinchg').addEventListener('click',pinChangeDlg);
+  // Lupa PIN: kirim permintaan reset (harus disetujui admin di dashboard)
+  $('pin-step').addEventListener('click',async e=>{ const b=e.target.closest('[data-pinreq]'); if(!b||!PSTEP) return;
+    if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Ya, kirim permintaan reset'; return; }
+    b.disabled=true; let r=null; try{ r=(await SB.rpc('sp_pin_reset_request',{p_key:KEY,p_code:PSTEP.code})).data; }catch(x){}
+    if(r&&r.ok){ $('pin-tip').innerHTML='⏳ Permintaan reset PIN sudah dikirim dan <b>menunggu persetujuan admin</b>. Setelah disetujui, buka link ini lagi untuk membuat PIN baru.'; showErr(''); }
+    else { b.disabled=false; b.textContent='Gagal, coba lagi'; } });
   // Tombol Ots: salin kode salesperson lengkap (untuk kolom Username Ots) + kirim kode di link (?u=) bila Ots kelak mendukungnya
   $('ots-cp').addEventListener('click',()=>{ const id=(RD&&RD.p&&RD.p.id)||'', b=$('ots-cp'); if(!id) return;
     const ok=()=>{ b.textContent='✓ Tersalin'; clearTimeout(b._h); b._h=setTimeout(()=>{b.textContent='📋 Salin kode'},2500); };
