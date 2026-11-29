@@ -117,7 +117,7 @@ function build(){
     return frame('Detail kategori · '+f.esc(sc.name),'<div class="cols c64"><div>'+tb+hm+'</div><div>'+sp+'</div></div>',i,n)}});
   // 4. Detail master brand
   S.push({t:'Master brand',h:(i,n)=>{
-    const up=D.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,9), dn=D.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,9);
+    const up=D.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,10), dn=D.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,10);
     const mx=Math.max(1,...up.map(b=>b.d),...dn.map(b=>-b.d));
     const list=(arr,c)=>arr.length?'<div class="hb">'+arr.map(b=>'<div class="r"><div class="n">'+f.esc(b.n)+'<small>'+f.rp(b.v[0])+' → '+f.rp(b.v[1])+'</small></div><div class="bw"><i style="width:'+Math.max(2,Math.round(100*Math.abs(b.d)/mx))+'%;background:'+c+'"></i></div><div class="v '+cls(b.d)+'">'+f.rp(b.d)+'<small>'+(b.v[0]?f.sg(f.gr(b.v[0],b.v[1])):'Baru')+'</small></div></div>').join('')+'</div>':'<div class="note-s">Tidak ada.</div>';
     const top=D.brands.slice().sort((a,b)=>b.v[1]-a.v[1]).slice(0,5);

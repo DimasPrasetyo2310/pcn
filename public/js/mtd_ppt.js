@@ -279,7 +279,7 @@ function build(){
   {const tops=X.pbBrands.slice().sort((a,b)=>b.ty-a.ty).slice(0,4);for(let g=0;g<tops.length;g+=2){const pair=tops.slice(g,g+2);
     S.push({t:'Item per brand PB/EB '+(g/2+1),h:(i,n)=>frame('10 item teratas per brand Private & Exclusive · '+esc(scName),'<div class="cols" style="grid-template-columns:'+(pair.length>1?'1fr 1fr':'1fr')+';gap:18px">'+pair.map((b,k)=>ibox(b,itemsOf(b.n,'s'),'s',k,[b.t==='Private Brand'?'PB':'EB',TBC[b.t]])).join('')+'</div>',i,n)})}}
   // 4 Master brand
-  S.push({t:'Master brand',h:(i,n)=>{const up=X.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,9),dn=X.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,9);
+  S.push({t:'Master brand',h:(i,n)=>{const up=X.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,10),dn=X.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,10);
     return frame('Detail master brand · '+esc(scName),'<div class="cols"><div><div class="s-h3 a fade"><i></i>Penyumbang kenaikan terbesar</div>'+hbars(up,'#0e6b49')+'</div><div><div class="s-h3 a fade"><i></i>Penurunan terbesar</div>'+hbars(dn,'#b4271c')+'</div></div>',i,n)}});
   // 4b 10 item per master brand: 2 brand naik & 2 brand turun terbesar
   {const up=X.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,2),dn=X.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,2);
