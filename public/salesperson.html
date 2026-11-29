@@ -74,6 +74,10 @@
     .pill{display:inline-block;min-width:38px;padding:2px 8px;border-radius:99px;background:#eef1f7;font-weight:700;font-size:12.5px;text-align:center}
     .pill.w{background:#e5edfb;color:#1d4fa8}
     .note{margin:10px 2px 0;color:var(--ink3);font-size:12.5px}
+    .pin4{letter-spacing:.6em;font-size:22px!important;text-align:center;max-width:180px}
+    .ots{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:11px 14px;border-radius:10px;background:#fff7e0;border:1.5px solid #f0c75a;color:#6b4a00;font-weight:700;text-decoration:none}.ots:hover{background:#ffefc2}.ots small{font-weight:500;color:#8a6a1f}
+    .pinhd{margin:16px 0 4px;padding:10px 12px;border-radius:10px;background:#eef3fb;border:1px solid #cdd9ee;color:#1d3557;font-size:13.5px;line-height:1.45}.pinhd b{display:block;font-size:15px}
+    .lpov{position:fixed;inset:0;background:rgba(15,37,71,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}.lpov[hidden]{display:none}.lpov .dlg{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:340px}.lpov h3{margin:0 0 6px}.lpov label{display:block;margin-top:10px;font-size:13px;font-weight:600}.lpov .row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
     .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
     td.p{font-weight:800}
     .clk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}.clk:hover{background:#fff6dc}
@@ -128,7 +132,14 @@ body{background:#e8edf5}
         <label for="code">Kode salesperson</label>
         <input id="code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: S10005-0000000118" required>
         <p class="note" style="margin-top:6px">Boleh hanya angka belakangnya, misalnya 118.</p>
-        <button class="btn" id="go" type="submit">Lihat pencapaian</button>
+        <div id="pin-step" hidden>
+          <div class="pinhd" id="pin-hd"></div>
+          <label for="pin1" id="pin1-l">PIN</label>
+          <input id="pin1" class="pin4" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+          <div id="pin2-w" hidden><label for="pin2">Ulangi PIN</label><input id="pin2" class="pin4" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+          <p class="note" id="pin-tip"></p>
+        </div>
+        <button class="btn" id="go" type="submit">Lanjut</button>
         <div class="err" id="err" role="alert" hidden></div>
       </form>
     </section>
@@ -137,13 +148,14 @@ body{background:#e8edf5}
       <div class="card">
         <div class="who">
           <div><h1 id="v-name"></h1><div class="code" id="v-code"></div></div>
-          <div class="row"><button class="btn ghost" id="reload" type="button">Muat ulang</button><button class="btn ghost" id="switch" type="button">Ganti kode</button></div>
+          <div class="row"><button class="btn ghost" id="reload" type="button">Muat ulang</button><button class="btn ghost" id="pinchg" type="button">Ganti PIN</button><button class="btn ghost" id="switch" type="button">Keluar</button></div>
         </div>
         <div class="info">
           <div><small>Zonasi</small><b id="v-zona"></b></div>
           <div><small>Category</small><b id="v-cat"></b></div>
           <div><small>Master brand</small><b id="v-brand"></b></div>
         </div>
+        <a class="ots" id="ots" href="https://dhameproject.github.io/Outstandingpenjualan/" target="_blank" rel="noopener">📋 Ots penjualan saya <small>↗ buka di tab baru</small></a>
       </div>
 
       <div class="stats">

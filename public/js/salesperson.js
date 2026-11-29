@@ -19,12 +19,14 @@ const cls=p=>p==null?'na':p>=100?'gd':p>=75?'am':'bd';
 const ico=p=>{const c=cls(p);return c==='gd'?'🏆':c==='am'?'❗':c==='bd'?'🔥':'';};
 const bigHtml=p=>{const i=ico(p);return esc(p==null?'–':pct(p))+(i?'<span class="ic" aria-hidden="true">'+i+'</span>':'');};
 const pct=p=>p==null?'–':(Math.round(p*10)/10).toString().replace('.',',')+'%';
-const SKEY='sp_code_'+KEY;
-let CODE='',timer=null,RD=null;
+const SKEY='sp_code_'+KEY, TKEY='sp_tok_'+KEY;
+// CODE = token sesi PIN (dipakai sebagai p_code di semua fungsi link); TYPED = kode salesperson yang diketik
+let CODE='',TYPED='',timer=null,RD=null,PSTEP=null;
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}}, lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function showErr(m){const e=$('err');e.textContent=m;e.hidden=!m}
-function showLogin(){clearInterval(timer);$('view').hidden=true;$('login').hidden=false;$('code').focus()}
+function showLogin(){clearInterval(timer);$('view').hidden=true;$('login').hidden=false;if(!PSTEP)$('code').focus()}
 
 async function fetchData(code){
   const {data,error}=await SB.rpc('sp_view_data',{p_key:KEY,p_code:code});
@@ -155,6 +157,7 @@ async function load(code,fromForm){
   if(fromForm){btn.disabled=true;btn.textContent='Memuat...';showErr('')}
   try{
     const r=await fetchData(code);
+    if(r&&r.err==='pin'){ CODE=''; lsSet(TKEY,''); clearInterval(timer); const c=TYPED||lsGet(SKEY); if(c){ $('code').value=c; await pinStart(c,'Sesi berakhir. Masukkan PIN Anda lagi.'); } else { showLogin(); } return; }
     if(!r||r.ok!==true){
       if(fromForm||$('login').hidden) {showLogin();showErr(r&&r.err==='key'?'Link tidak valid atau sudah dicabut. Minta link terbaru ke Team Leader.':'Terjadi kesalahan, coba lagi.')}
       return;
@@ -164,8 +167,7 @@ async function load(code,fromForm){
       showLogin();showErr('Kode tidak ditemukan di jadwal bulan ini. Periksa kembali kode Anda.');
       return;
     }
-    CODE=code;
-    try{sessionStorage.setItem(SKEY,code)}catch(e){}
+    CODE=code; lsSet(TKEY,code);
     render(r);
     mvLoad(fromForm);
     clearInterval(timer);
@@ -174,7 +176,7 @@ async function load(code,fromForm){
     try{console.error('sp',e)}catch(_){}
     if(fromForm||$('view').hidden){showLogin();showErr('Gagal terhubung. Periksa internet Anda lalu coba lagi.')}
   }finally{
-    btn.disabled=false;btn.textContent='Lihat pencapaian';
+    btn.disabled=false;btn.textContent=PSTEP?(PSTEP.mode==='create'?'Simpan PIN & masuk':'Masuk'):'Lanjut';
   }
 }
 
@@ -273,6 +275,58 @@ function mvRender(){
     '<div class="mvt">'+tabs.map(t=>'<button type="button" data-mvt="'+t[0]+'"'+(f===t[0]?' class="on"':'')+'>'+t[1]+' <i>'+cnt(t[0])+'</i></button>').join('')+'</div>'+rows;
   card.hidden=false;
 }
+// ---- PIN 4 angka link salesperson ----
+function pinReset(){ PSTEP=null; $('pin-step').hidden=true; $('pin1').value=''; $('pin2').value=''; $('go').textContent='Lanjut'; }
+async function pinStart(code,msg){
+  showErr(''); const {data,error}=await SB.rpc('sp_pin_state',{p_key:KEY,p_code:code});
+  if(error||!data){ showLogin(); showErr('Gagal terhubung. Periksa internet Anda lalu coba lagi.'); return; }
+  if(!data.ok){ showLogin(); showErr(data.err==='key'?'Link tidak valid atau sudah dicabut. Minta link terbaru ke Team Leader.':'Terjadi kesalahan, coba lagi.'); return; }
+  if(!data.found){ pinReset(); showLogin(); showErr('Kode tidak ditemukan di jadwal bulan ini. Periksa kembali kode Anda.'); return; }
+  TYPED=code; lsSet(SKEY,code);
+  PSTEP={mode:data.has_pin?'login':'create', code};
+  const nm=esc(data.name||'');
+  $('pin-hd').innerHTML=data.has_pin?'<b>'+nm+'</b>Masukkan PIN 4 angka Anda.':'<b>Halo, '+nm+'</b>Ini pertama kali Anda membuka link. Buat PIN 4 angka yang mudah Anda ingat. PIN ini dipakai setiap membuka link dan jangan dibagikan ke orang lain.';
+  $('pin1-l').textContent=data.has_pin?'PIN':'PIN baru (4 angka)'; $('pin2-w').hidden=data.has_pin;
+  $('pin-tip').textContent=data.has_pin?'Lupa PIN? Minta Team Leader me-reset PIN Anda.':'Hindari PIN yang mudah ditebak seperti 1234 atau 0000.';
+  $('pin-step').hidden=false; $('pin1').value=''; $('pin2').value=''; $('go').textContent=data.has_pin?'Masuk':'Simpan PIN & masuk';
+  showLogin(); if(msg) showErr(msg); if(data.wait) showErr('Terlalu banyak salah PIN. Coba lagi dalam '+data.wait+' menit.');
+  $('pin1').focus();
+}
+async function pinSubmit(){
+  const p1=$('pin1').value.trim(), p2=$('pin2').value.trim();
+  if(!/^\d{4}$/.test(p1)){ showErr('PIN harus 4 angka.'); return; }
+  if(PSTEP.mode==='create'){
+    if(p1!==p2){ showErr('PIN dan ulangannya tidak sama.'); return; }
+    if(/^(\d)\1{3}$/.test(p1)||['1234','4321','0123','9876'].includes(p1)){ showErr('PIN terlalu mudah ditebak. Pilih kombinasi lain.'); return; }
+  }
+  const btn=$('go'); btn.disabled=true; btn.textContent='Memproses...'; showErr('');
+  try{
+    const fn=PSTEP.mode==='create'?'sp_pin_create':'sp_pin_login';
+    const {data,error}=await SB.rpc(fn,{p_key:KEY,p_code:PSTEP.code,p_pin:p1});
+    if(error||!data){ showErr('Gagal terhubung. Periksa internet Anda lalu coba lagi.'); return; }
+    if(!data.ok){
+      const m={bad:'PIN salah. Sisa '+(data.left||0)+' kali percobaan sebelum terkunci.',locked:'Terlalu banyak salah PIN. Coba lagi dalam '+(data.wait||15)+' menit, atau minta Team Leader me-reset PIN.',exists:'PIN untuk kode ini sudah dibuat. Masukkan PIN Anda.',nopin:'PIN belum dibuat untuk kode ini.',format:'PIN harus 4 angka.',notfound:'Kode tidak ditemukan.'};
+      showErr(m[data.err]||'Terjadi kesalahan, coba lagi.'); $('pin1').value=''; $('pin2').value='';
+      if(data.err==='exists'||data.err==='nopin') await pinStart(PSTEP.code);
+      return;
+    }
+    const tok=data.token; pinReset(); await load(tok,true);
+  } finally { btn.disabled=false; if(PSTEP) btn.textContent=PSTEP.mode==='create'?'Simpan PIN & masuk':'Masuk'; }
+}
+function pinChangeDlg(){
+  let o=$('lp-ov'); if(!o){ o=document.createElement('div'); o.id='lp-ov'; o.className='lpov'; document.body.appendChild(o);
+    o.addEventListener('click',e=>{ if(e.target===o||e.target.closest('[data-lpx]')) o.hidden=true; }); }
+  const inp=(id,l)=>'<label for="'+id+'">'+l+'</label><input id="'+id+'" class="pin4" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">';
+  o.innerHTML='<div class="dlg" role="dialog" aria-modal="true"><h3>Ganti PIN</h3><p class="note" style="margin:0">PIN 4 angka. Perangkat lain yang memakai PIN lama akan keluar.</p>'+inp('lp-old','PIN lama')+inp('lp-new','PIN baru')+inp('lp-new2','Ulangi PIN baru')+'<div class="err" id="lp-err" hidden></div><div class="row"><button class="btn ghost" type="button" data-lpx>Batal</button><button class="btn" type="button" id="lp-ok">Simpan</button></div></div>';
+  o.hidden=false; $('lp-old').focus();
+  $('lp-ok').onclick=async()=>{ const a=$('lp-old').value.trim(), b=$('lp-new').value.trim(), c=$('lp-new2').value.trim(), er=$('lp-err'); er.hidden=true;
+    const fail=t=>{ er.textContent=t; er.hidden=false; };
+    if(!/^\d{4}$/.test(a)||!/^\d{4}$/.test(b)) return fail('PIN harus 4 angka.'); if(b!==c) return fail('PIN baru dan ulangannya tidak sama.');
+    if(/^(\d)\1{3}$/.test(b)||['1234','4321','0123','9876'].includes(b)) return fail('PIN baru terlalu mudah ditebak.');
+    $('lp-ok').disabled=true; const {data,error}=await SB.rpc('sp_pin_change_link',{p_key:KEY,p_token:CODE,p_old:a,p_new:b}); $('lp-ok').disabled=false;
+    if(error||!data) return fail('Gagal terhubung.'); if(!data.ok) return fail(data.err==='bad'?'PIN lama salah.':data.err==='pin'?'Sesi berakhir, silakan masuk lagi.':'PIN harus 4 angka.');
+    o.innerHTML='<div class="dlg"><h3>PIN berhasil diganti</h3><div class="row"><button class="btn" type="button" data-lpx>Tutup</button></div></div>'; };
+}
 function init(){
   if(!SB||!KEY){
     $('login').hidden=false;
@@ -283,9 +337,10 @@ function init(){
   $('login').hidden=false;
   $('form').addEventListener('submit',ev=>{
     ev.preventDefault();
+    if(PSTEP) return pinSubmit();
     const v=$('code').value.trim();
     if(!v){showErr('Masukkan kode salesperson Anda.');return}
-    load(v,true);
+    pinStart(v);
   });
   initApprover();
   $('mv-shot').addEventListener('click',()=>{ if(window.DomShot) DomShot($('mv-card'),'task-order-movement-'+(MVSEL||'')+'.png',{btn:$('mv-shot')}); });
@@ -302,11 +357,13 @@ function init(){
   $('mb-card').addEventListener('click',e=>{const c=e.target.closest('.mbs>div[data-k]');if(!c||!RD||!RD.last)return;const k=c.dataset.k;openPop((k==='mb'?$('mb-l1').textContent:k==='non'?$('mb-l2').textContent:'Total penjualan')+' · MTD','1 s.d. '+fdl(RD.last),allDates(RD.last),k)});
   $('mb-card').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('.mbs>div[data-k]'))e.target.click()});
   $('t-body').addEventListener('click',e=>{const c=e.target.closest('td[data-d]');if(c)openPop('Item terjual · '+fd(c.dataset.d),fdl(c.dataset.d),[c.dataset.d])});
-  $('switch').addEventListener('click',()=>{try{sessionStorage.removeItem(SKEY)}catch(e){}CODE='';$('code').value='';showErr('');showLogin()});
+  $('code').addEventListener('input',()=>{ if(PSTEP){ pinReset(); showErr(''); } });
+  $('pinchg').addEventListener('click',pinChangeDlg);
+  $('switch').addEventListener('click',()=>{ if(CODE){ SB.rpc('sp_pin_logout',{p_key:KEY,p_token:CODE}).then(()=>{},()=>{}); } lsSet(TKEY,''); lsSet(SKEY,''); try{sessionStorage.removeItem(SKEY)}catch(e){} CODE='';TYPED='';pinReset();$('code').value='';showErr('');showLogin()});
   $('reload').addEventListener('click',()=>load(CODE,false));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CODE&&!$('view').hidden)load(CODE,false)});
-  let saved='';try{saved=sessionStorage.getItem(SKEY)||''}catch(e){}
-  if(saved){$('code').value=saved;load(saved,true)} else $('code').focus();
+  const tok=lsGet(TKEY), typed=lsGet(SKEY); TYPED=typed; if(typed) $('code').value=typed;
+  if(tok) load(tok,true); else if(typed) pinStart(typed); else $('code').focus();
 }
 init();
 })();

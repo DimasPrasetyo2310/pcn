@@ -890,8 +890,22 @@ async function pinAdmin(msg){
   if(!data||!data.ok){ pinOv('<h3>Atur PIN tim</h3><p class="note">Gagal memuat daftar.</p><div class="pinbt"><button class="btn sm" data-pinx>Tutup</button></div>'); return; }
   pinOv('<h3>Atur PIN tim</h3><p class="note">Isi PIN 6 digit lalu Simpan. Salah 5 kali = terkunci 5 menit; menyimpan PIN baru membuka kunci. TL bisa mengganti PIN sendiri lewat "Ganti PIN saya".</p><div class="pinls">'+data.rows.map(r=>'<div class="pinrow"><div><b>'+esc(r.email)+'</b><br><small>'+(r.mgr?'Manager (MOD)':'Team Leader')+' · '+(r.has_pin?'PIN sudah diatur':'<span style="color:#b4271c">Belum ada PIN</span>')+'</small></div><input type="text" inputmode="numeric" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" name="pn-'+Math.random().toString(36).slice(2,7)+'" placeholder="6 digit" data-em="'+esc(r.email)+'"><button class="btn sm" data-pinset="'+esc(r.email)+'">Simpan</button></div>').join('')+'</div><div class="pinerr" id="pin-err" style="'+(msg?'color:#0e6b49':'')+'">'+esc(msg||'')+'</div><div class="pinbt"><button class="btn sm" data-pinx>Tutup</button></div>');
 }
+// PIN 4 angka link salesperson: status per orang + reset (TL/admin)
+async function pinLinkAdmin(){
+  pinOv('<h3>PIN link salesperson</h3><p class="note">Memuat…</p>');
+  let data=null; try{ const r=await SB.rpc('sp_link_pin_list',{p_store:D.code}); data=r.data; }catch(e){}
+  if(!data||!data.ok){ pinOv('<h3>PIN link salesperson</h3><p class="note">Gagal memuat daftar.</p><div class="pinbt"><button class="btn sm" data-pinx>Tutup</button></div>'); return; }
+  const rows=data.rows||{}, ppl=Object.values(SCHM).filter(e=>!spZ||normZona(e.zona||'')===spZ).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+  const n=ppl.filter(e=>rows[e.id]).length;
+  pinOv('<h3>PIN link salesperson</h3><p class="note">PIN 4 angka dibuat sendiri oleh salesperson saat pertama membuka link. '+n+' dari '+ppl.length+' orang'+(spZ?' di '+esc(spZ):'')+' sudah membuat PIN. Jika salesperson lupa PIN atau terkunci, tekan Reset: ia akan diminta membuat PIN baru saat membuka link.</p><div class="pinls">'+ppl.map(e=>{ const r=rows[e.id];
+    return '<div class="pinrow"><div><b>'+esc(e.name||e.id)+'</b><br><small>'+esc(e.id)+' · '+(r?(r.locked?'<span style="color:#b4271c">Terkunci</span>':'PIN aktif'):'Belum membuat PIN')+'</small></div>'+(r?'<button class="btn sm" type="button" data-slreset="'+esc(e.id)+'">Reset</button>':'')+'</div>'; }).join('')+'</div><div class="pinerr" id="pin-err"></div><div class="pinbt"><button class="btn sm" data-pinx>Tutup</button></div>');
+}
 document.addEventListener('click',async ev=>{ const t=ev.target; if(!t||!t.closest) return;
-  if(t.closest('#pin-chg')) return pinChange(); if(t.closest('#pin-adm')) return pinAdmin();
+  if(t.closest('#pin-chg')) return pinChange(); if(t.closest('#pin-adm')) return pinAdmin(); if(t.closest('#pin-sl')) return pinLinkAdmin();
+  const rs=t.closest('[data-slreset]'); if(rs){ if(rs.dataset.sure!=='1'){ rs.dataset.sure='1'; rs.textContent='Yakin reset?'; return; }
+    rs.disabled=true; let ok=false; try{ const r=await SB.rpc('sp_link_pin_reset',{p_store:D.code,p_sales_id:rs.dataset.slreset}); ok=!!(r.data&&r.data.ok); }catch(e){}
+    if(ok){ const sm=rs.parentNode.querySelector('small'); if(sm) sm.innerHTML=esc(rs.dataset.slreset)+' · PIN direset, salesperson membuat PIN baru'; rs.remove(); }
+    else { rs.disabled=false; rs.textContent='Gagal, coba lagi'; } return; }
   const b=t.closest('[data-pinset]'); if(!b) return; const em=b.dataset.pinset, inp=[...document.querySelectorAll('#pin-ov input[data-em]')].find(x=>x.dataset.em===em), v=(inp&&inp.value||'').trim();
   if(!/^\d{6}$/.test(v)){ $('pin-err').style.color=''; $('pin-err').textContent='PIN harus 6 digit angka.'; return; }
   b.disabled=true; const { data, error } = await SB.rpc('sp_pin_admin_set',{p_email:em,p_pin:v}); b.disabled=false;
