@@ -322,10 +322,10 @@ function build(){
       '<div class="spg">'+show.map((p,k)=>{const need=p.remW?Math.max(0,p.fullTarget-p.sales)/p.remW:null;return '<div class="spc a '+(k%2?'right':'left')+'" style="--i:'+k+'"><div class="rk">'+(k+1)+'</div><div style="min-width:0"><div class="nm">'+esc(p.name)+'</div><div class="sb">'+esc((SCOPE==='Toko'?p.zona+' · ':'')+title(p.cat))+' · '+rp(p.sales)+' / '+rp(p.target)+(need!=null?' · perlu '+rp(need)+'/hari ('+p.remW+' hari)':'')+'</div><div class="pb"><i class="grow" style="--i:'+k+';width:'+Math.min(100,Math.max(1,p.ach))+'%"></i><u></u></div></div><div class="vv"><b>'+pct(p.ach)+'</b><small>kurang '+rp(p.target-p.sales)+'</small></div></div>'}).join('')+'</div>'+
       (low.length>show.length?'<div class="note-s" style="margin-top:8px">+'+(low.length-show.length)+' salesperson lainnya di bawah 60% (lihat dashboard salesperson).</div>':''),i,n)}});
   // 9 Plan
-  S.push({t:'Plan',h:(i,n)=>{const p=PLAN[SCOPE];const lines=(p&&p.text?p.text:autoPlan(X)).split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
+  S.push({t:'Plan',h:(i,n)=>{const p=PLAN[SCOPE];const lines=(p&&p.text?p.text:'').split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
     const facts=keyFacts(X);
     return frame('Langkah kita berikutnya · '+esc(scName),'<div class="cols" style="grid-template-columns:1fr 1.35fr"><div class="box a left"><div class="s-h3"><i></i>Yang kita lihat dari data</div><ul>'+facts.map((x,k)=>'<li class="a fade" style="--i:'+(k+1)+'">'+x+'</li>').join('')+'</ul></div>'+
-      '<div class="box navy a right" style="--i:1"><div class="s-h3"><i></i>Rencana kita'+(p&&p.text&&!p.preview?'':'<span class="draft">'+(p&&p.preview?'Pratinjau':'Usulan awal')+'</span>')+'</div><ul>'+lines.map((x,k)=>'<li class="a fade" style="--i:'+(k+2)+'">'+esc(x)+'</li>').join('')+'</ul>'+
+      '<div class="box navy a right" style="--i:1"><div class="s-h3"><i></i>Rencana kita'+(p&&p.text&&!p.preview?'':'<span class="draft">'+(p&&p.preview?'Pratinjau':'Belum diisi')+'</span>')+'</div>'+(lines.length?'<ul>'+lines.map((x,k)=>'<li class="a fade" style="--i:'+(k+2)+'">'+esc(x)+'</li>').join('')+'</ul>':'<div class="note-s a fade" style="--i:2;color:#c9d6ea;margin:4px 0 12px">Rencana untuk bulan ini belum ditulis. Team Leader bisa mengisinya lewat tombol <b>Edit plan</b>, dan isinya tersimpan otomatis.</div><ol class="plan-blank">'+[1,2,3,4,5].map(k=>'<li class="a fade" style="--i:'+(k+2)+'"></li>').join('')+'</ol>')+
       (p&&p.by&&!p.preview?'<div class="note-s" style="color:#a9b9d3;margin-top:10px">Disimpan oleh '+esc(p.by)+(p.at?' · '+esc(String(p.at).slice(0,16).replace('T',' ')):'')+'</div>':'')+'</div></div>',i,n)}});
   // 10 Penutup
   S.push({t:'Penutup',h:(i,n)=>{const low=X.people.filter(p=>p.ach<60).length;const neg=X.cats.filter(c=>c.ty<c.ly);
@@ -411,7 +411,7 @@ function shell(){
     '<button type="button" class="pbtn" id="mp-prev" aria-label="Slide sebelumnya">‹</button><span class="ppt-count" id="mp-count"></span><button type="button" class="pbtn" id="mp-next" aria-label="Slide berikutnya">›</button>'+
     '<button type="button" class="pbtn" id="mp-edit" hidden>Edit plan</button><button type="button" class="pbtn" id="mp-full">Layar penuh</button><button type="button" class="pbtn amber" id="mp-print">Cetak / PDF</button><button type="button" class="pbtn" id="mp-close">Tutup</button></div>'+
     '<div class="ppt-main"><nav class="ppt-thumbs" id="mp-thumbs" aria-label="Daftar slide"></nav><div class="ppt-stage" id="mp-stage"></div></div>'+
-    '<div class="ppt-edit" id="mp-editbox" hidden><div class="row"><b style="color:#fff">Plan berikutnya · <span id="mp-ez"></span> · <span id="mp-em"></span></b><span>Satu baris = satu poin. Kosongkan lalu simpan untuk kembali ke draf otomatis.</span></div><textarea id="mp-text"></textarea><div class="row"><button type="button" class="pbtn amber" id="mp-save">Simpan plan</button><button type="button" class="pbtn" id="mp-auto">Isi dari draf otomatis</button><button type="button" class="pbtn" id="mp-cancel">Tutup editor</button><span id="mp-emsg"></span></div></div>'+
+    '<div class="ppt-edit" id="mp-editbox" hidden><div class="row"><b style="color:#fff">Plan berikutnya · <span id="mp-ez"></span> · <span id="mp-em"></span></b><span>Tulis satu poin per baris. Isian tersimpan otomatis per zonasi.</span></div><textarea id="mp-text" placeholder="Contoh:&#10;Cek stok dan display item yang turun di zona ini&#10;Dampingi rekan yang masih di bawah 60% target"></textarea><div class="row"><button type="button" class="pbtn amber" id="mp-save">Simpan plan</button><button type="button" class="pbtn" id="mp-auto">Pakai contoh dari data</button><button type="button" class="pbtn" id="mp-cancel">Tutup editor</button><span id="mp-emsg"></span></div></div>'+
     '<div class="pprint" id="mp-print-area"></div>';
   $('mp-zona').value=SCOPE;$('mp-month').value=MONTH;$('mp-to').value=TO;
   $('mp-zona').addEventListener('change',async e=>{if(saveT)await savePlan(SCOPE);SCOPE=e.target.value;IDX=0;EDIT=false;openEditor();refresh()});
@@ -435,7 +435,7 @@ function shell(){
 function animBtn(){$('mp-anim').textContent='Animasi: '+(ANIM?'aktif':'mati')}
 function openEditor(){
   const box=$('mp-editbox');if(!box)return;box.hidden=!EDIT;$('mp-edit').textContent=EDIT?'Tutup editor':'Edit plan';
-  if(EDIT&&D){$('mp-ez').textContent=SCOPE==='Toko'?'Seluruh toko':SCOPE;$('mp-em').textContent=MONL[D.m-1]+' '+D.y;const p=PLAN[SCOPE];$('mp-text').value=p&&p.text?p.text:autoPlan(scopeData(SCOPE));$('mp-emsg').textContent='';const pi=SLIDES.findIndex(s=>s.t==='Plan');if(pi>=0)go(pi)}
+  if(EDIT&&D){$('mp-ez').textContent=SCOPE==='Toko'?'Seluruh toko':SCOPE;$('mp-em').textContent=MONL[D.m-1]+' '+D.y;const p=PLAN[SCOPE];$('mp-text').value=p&&p.text?p.text:'';$('mp-emsg').textContent='';const pi=SLIDES.findIndex(s=>s.t==='Plan');if(pi>=0)go(pi)}
   else{const p=PLAN[SCOPE];if(p&&p.preview){if(p.saved!=null)PLAN[SCOPE]={text:p.saved,by:p.by,at:p.at,saved:p.saved};else delete PLAN[SCOPE]}if(D)draw(true)}
   fit();
 }

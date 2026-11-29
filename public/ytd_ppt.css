@@ -226,3 +226,6 @@
 .ppt .exs li .dk-ic{width:18px;height:18px;margin-top:2px}.ppt .exs .good li .dk-ic{color:#0e6b49}.ppt .exs .bad li .dk-ic{color:#b4271c}
 .ppt .exs h4 .dk-ic{width:22px;height:22px;flex:none}.ppt .exs li .dk-ic{flex:none}
 .ppt .exs li{font-size:17.5px;margin-bottom:14px}.ppt .exs h4{font-size:21px;margin-bottom:14px}.ppt .exs .bx{padding:18px 22px}
+
+.ppt .plan-blank{margin:6px 0 0;padding-left:26px;color:#f5a800;font-weight:700}
+.ppt .plan-blank li{height:44px;border-bottom:1.5px dashed rgba(201,214,234,.45);margin:0}
