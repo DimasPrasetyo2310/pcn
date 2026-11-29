@@ -23,7 +23,7 @@ const STUB=`(function(){
 (async()=>{
   await new Promise(r=>srv.listen(0,r)); const port=srv.address().port;
   const browser=await pw.chromium.launch(); let bad=0;
-  for(const pg of ['index.html','login.html','dashboard.html','monitoring.html','salesperson.html','followup.html']){
+  for(const pg of ['index.html','login.html','dashboard.html','monitoring.html','salesperson.html','followup.html','ytd.html']){
     const ctx=await browser.newContext({viewport:{width:1280,height:900}}), page=await ctx.newPage(), errs=[];
     page.on('pageerror',e=>errs.push('pageerror: '+e.message));
     page.on('console',m=>{ if(m.type()==='error'&&!/Failed to load resource|ERR_|net::/.test(m.text())) errs.push('console: '+m.text()); });

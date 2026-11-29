@@ -49,6 +49,9 @@ Mencoba di komputer sendiri: isi `public/config.js`, lalu `npx serve public` dan
 Halaman `monitoring.html` memakai login dan peran yang sama. Datanya dari tabel `store_daily` dan `store_day_category` (lihat `supabase/monitoring_store.sql`).
 Admin dan editor mengunggah dua file: Report Compare FFC and Nav (traffic, invoice, sales NAV dan FFC) dan Sales Detail Report (sales per kategori). Data pada tanggal yang sama diganti.
 
+## Monitoring penjualan YTD
+Halaman `ytd.html` (`js/ytd.js`) memakai login yang sama dan membaca rekap dari tabel `store_ytd_review` (lihat `supabase/ytd_review.sql`): satu baris per rekap `bulanan`, `kategori`, `brand`, `tipe_brand`. Rekap dibuat dari Retail and Distribution Sales, Report Compare FFC and Nav, dan budget `store_budget_monthly`.
+
 ## Follow up customer
 Halaman `followup.html` (`js/followup.js`) memakai login yang sama. Tabel: `fu_customers`, `fu_logs`, `fu_salespeople` (lihat `supabase/followup_customer.sql`).
 - Admin dan editor melihat semua customer, mengimpor Excel, dan menghapus customer.
