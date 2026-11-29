@@ -3,6 +3,18 @@
 // dari dashboard_days), dashboard_schedule (zonasi, target harian, jadwal), store_budget_monthly + store_budget_phasing.
 // Plan per bulan per zonasi disimpan di store_ytd_review (dataset 'mtdplan:YYYY-MM:<zona>'), dapat diedit admin/editor (Team Leader).
 (function(){
+
+// Layar penuh: coba Fullscreen API; bila ditolak (mis. kebijakan Microsoft Edge kantor) pakai mode fokus satu jendela.
+function toggleFull(el,btn){
+  const exitFocus=()=>{el.classList.remove('focus');const h=el.querySelector('.focus-hint');if(h)h.remove();if(btn)btn.textContent='Layar penuh';setTimeout(()=>window.dispatchEvent(new Event('resize')),50)};
+  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
+  if(el.classList.contains('focus')){exitFocus();return}
+  const focus=()=>{el.classList.add('focus');if(btn)btn.textContent='Keluar mode fokus';const h=document.createElement('div');h.className='focus-hint';h.textContent='Mode fokus · arahkan kursor ke atas untuk menu · Esc untuk keluar · F11 untuk layar penuh browser';el.appendChild(h);setTimeout(()=>{h.style.opacity='0'},3500);setTimeout(()=>window.dispatchEvent(new Event('resize')),50)};
+  const req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!req||document.fullscreenEnabled===false){focus();return}
+  try{const r=req.call(el);if(r&&r.catch)r.catch(focus)}catch(e){focus()}
+  el._exitFocus=exitFocus;
+}
 const $=id=>document.getElementById(id);
 const STORE='10005';
 const ZONA={'FLOORING AND WALL':'Zona 1','BATHROOM':'Zona 2','PLUMBING':'Zona 2','APPLIANCES':'Zona 3','ELECTRICAL AND LIGHTING':'Zona 3','HOUSEWARE & HOBBIES':'Zona 3','KITCHEN':'Zona 3','MISCELLANEOUS':'Zona 3','BUILDING MATERIAL':'Zona 4','DOORS AND WINDOWS':'Zona 4','HARDWARE':'Zona 4','PAINT AND SUNDRIES':'Zona 5','TOOLS':'Zona 5'};
@@ -266,14 +278,15 @@ function animate(root){
   root.querySelectorAll('[data-cnt]').forEach(el=>{const v=parseFloat(el.dataset.cnt);if(!isFinite(v))return;const f=FMT[el.dataset.f]||fu;const t0=performance.now(),dur=1300,delay=350;
     const step=t=>{const k=Math.min(1,Math.max(0,(t-t0-delay)/dur));const e=1-Math.pow(1-k,3);el.textContent=f(v*e);if(k<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)});
 }
-let confettiLib=null;
+// Konfeti buatan sendiri (canvas), tanpa skrip dari CDN agar tidak diblokir browser/jaringan kantor.
 function confetti(root){
-  if(!ANIM)return;const cv=root.querySelector('canvas.confetti');if(!cv)return;
-  const go=()=>{try{const c=window.confetti.create(cv,{resize:false});const end=performance.now()+1800;const colors=['#f5a800','#ffffff','#7ee0ab','#5a8ee0'];
-    (function frame(){c({particleCount:6,angle:60,spread:60,origin:{x:0,y:.7},colors});c({particleCount:6,angle:120,spread:60,origin:{x:1,y:.7},colors});if(performance.now()<end&&cv.isConnected)requestAnimationFrame(frame)})()}catch(e){}};
-  if(window.confetti)return go();
-  if(!confettiLib){confettiLib=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
-  confettiLib.then(go).catch(()=>{});
+  if(!ANIM)return;const cv=root.querySelector('canvas.confetti');if(!cv||!cv.getContext)return;const ctx=cv.getContext('2d');const W=cv.width,H=cv.height;
+  const colors=['#f5a800','#ffffff','#7ee0ab','#5a8ee0','#ffd77a'];const P=[];
+  for(let k=0;k<160;k++){const left=k%2===0;P.push({x:left?0:W,y:H*0.72,vx:(left?1:-1)*(4+Math.random()*9),vy:-(9+Math.random()*10),g:.32+Math.random()*.12,w:6+Math.random()*7,h:8+Math.random()*10,r:Math.random()*6.28,vr:(Math.random()-.5)*.35,c:colors[k%colors.length],d:Math.random()*600})}
+  const t0=performance.now();
+  (function frame(t){if(!cv.isConnected)return;const el=t-t0;ctx.clearRect(0,0,W,H);let alive=0;
+    P.forEach(p=>{if(el<p.d){alive++;return}p.vy+=p.g;p.vx*=.992;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(p.y<H+40){alive++;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2)));ctx.restore()}});
+    if(alive&&el<6000)requestAnimationFrame(frame);else ctx.clearRect(0,0,W,H)})(t0);
 }
 
 /* ---------- tampilan ---------- */
@@ -295,7 +308,7 @@ function shell(){
   $('mp-to').addEventListener('change',async e=>{const v=e.target.value;if(!v)return;MONTH=v.slice(0,7);TO=v;await reload()});
   $('mp-prev').addEventListener('click',()=>go(IDX-1));$('mp-next').addEventListener('click',()=>go(IDX+1));
   $('mp-close').addEventListener('click',close);
-  $('mp-full').addEventListener('click',()=>{const el2=$('mtd-ppt');if(document.fullscreenElement)document.exitFullscreen();else if(el2.requestFullscreen)el2.requestFullscreen().catch(()=>{})});
+  $('mp-full').addEventListener('click',()=>toggleFull($('mtd-ppt'),$('mp-full')));
   $('mp-print').addEventListener('click',printDeck);
   $('mp-anim').addEventListener('click',()=>{ANIM=!ANIM;animBtn();draw()});animBtn();
   $('mp-thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go(+b.dataset.i)});
@@ -340,7 +353,7 @@ async function open(){
   el.innerHTML='<div class="ppt-bar"><span class="t">Presentasi MTD</span><span class="per">Memuat…</span><span class="sp"></span><button type="button" class="pbtn" id="mp-close0">Tutup</button></div>';$('mp-close0').addEventListener('click',close);
   try{if(!MONTHS.length)await initMeta();shell();await reload()}catch(e){el.querySelector('.per')&&(el.querySelector('.per').textContent='Gagal memuat: '+((e&&e.message)||e))}
 }
-function close(){OPEN=false;EDIT=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('mtd-ppt').hidden=true;document.body.style.overflow=''}
+function close(){OPEN=false;EDIT=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});{const el=$('mtd-ppt');el.classList.remove('focus');const h=el.querySelector('.focus-hint');if(h)h.remove()}$('mtd-ppt').hidden=true;document.body.style.overflow=''}
 async function printDeck(){
   const btn=$('mp-print');btn.disabled=true;
   $('mp-print-area').innerHTML=SLIDES.map((s,i)=>s.h(i,SLIDES.length)).join('');
@@ -351,7 +364,7 @@ async function printDeck(){
 document.addEventListener('keydown',e=>{if(!OPEN||(e.target.closest&&e.target.closest('textarea,input,select')))return;
   if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();if(IDX<SLIDES.length-1)go(IDX+1)}
   else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();if(IDX>0)go(IDX-1)}
-  else if(e.key==='Escape'&&!document.fullscreenElement)close()});
+  else if(e.key==='Escape'&&!document.fullscreenElement){const el=$('mtd-ppt');if(el.classList.contains('focus')){el._exitFocus?el._exitFocus():el.classList.remove('focus')}else close()}});
 const btn=$('open-mtd-ppt');if(btn)btn.addEventListener('click',open);
 window.MTD_PPT={open,close};
 })();

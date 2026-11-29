@@ -20,7 +20,12 @@
 .ppt-edit{background:#0a1730;border-top:1px solid rgba(255,255,255,.12);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .ppt-edit textarea{font:inherit;font-size:14px;min-height:120px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:#fff;color:#0e1a2b;padding:10px}
 .ppt-edit .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#a9b9d3}
-.ppt:fullscreen .ppt-thumbs{display:none}
+.ppt:fullscreen .ppt-thumbs,.ppt.focus .ppt-thumbs,.ppt.focus .ppt-edit{display:none}
+.ppt.focus{background:#000}
+.ppt.focus .ppt-bar{position:absolute;left:0;right:0;top:0;z-index:3;opacity:0;transition:opacity .2s;background:rgba(8,20,39,.92)}
+.ppt.focus .ppt-bar:hover,.ppt.focus .ppt-bar:focus-within{opacity:1}
+.ppt.focus .ppt-stage{position:absolute;inset:0}
+.ppt .focus-hint{position:absolute;right:14px;bottom:12px;z-index:2;font-size:12px;color:#a9b9d3;background:rgba(8,20,39,.75);padding:6px 10px;border-radius:8px;pointer-events:none;transition:opacity .6s}
 .ppt:fullscreen .ppt-bar{opacity:.15;transition:opacity .2s}.ppt:fullscreen .ppt-bar:hover{opacity:1}
 @media (max-width:860px){.ppt-thumbs{display:none}}
 

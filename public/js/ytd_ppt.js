@@ -1,6 +1,18 @@
 // Mode presentasi Review Penjualan YTD: slide 16:9 per zonasi (judul pencapaian, detail zonasi, kategori + spotlight minus,
 // master brand, item, plan berikutnya). Mengikuti filter periode di halaman. Plan per zonasi disimpan di store_ytd_review (dataset 'plan:<zona>').
 (function(){
+
+// Layar penuh: coba Fullscreen API; bila ditolak (mis. kebijakan Microsoft Edge kantor) pakai mode fokus satu jendela.
+function toggleFull(el,btn){
+  const exitFocus=()=>{el.classList.remove('focus');const h=el.querySelector('.focus-hint');if(h)h.remove();if(btn)btn.textContent='Layar penuh';setTimeout(()=>window.dispatchEvent(new Event('resize')),50)};
+  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
+  if(el.classList.contains('focus')){exitFocus();return}
+  const focus=()=>{el.classList.add('focus');if(btn)btn.textContent='Keluar mode fokus';const h=document.createElement('div');h.className='focus-hint';h.textContent='Mode fokus · arahkan kursor ke atas untuk menu · Esc untuk keluar · F11 untuk layar penuh browser';el.appendChild(h);setTimeout(()=>{h.style.opacity='0'},3500);setTimeout(()=>window.dispatchEvent(new Event('resize')),50)};
+  const req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!req||document.fullscreenEnabled===false){focus();return}
+  try{const r=req.call(el);if(r&&r.catch)r.catch(focus)}catch(e){focus()}
+  el._exitFocus=exitFocus;
+}
 const $=id=>document.getElementById(id);
 const Y=()=>window.YTD;
 const PLAN={};            // zonaKey -> {text, by, at}
@@ -155,7 +167,7 @@ function shell(){
   $('pp-zona').addEventListener('change',e=>{SCOPE=e.target.value;IDX=0;refresh()});
   $('pp-prev').addEventListener('click',()=>go(IDX-1));$('pp-next').addEventListener('click',()=>go(IDX+1));
   $('pp-close').addEventListener('click',close);
-  $('pp-full').addEventListener('click',()=>{const el=$('ppt');if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{})});
+  $('pp-full').addEventListener('click',()=>toggleFull($('ppt'),$('pp-full')));
   $('pp-print').addEventListener('click',printDeck);
   $('pp-thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go(+b.dataset.i)});
   $('pp-edit').hidden=!Yt.CAN_WRITE;
@@ -204,7 +216,7 @@ async function open(){
   if(!Y()||!Y().M) return;
   OPEN=true;document.body.classList.add('noscroll');$('ppt').hidden=false;shell();await loadPlans();refresh();
 }
-function close(){OPEN=false;EDIT=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('ppt').hidden=true;document.body.classList.remove('noscroll')}
+function close(){OPEN=false;EDIT=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});{const el=$('ppt');el.classList.remove('focus');const h=el.querySelector('.focus-hint');if(h)h.remove()}$('ppt').hidden=true;document.body.classList.remove('noscroll')}
 async function printDeck(){
   const btn=$('pp-print');btn.disabled=true;btn.textContent='Menyiapkan…';
   try{await Y().loadItems();build()}catch(e){}
@@ -217,7 +229,7 @@ async function printDeck(){
 document.addEventListener('keydown',e=>{if(!OPEN||e.target.closest('textarea,input,select'))return;
   if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();if(IDX<SLIDES.length-1)go(IDX+1)}
   else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();if(IDX>0)go(IDX-1)}
-  else if(e.key==='Escape'&&!document.fullscreenElement)close()});
+  else if(e.key==='Escape'&&!document.fullscreenElement){const el=$('ppt');if(el.classList.contains('focus')){el._exitFocus?el._exitFocus():el.classList.remove('focus')}else close()}});
 $('open-ppt').addEventListener('click',open);
 window.YTD_PPT={isOpen:()=>OPEN,refresh:()=>{if(OPEN)refresh()}};
 })();
