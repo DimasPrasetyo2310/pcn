@@ -509,11 +509,34 @@ function mppTable(name,color,list,key){
     rows.map(r=>'<tr class="mpp-r" tabindex="0" data-set="'+key+'" data-z="'+esc(r.zn)+'" data-lbl="'+esc('Zona '+r.z+' · '+r.cat)+'" title="Klik untuk melihat daftar salesperson"><td class="l">'+esc(r.z)+'</td><td class="l cat">'+esc(r.cat)+'</td>'+tr(r)+'</tr>').join('')+
     '<tr class="tot mpp-r" tabindex="0" data-set="'+key+'" data-z="" data-lbl="Semua zona" title="Klik untuk melihat daftar salesperson"><td class="l" colspan="2">Total</td>'+tr(tot)+'</tr></tbody></table></div></div>';
 }
+// Mode summary MPP: 'day' = hari data terakhir (MPP hanya yang masuk kerja S/P/M; OFF/RO/CT tidak dihitung),
+// 'mtd' = tanggal 1 s.d. hari data terakhir (semua MPP berkode jadwal).
+let MPPM='mtd', MPPL=[];
+function mppList(){
+  const last=dates[dates.length-1]; if(!last) return {list:[],sel:[],last:''};
+  const sel=MPPM==='day'? [last] : dates.filter(d=>d.slice(0,7)===last.slice(0,7)&&d<=last);
+  const sum={}; sel.forEach(d=>{ ((days[d]&&days[d].people)||[]).forEach(q=>{ if(RESIGNED.has(q.id)) return;
+    const a=sum[q.id]||(sum[q.id]={sales:0,receipts:0,it:{}}); a.sales+=q.sales||0; a.receipts+=q.receipts||0;
+    if(Array.isArray(q.it)) q.it.forEach(e=>{ const k=e[2]||e[3]; const t=a.it[k]||(a.it[k]=[e[0],e[1],e[2],e[3],0,0]); t[4]+=e[4]; t[5]+=e[5]; }); }); });
+  const list=[];
+  Object.values(SCHM).forEach(e=>{
+    let target, wd;
+    if(MPPM==='day'){ const c=e.by[last]; if(!isWork(c)) return; const tm=e.tpeM&&e.tpeM[last.slice(0,7)]; target=(tm!=null?tm:e.tpe); wd=1; }
+    else { const t=targetOf(e,sel); target=t.target; wd=t.wd; }
+    if(!(target>0)) return;
+    const a=sum[e.id]||{sales:0,receipts:0,it:{}}, base=P.find(p=>p.id===e.id)||{};
+    list.push(Object.assign({},base,{id:e.id,name:e.name||base.name||e.id,zona:e.zona,brand:e.brand,hasSch:true,sales:a.sales,receipts:a.receipts,target,wd,it:a.it}));
+  });
+  return {list,sel,last};
+}
 function renderMPP(){
   const body=$('mpp-body');
   if(!SCH.people.length){ body.innerHTML='<p class="note">Unggah file jadwal &amp; target untuk menampilkan summary ini.</p>'; $('mpp-sub').textContent=''; $('mpp-note').textContent=''; return; }
-  const mem=P.filter(p=>p.hasSch && p.target>0);
-  $('mpp-sub').textContent = (M.days? (M.days===1? 'Daily · '+fd(M.from,{day:'numeric',month:'short',year:'numeric'}) : fd(M.from,{day:'numeric',month:'short'})+' sampai '+fd(M.to,{day:'numeric',month:'short',year:'numeric'})+' · '+M.days+' hari') : 'tidak ada data')+' · berdasarkan achievement penjualan';
+  const R=mppList(), mem=MPPL=R.list;
+  document.querySelectorAll('#mpp-mode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===MPPM)));
+  $('mpp-sub').textContent = !R.last? 'tidak ada data' : MPPM==='day'
+    ? 'Hari ini · '+fd(R.last,{weekday:'long',day:'numeric',month:'short',year:'numeric'})+' · MPP = salesperson masuk kerja (P/S/M); OFF, RO, CT tidak dihitung'
+    : 'MTD · '+fd(R.sel[0],{day:'numeric',month:'short'})+' sampai '+fd(R.last,{day:'numeric',month:'short',year:'numeric'})+' · '+R.sel.length+' hari · semua MPP · berdasarkan achievement penjualan';
   body.innerHTML = mppTable('Summary all salesperson, all staff (PB & eksternal)','#f0a500',mem,'all')+mppTable('Summary all salesperson, Private Brand only','#2a9de0',mem.filter(p=>String(p.brand||'').toUpperCase()==='PRIVATE BRAND'),'pb');
   }
 
@@ -809,7 +832,7 @@ $('low-copy').addEventListener('click',lowCopy);
 /* ---- Summary per MPP: klik baris atau kolom untuk daftar salesperson ---- */
 function openMpp(tr,bandKey){
   const set=tr.dataset.set, zn=tr.dataset.z;
-  let l=P.filter(p=>p.hasSch&&p.target>0); if(set==='pb') l=l.filter(p=>String(p.brand||'').toUpperCase()==='PRIVATE BRAND'); if(zn) l=l.filter(p=>p.zona===zn);
+  let l=MPPL.slice(); if(set==='pb') l=l.filter(p=>String(p.brand||'').toUpperCase()==='PRIVATE BRAND'); if(zn) l=l.filter(p=>p.zona===zn);
   const bandOf=p=>{ const a=p.sales/p.target; return a>=1?'hi':a<.75?'lo':'mid'; }, cnt={hi:0,mid:0,lo:0}; l.forEach(p=>cnt[bandOf(p)]++);
   const lab={hi:'≥100%',mid:'75–99%',lo:'<75%'}, cls={hi:'gd',mid:'am',lo:'bd'}, bk=(bandKey&&bandKey!=='all')? bandKey : '';
   const f=(bk? l.filter(p=>bandOf(p)===bk) : l).slice().sort((a,b)=>b.sales/b.target-a.sales/a.target);
@@ -1356,7 +1379,8 @@ function mppCanvas(){
   return c;
 }
 const mppBlob=async()=>{ try{ await document.fonts.ready; }catch(e){} return toBlob(mppCanvas()); };
-const mppName=()=>'summary-mpp-'+(M.from||'data')+(M.to&&M.to!==M.from?'_'+M.to:'')+'.png';
+const mppName=()=>'summary-mpp-'+(MPPM==='day'?'hari-ini-':'mtd-')+(dates[dates.length-1]||'data')+'.png';
+$('mpp-mode').addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(!b||b.dataset.m===MPPM) return; MPPM=b.dataset.m; renderMPP(); });
 // ---- Salin ke clipboard (untuk ditempel di WhatsApp) atau simpan sebagai file
 async function saveBlob(blob,name){
   const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
