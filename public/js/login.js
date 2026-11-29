@@ -170,20 +170,32 @@ function fgShow(text, tone, extra) {
   fgMsg.style.background = tone === 'err' ? '#fdeae8' : tone === 'wait' ? '#fff7e0' : ''; fgMsg.style.color = tone === 'err' ? '#b4271c' : tone === 'wait' ? '#6b4a00' : '';
   fgMsg.textContent = text; (extra || []).forEach(x => x && fgMsg.appendChild(x)); fgMsg.hidden = false;
 }
+// Selama layar menunggu terbuka, cek status tiap 5 detik; begitu disetujui, form password baru langsung muncul
+let fgPoll = null;
+function fgWatch() {
+  clearInterval(fgPoll);
+  fgPoll = setInterval(async () => {
+    if (document.hidden || fgForm.hidden) return;
+    const rs = rsGet(); if (!rs) { clearInterval(fgPoll); return; }
+    let d = null; try { d = (await sb.rpc('pw_reset_status', { p_email: rs.email, p_token: rs.token })).data; } catch (e) { return; }
+    if (d && d.status !== 'pending') { clearInterval(fgPoll); fgCheck(); }
+  }, 5000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && rsGet() && !fgForm.hidden) fgCheck(); });
 // Cek permintaan yang tersimpan di perangkat ini; true bila menampilkan sesuatu
 async function fgCheck() {
   const rs = rsGet(); if (!rs || !rs.email || !sb) return false;
   let d = null; try { d = (await sb.rpc('pw_reset_status', { p_email: rs.email, p_token: rs.token })).data; } catch (e) {}
   const st = d && d.status;
-  if (st === 'approved') { showPwForm(rs.email, DASHBOARD_URL, 'reset'); return true; }
+  if (st === 'approved') { clearInterval(fgPoll); showPwForm(rs.email, DASHBOARD_URL, 'reset'); return true; }
   if (st === 'pending') {
     form.hidden = true; pwForm.hidden = true; fgForm.hidden = false; document.getElementById('fg-email').value = rs.email;
     const chk = document.createElement('button'); chk.type = 'button'; chk.textContent = 'Cek status persetujuan'; chk.style.marginTop = '10px';
     chk.addEventListener('click', async () => { chk.disabled = true; if (!(await fgCheck())) chk.disabled = false; });
     const cancel = document.createElement('a'); cancel.href = '#'; cancel.textContent = 'Batalkan permintaan di perangkat ini'; cancel.style.cssText = 'display:block;margin-top:10px;font-size:12.5px;color:#2563c9;text-align:center';
     cancel.addEventListener('click', (e) => { e.preventDefault(); rsSet(null); fgMsg.hidden = true; });
-    fgShow('⏳ Permintaan reset password untuk ' + rs.email + ' sedang menunggu persetujuan admin. Setelah disetujui, buka halaman ini lagi di perangkat yang sama untuk membuat password baru.', 'wait', [waLink(rs.email), chk, cancel]);
-    return true;
+    fgShow('⏳ Menunggu persetujuan admin untuk ' + rs.email + '. Biarkan halaman ini terbuka: begitu admin menyetujui, form password baru muncul otomatis. Jika halaman tertutup, buka lagi halaman login di perangkat ini.', 'wait', [waLink(rs.email), chk, cancel]);
+    fgWatch(); return true;
   }
   if (st === 'rejected') { rsSet(null); fgShow('Permintaan reset password ditolak admin. Hubungi admin bila perlu.', 'err'); return false; }
   if (st === 'expired') { rsSet(null); fgShow('Persetujuan sudah lewat 24 jam. Silakan kirim permintaan baru.', 'err'); return false; }
@@ -205,7 +217,7 @@ fgForm.addEventListener('submit', async (e) => {
     const { data, error } = await sb.rpc('pw_reset_request', { p_email: em });
     if (error) throw error;
     rsSet({ email: em, token: data && data.token, at: Date.now() });
-    fgShow('Permintaan tercatat. Kirim pesan ke admin lewat tombol WhatsApp di bawah. Setelah admin menyetujui, buka halaman login ini lagi di perangkat yang sama dan tekan "Lupa password?" untuk membuat password baru sendiri.', '', [waLink(em)]);
+    if (!(await fgCheck())) fgShow('Jika email ini terdaftar sebagai akun tim, permintaan sudah diteruskan ke admin.', '', [waLink(em)]);
   } catch (err) { fgShow(friendlyError(err), 'err'); }
   btn.disabled = false;
 });
