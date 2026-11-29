@@ -75,7 +75,7 @@
     .pill.w{background:#e5edfb;color:#1d4fa8}
     .note{margin:10px 2px 0;color:var(--ink3);font-size:12.5px}
     .pin4{letter-spacing:.6em;font-size:22px!important;text-align:center;max-width:180px}
-    .ots-card{border-top-color:#f0b429}.ots-hd{display:flex;gap:12px;align-items:flex-start}.ots-ic{font-size:26px;line-height:1}.ots-hd h2{margin:0;font-size:17px}.ots-hd p{margin:3px 0 0;color:var(--ink2);font-size:13.5px}
+    .ots-card{border-top-color:#f0b429}.ots-toast{position:fixed;left:16px;right:16px;margin:0 auto;max-width:460px;text-align:center;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:#0f2547;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px -10px rgba(0,0,0,.45);z-index:80}.ots-toast[hidden]{display:none}.ots-hd{display:flex;gap:12px;align-items:flex-start}.ots-ic{font-size:26px;line-height:1}.ots-hd h2{margin:0;font-size:17px}.ots-hd p{margin:3px 0 0;color:var(--ink2);font-size:13.5px}
     .ots{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:11px 14px;border-radius:10px;background:#fff7e0;border:1.5px solid #f0c75a;color:#6b4a00;font-weight:700;text-decoration:none}.ots:hover{background:#ffefc2}.ots small{font-weight:500;color:#8a6a1f}
     .pinhd{margin:16px 0 4px;padding:10px 12px;border-radius:10px;background:#eef3fb;border:1px solid #cdd9ee;color:#1d3557;font-size:13.5px;line-height:1.45}.pinhd b{display:block;font-size:15px}
     .lpov{position:fixed;inset:0;background:rgba(15,37,71,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}.lpov[hidden]{display:none}.lpov .dlg{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:340px}.lpov h3{margin:0 0 6px}.lpov label{display:block;margin-top:10px;font-size:13px;font-weight:600}.lpov .row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
@@ -161,7 +161,7 @@ body{background:#e8edf5}
       <div class="card ots-card" id="ots-card">
         <div class="ots-hd"><span class="ots-ic" aria-hidden="true">📋</span><div><h2>Ots penjualan saya</h2><p>Outstanding nota penjualan Anda: status kirim, stok, PO/TR, dan follow up customer.</p></div></div>
         <a class="ots" id="ots" href="https://dhameproject.github.io/Outstandingpenjualan/" target="_blank" rel="noopener">Buka Ots penjualan <small>↗ tab baru</small></a>
-        <p class="note" style="margin-top:8px">Login pertama kali dengan akun Ots Anda, lalu centang "Ingat saya" agar 30 hari tidak perlu login lagi.</p>
+        <p class="note" style="margin-top:8px">Saat tombol ditekan, kode salesperson Anda (<b id="ots-code"></b>) otomatis tersalin. Di halaman Ots, tempel di kolom <b>Username</b>, ketik password, lalu centang "Ingat saya" agar 30 hari tidak perlu login lagi.</p>
       </div>
 
       <div class="stats">
