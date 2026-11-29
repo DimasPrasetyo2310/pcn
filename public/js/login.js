@@ -131,6 +131,28 @@ pwForm.addEventListener('submit', async (e) => {
   pwSubmit.disabled = false; pwSubmit.textContent = 'Simpan password baru';
 });
 
+// ---- Lupa password (akun tim): permintaan reset, disetujui admin ----
+const fgForm = document.getElementById('fg-form');
+document.getElementById('forgot-link').addEventListener('click', (e) => {
+  e.preventDefault(); form.hidden = true; fgForm.hidden = false; document.getElementById('fg-msg').hidden = true;
+  const em = emailInput.value.trim(); if (em.indexOf('@') > 0) document.getElementById('fg-email').value = em;
+  document.getElementById('fg-email').focus();
+});
+document.getElementById('fg-back').addEventListener('click', (e) => { e.preventDefault(); fgForm.hidden = true; form.hidden = false; });
+fgForm.addEventListener('submit', async (e) => {
+  e.preventDefault(); if (!sb) return;
+  const em = document.getElementById('fg-email').value.trim(), msg = document.getElementById('fg-msg'), btn = document.getElementById('fg-submit');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { msg.style.background = '#fdeae8'; msg.style.color = '#b4271c'; msg.textContent = 'Isi email akun dashboard Anda.'; msg.hidden = false; return; }
+  btn.disabled = true;
+  try {
+    const { error } = await sb.rpc('pw_reset_request', { p_email: em });
+    if (error) throw error;
+    msg.style.background = ''; msg.style.color = '';
+    msg.textContent = 'Permintaan terkirim. Hubungi admin untuk mendapatkan password sementara. Jika email terdaftar sebagai akun tim, permintaan Anda akan muncul di daftar admin.';
+  } catch (err) { msg.style.background = '#fdeae8'; msg.style.color = '#b4271c'; msg.textContent = friendlyError(err); }
+  msg.hidden = false; btn.disabled = false;
+});
+
 // Jika sudah login: wajib ganti password dulu bila masih default, lalu ke dashboard.
 if (sb) {
   sb.auth.getSession().then(async ({ data }) => {

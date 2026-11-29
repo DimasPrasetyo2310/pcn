@@ -850,7 +850,7 @@ async function spLoadRole(email){
   spMgr=!!m; spJab=m?(m.jabatan||'Manager'):'';
   if(m&&$('who-role')) $('who-role').textContent=spJab; else if(canWrite===true&&$('who-role')) $('who-role').textContent='Team Leader';
   try{ const { data:st } = await SB.rpc('sp_pin_status'); pinInfo=st||null; }catch(e){ pinInfo=null; }
-  if(pinInfo&&pinInfo.role==='admin') pinLinkBadge();
+  if(pinInfo&&pinInfo.role==='admin'){ pinLinkBadge(); pwAdmBadge(); const pa=$('pw-adm'); if(pa) pa.hidden=false; }
   const pb=$('sp-pinbtns'); if(pb){ pb.hidden=!(pinInfo&&(pinInfo.role==='editor'||pinInfo.role==='admin')); const ad=$('pin-adm'); if(ad) ad.hidden=!(pinInfo&&pinInfo.role==='admin'); const nt=$('pin-note'); if(nt) nt.textContent=(pinInfo&&!pinInfo.has_pin&&pinInfo.role!=='viewer')?'PIN approval Anda belum diatur. Minta admin mengatur PIN.':''; }
   renderSP(true);
 }
@@ -895,6 +895,22 @@ async function pinAdmin(msg){
 async function pinLinkBadge(){ const b=$('pin-sl'); if(!b||!SB) return; let n=0;
   try{ const r=await SB.rpc('sp_link_pin_list',{p_store:D.code}); if(r.data&&r.data.ok&&r.data.admin) n=Object.keys(r.data.req||{}).length; }catch(e){}
   b.textContent='PIN link salesperson'+(n?' · '+n+' minta reset':''); b.style.background=n?'#fdeae8':''; b.style.borderColor=n?'#ee9d96':''; b.style.color=n?'#b4271c':''; }
+// Akun & password tim (khusus admin): status akun, permintaan lupa password, password sementara
+async function pwAdmBadge(){ const b=$('pw-adm'); if(!b||!SB) return; let n=0;
+  try{ const r=await SB.rpc('pw_admin_list'); if(r.data&&r.data.ok) n=(r.data.rows||[]).filter(x=>x.req_at).length; }catch(e){}
+  b.textContent='Akun & password tim'+(n?' · '+n+' lupa password':''); b.style.background=n?'#fdeae8':''; b.style.borderColor=n?'#ee9d96':''; b.style.color=n?'#b4271c':''; }
+async function pwAdmin(note){
+  pinOv('<h3>Akun &amp; password tim</h3><p class="note">Memuat…</p>');
+  let data=null; try{ const r=await SB.rpc('pw_admin_list'); data=r.data; }catch(e){}
+  if(!data||!data.ok){ pinOv('<h3>Akun &amp; password tim</h3><p class="note">Gagal memuat daftar (khusus admin).</p><div class="pinbt"><button class="btn sm" data-pinx>Tutup</button></div>'); return; }
+  const rows=data.rows||[], fdt=v=>v?new Date(v).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'belum pernah';
+  const rq=rows.filter(x=>x.req_at), sudah=rows.filter(x=>!x.must_change).length;
+  const row=x=>'<div class="pinrow"><div><b>'+esc(x.email)+'</b>'+(x.me?' (Anda)':'')+'<br><small>'+(x.role==='admin'?'Admin':'Editor')+' · login terakhir '+esc(fdt(x.last_login))+' · '+(x.must_change?'<span style="color:#b4271c">'+(x.reason==='password sementara dari admin'?'memakai password sementara, wajib ganti':'belum ganti password default')+'</span>':'<span style="color:#0e6b49">sudah membuat password sendiri</span>')+'</small></div>'
+    +(x.me?'':(x.req_at?'<div style="display:flex;gap:6px"><button class="btn sm" type="button" data-pwrej="'+esc(x.email)+'">Tolak</button><button class="btn sm" type="button" data-pwreset="'+esc(x.email)+'" style="background:#0e6b49;color:#fff;border-color:#0e6b49">Setujui</button></div>':'<button class="btn sm" type="button" data-pwreset="'+esc(x.email)+'">Reset</button>'))+'</div>';
+  pinOv('<h3>Akun &amp; password tim</h3>'+(note||'')+'<p class="note">Password tidak disimpan dalam bentuk teks sehingga tidak bisa ditampilkan. Untuk akun yang lupa password: <b>Setujui</b> atau <b>Reset</b> akan membuat <b>password sementara</b> yang tampil sekali di sini. Berikan ke pemilik akun secara langsung; saat login ia wajib membuat password baru. '+sudah+' dari '+rows.length+' akun sudah membuat password sendiri.</p>'
+    +(rq.length?'<div class="pinreq"><b>Permintaan lupa password ('+rq.length+')</b>'+rq.map(x=>row(x).replace('<small>','<small>diminta '+esc(fdt(x.req_at))+' · ')).join('')+'</div>':'')
+    +'<div class="pinls">'+rows.filter(x=>!x.req_at).map(row).join('')+'</div><div class="pinerr" id="pin-err"></div><div class="pinbt"><button class="btn sm" data-pinx>Tutup</button></div>');
+}
 async function pinLinkAdmin(){
   pinOv('<h3>PIN link salesperson</h3><p class="note">Memuat…</p>');
   let data=null; try{ const r=await SB.rpc('sp_link_pin_list',{p_store:D.code}); data=r.data; }catch(e){}
@@ -909,7 +925,13 @@ async function pinLinkAdmin(){
     return '<div class="pinrow"><div><b>'+esc(e.name||e.id)+'</b><br><small>'+esc(e.id)+' · '+(r?(r.locked?'<span style="color:#b4271c">Terkunci</span>':'PIN aktif'):'Belum membuat PIN')+'</small></div>'+(adm&&r&&!req[e.id]?'<button class="btn sm" type="button" data-slreset="'+esc(e.id)+'">Reset</button>':'')+'</div>'; }).join('')+'</div><div class="pinerr" id="pin-err"></div><div class="pinbt"><button class="btn sm" data-pinx>Tutup</button></div>');
 }
 document.addEventListener('click',async ev=>{ const t=ev.target; if(!t||!t.closest) return;
-  if(t.closest('#pin-chg')) return pinChange(); if(t.closest('#pin-adm')) return pinAdmin(); if(t.closest('#pin-sl')) return pinLinkAdmin();
+  if(t.closest('#pin-chg')) return pinChange(); if(t.closest('#pin-adm')) return pinAdmin(); if(t.closest('#pin-sl')) return pinLinkAdmin(); if(t.closest('#pw-adm')) return pwAdmin();
+  const pr=t.closest('[data-pwreset]'); if(pr){ if(pr.dataset.sure!=='1'){ pr.dataset.sure='1'; pr.textContent='Yakin? Buat password sementara'; return; }
+    pr.disabled=true; const em=pr.dataset.pwreset; let d=null; try{ d=(await SB.rpc('pw_admin_reset',{p_email:em})).data; }catch(e){}
+    if(d&&d.ok){ pwAdmBadge(); return pwAdmin('<div class="pinreq" style="border-color:#6fc59a;background:#eaf7f0"><b style="color:#0e6b49">Password sementara untuk '+esc(em)+'</b><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><code id="pw-tmp" style="font-size:20px;font-weight:800;letter-spacing:.06em;user-select:all">'+esc(d.temp)+'</code><button class="btn sm" type="button" data-pwcopy>Salin</button></div><small>Tampil sekali saja. Berikan langsung ke pemilik akun (jangan di grup). Saat login ia wajib membuat password baru, dan semua perangkatnya sudah dikeluarkan.</small></div>'); }
+    pr.disabled=false; pr.textContent=d&&d.err==='self'?'Tidak bisa untuk akun sendiri':'Gagal, coba lagi'; return; }
+  const pj=t.closest('[data-pwrej]'); if(pj){ pj.disabled=true; let ok=false; try{ const r=await SB.rpc('pw_admin_reject',{p_email:pj.dataset.pwrej}); ok=!!(r.data&&r.data.ok); }catch(e){} if(ok){ pwAdmBadge(); return pwAdmin(); } pj.disabled=false; pj.textContent='Gagal'; return; }
+  if(t.closest('[data-pwcopy]')){ const c=$('pw-tmp'), b=t.closest('[data-pwcopy]'); try{ await navigator.clipboard.writeText(c.textContent); b.textContent='✓ Tersalin'; }catch(e){ const r=document.createRange(); r.selectNodeContents(c); const sl=getSelection(); sl.removeAllRanges(); sl.addRange(r); b.textContent='Tekan Ctrl+C'; } return; }
   const rs=t.closest('[data-slreset]'); if(rs){ if(rs.dataset.sure!=='1'){ rs.dataset.sure='1'; rs.textContent='Yakin reset?'; return; }
     rs.disabled=true; let ok=false; try{ const r=await SB.rpc('sp_link_pin_reset',{p_store:D.code,p_sales_id:rs.dataset.slreset}); ok=!!(r.data&&r.data.ok); }catch(e){}
     if(ok){ pinLinkBadge(); pinLinkAdmin(); } else { rs.disabled=false; rs.textContent='Gagal, coba lagi'; } return; }
