@@ -16,6 +16,7 @@ function toggleFull(el,btn){
 const $=id=>document.getElementById(id);
 const Y=()=>window.YTD;
 const PLAN={};            // zonaKey -> {text, by, at}
+let FS=1, saveT=null;
 let SCOPE='Toko', IDX=0, SLIDES=[], OPEN=false, EDIT=false, ITEMS_READY=false, ANIM=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 const cnt=(v,f,txt)=>'<span data-cnt="'+(v==null||!isFinite(v)?'':v)+'" data-f="'+f+'">'+txt+'</span>';
 
@@ -123,6 +124,15 @@ function build(){
     return frame('Detail master brand · '+f.esc(sc.name),
       '<div class="cols"><div><div class="s-h3"><i></i>Penyumbang kenaikan terbesar</div>'+list(up,'#0e6b49')+'</div><div><div class="s-h3"><i></i>Penurunan terbesar</div>'+list(dn,'#b4271c')+'</div></div>'+
       '<div class="note-s" style="position:absolute;bottom:-6px;left:0">5 brand terbesar '+Yt.YC+': '+top.map(b=>f.esc(b.n)+' ('+f.rp(b.v[1])+')').join(' · ')+'</div>',i,n)}});
+  // 4b. 10 item per master brand (2 brand naik & 2 brand turun terbesar)
+  {const ibox=(b,its,k)=>'<div class="ib a zoom" style="--i:'+k+'"><div class="ib-h"><b data-ic="tag">'+f.esc(b.n)+'</b><span>Sales <b>'+f.rp(b.v[1])+'</b> · <b class="'+cls(b.v[0]?f.gr(b.v[0],b.v[1]):0)+'">'+(b.v[0]?f.sg(f.gr(b.v[0],b.v[1])):'Baru')+'</b><br>'+Yt.YL+': '+f.rp(b.v[0])+' · selisih '+f.rp(b.d)+'</span></div>'+
+      '<table class="st"><colgroup><col style="width:58%"><col style="width:10%"><col style="width:16%"><col style="width:16%"></colgroup><thead><tr><th>Item</th><th>Qty</th><th>Sales</th><th>Selisih</th></tr></thead><tbody>'+
+      (its.length?its.map(x=>'<tr><td><b>'+f.esc(x.it[1])+'</b><div class="k">'+f.esc(x.it[0])+' · '+f.esc(f.title(Yt.M.cats[x.it[2]]))+'</div></td><td>'+f.fu(x.v[3])+'</td><td>'+f.rp(x.v[1])+'</td><td><b class="'+cls(x.d)+'">'+f.rp(x.d)+'</b></td></tr>').join(''):'<tr><td colspan="4">Tidak ada item.</td></tr>')+'</tbody></table></div>';
+    const itemsOf=(bk,dir)=>{const m=Yt.itemSum(it=>it[3]===bk&&(!sc.itemPred||sc.itemPred(it)));return [...m.entries()].map(([k,v])=>({it:Yt.IT.items[k],v,d:v[1]-v[0]})).sort((a,b)=>dir>0?b.d-a.d:a.d-b.d).slice(0,10)};
+    const up=D.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,2),dn=D.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,2);
+    const mk=(arr,dir,ttl)=>(i,n)=>Yt.IT?frame(ttl+' · '+f.esc(sc.name),'<div class="cols" style="grid-template-columns:'+(arr.length>1?'1fr 1fr':'1fr')+';gap:18px">'+arr.map((b,k)=>ibox(b,itemsOf(b.k,dir),k)).join('')+'</div>',i,n):frame(ttl,'<div class="loading-s">Memuat detail item…</div>',i,n);
+    if(up.length)S.push({t:'Item brand naik',h:mk(up,1,'10 item per master brand naik terbesar')});
+    if(dn.length)S.push({t:'Item brand turun',h:mk(dn,-1,'10 item per master brand turun terbesar')});}
   // 5. Detail item
   S.push({t:'Detail item',h:(i,n)=>{
     if(!Yt.IT) return frame('Detail item · '+f.esc(sc.name),'<div class="loading-s">Memuat detail item…</div>',i,n);
@@ -178,24 +188,25 @@ function shell(){
   const opts='<option value="Toko">Seluruh toko</option>'+Yt.ZONES.map(z=>'<option value="'+f.esc(z)+'">'+f.esc(z)+'</option>').join('');
   $('ppt').innerHTML='<div class="ppt-bar"><span class="t">Mode presentasi</span><select id="pp-zona" aria-label="Pilih zonasi">'+opts+'</select><span class="per" id="pp-per"></span><span class="sp"></span>'+
     '<button type="button" class="pbtn" id="pp-prev" aria-label="Slide sebelumnya">‹</button><span class="ppt-count" id="pp-count"></span><button type="button" class="pbtn" id="pp-next" aria-label="Slide berikutnya">›</button>'+
-    '<button type="button" class="pbtn" id="pp-anim"></button><button type="button" class="pbtn" id="pp-edit" hidden>Edit plan</button><button type="button" class="pbtn" id="pp-full">Layar penuh</button><button type="button" class="pbtn amber" id="pp-print">Cetak / PDF</button><button type="button" class="pbtn" id="pp-close">Tutup</button></div>'+
+    '<span class="fsz"><button type="button" class="pbtn" id="pp-fs-" title="Perkecil teks">A−</button><button type="button" class="pbtn" id="pp-fs+" title="Perbesar teks">A+</button></span><button type="button" class="pbtn" id="pp-anim"></button><button type="button" class="pbtn" id="pp-edit" hidden>Edit plan</button><button type="button" class="pbtn" id="pp-full">Layar penuh</button><button type="button" class="pbtn amber" id="pp-print">Cetak / PDF</button><button type="button" class="pbtn" id="pp-close">Tutup</button></div>'+
     '<div class="ppt-main"><nav class="ppt-thumbs" id="pp-thumbs" aria-label="Daftar slide"></nav><div class="ppt-stage" id="pp-stage"></div></div>'+
     '<div class="ppt-edit" id="pp-editbox" hidden><div class="row"><b style="color:#fff">Plan berikutnya · <span id="pp-ez"></span></b><span>Satu baris = satu poin. Kosongkan lalu simpan untuk kembali ke draf otomatis.</span></div><textarea id="pp-text"></textarea><div class="row"><button type="button" class="pbtn amber" id="pp-save">Simpan plan</button><button type="button" class="pbtn" id="pp-auto">Isi dari draf otomatis</button><button type="button" class="pbtn" id="pp-cancel">Tutup editor</button><span id="pp-emsg"></span></div></div>'+
     '<div class="pprint" id="pp-print-area"></div>';
   $('pp-zona').value=SCOPE;
-  $('pp-zona').addEventListener('change',e=>{SCOPE=e.target.value;IDX=0;refresh()});
+  $('pp-zona').addEventListener('change',async e=>{if(saveT)await savePlan(SCOPE);SCOPE=e.target.value;IDX=0;refresh();if(EDIT)openEditor()});
   $('pp-prev').addEventListener('click',()=>go(IDX-1));$('pp-next').addEventListener('click',()=>go(IDX+1));
   $('pp-close').addEventListener('click',close);
   $('pp-full').addEventListener('click',()=>toggleFull($('ppt'),$('pp-full')));
   $('pp-print').addEventListener('click',printDeck);
   const ab=()=>{$('pp-anim').textContent='Animasi: '+(ANIM?'aktif':'mati')};ab();$('pp-anim').addEventListener('click',()=>{ANIM=!ANIM;ab();draw()});
+  $('pp-fs-').addEventListener('click',()=>{FS=Math.max(.8,+(FS-.1).toFixed(2));draw.quiet=1;draw();draw.quiet=0});$('pp-fs+').addEventListener('click',()=>{FS=Math.min(1.4,+(FS+.1).toFixed(2));draw.quiet=1;draw();draw.quiet=0});
   $('pp-thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go(+b.dataset.i)});
   $('pp-edit').hidden=!Yt.CAN_WRITE;
   $('pp-edit').addEventListener('click',()=>{EDIT=!EDIT;openEditor()});
-  $('pp-cancel').addEventListener('click',()=>{EDIT=false;openEditor()});
+  $('pp-cancel').addEventListener('click',async()=>{if(saveT)await savePlan(SCOPE);EDIT=false;openEditor()});
   $('pp-auto').addEventListener('click',()=>{_sd=scopeDef(SCOPE);$('pp-text').value=autoPlan(_sd,data(_sd))});
   $('pp-save').addEventListener('click',savePlan);
-  $('pp-text').addEventListener('input',()=>{const t=$('pp-text').value;PLAN[SCOPE]=Object.assign({},PLAN[SCOPE]||{},{text:t,preview:true});if(SLIDES[IDX]&&SLIDES[IDX].t==='Plan berikutnya'){draw.quiet=1;draw();draw.quiet=0}});
+  $('pp-text').addEventListener('input',()=>{const t=$('pp-text').value;PLAN[SCOPE]=Object.assign({},PLAN[SCOPE]||{},{text:t,preview:true});clearTimeout(saveT);$('pp-emsg').textContent='Menyimpan otomatis…';const sc0=SCOPE;saveT=setTimeout(()=>savePlan(sc0),1200);if(SLIDES[IDX]&&SLIDES[IDX].t==='Plan berikutnya'){draw.quiet=1;draw();draw.quiet=0}});
   new ResizeObserver(()=>fit()).observe($('pp-stage'));
 }
 function openEditor(){
@@ -204,14 +215,15 @@ function openEditor(){
   else{const p=PLAN[SCOPE];if(p&&p.preview){if(p.saved!=null)PLAN[SCOPE]={text:p.saved,by:p.by,at:p.at};else delete PLAN[SCOPE]}draw()}
   fit();
 }
-async function savePlan(){
+async function savePlan(scArg){
+  clearTimeout(saveT);saveT=null;if(typeof scArg==='string'&&scArg!==SCOPE)return;
   const Yt=Y();const t=$('pp-text').value.trim();$('pp-emsg').textContent='Menyimpan…';
   try{
     const row={store_code:Yt.STORE,dataset:'plan:'+SCOPE,rows:[{text:t,by:Yt.ME,at:new Date().toISOString()}],period:Yt.periodLabel()+' '+Yt.YC};
     const r=t?await Yt.SB.from('store_ytd_review').upsert(row,{onConflict:'store_code,dataset'}):await Yt.SB.from('store_ytd_review').delete().eq('store_code',Yt.STORE).eq('dataset','plan:'+SCOPE);
     if(r.error) throw r.error;
     if(t) PLAN[SCOPE]={text:t,by:Yt.ME,at:row.rows[0].at,saved:t}; else delete PLAN[SCOPE];
-    $('pp-emsg').textContent='Tersimpan.';draw();
+    $('pp-emsg').textContent='Tersimpan otomatis '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.';draw.quiet=1;draw();draw.quiet=0;
   }catch(e){$('pp-emsg').textContent='Gagal menyimpan: '+((e&&e.message)||e)}
 }
 async function loadPlans(){
@@ -223,7 +235,7 @@ function draw(){
   IDX=Math.max(0,Math.min(IDX,SLIDES.length-1));
   $('pp-stage').innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);
   const sl=$('pp-stage').querySelector('.slide');
-  if(window.DECK){DECK.decorate(sl);if(ANIM&&!draw.quiet){sl.classList.add('anim','enter');DECK.tag(sl);const f=F();DECK.countUp(sl,{rp:f.rp,pct:f.pct,sg:v=>f.sg(v),fu:f.fu,bsz:f.bsz});if(SLIDES[IDX].fx==='confetti')setTimeout(()=>DECK.confetti(sl),900)}}
+  if(window.DECK){DECK.decorate(sl);DECK.fit(sl,FS);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(sl.isConnected)DECK.fit(sl,FS)});if(ANIM&&!draw.quiet){sl.classList.add('anim','enter');DECK.tag(sl);const f=F();DECK.countUp(sl,{rp:f.rp,pct:f.pct,sg:v=>f.sg(v),fu:f.fu,bsz:f.bsz});if(SLIDES[IDX].fx==='confetti')setTimeout(()=>DECK.confetti(sl),900)}}
   $('pp-count').textContent=(IDX+1)+' / '+SLIDES.length;
   $('pp-prev').disabled=IDX===0;$('pp-next').disabled=IDX===SLIDES.length-1;
   $('pp-thumbs').innerHTML=SLIDES.map((s,i)=>'<button type="button" data-i="'+i+'" aria-current="'+(i===IDX)+'"><b>'+(i+1)+'. '+s.t+'</b>'+F().esc(SCOPE==='Toko'?'Seluruh toko':SCOPE)+'</button>').join('');
@@ -243,7 +255,7 @@ async function printDeck(){
   const btn=$('pp-print');btn.disabled=true;btn.textContent='Menyiapkan…';
   try{await Y().loadItems();build()}catch(e){}
   $('pp-print-area').innerHTML=SLIDES.map((s,i)=>s.h(i,SLIDES.length)).join('');
-  if(window.DECK)$('pp-print-area').querySelectorAll('.slide').forEach(x=>DECK.decorate(x));
+  if(window.DECK){const pa=$('pp-print-area');pa.style.cssText='display:block;position:fixed;left:-30000px;top:0';pa.querySelectorAll('.slide').forEach(x=>{DECK.decorate(x);DECK.fit(x,FS)});pa.style.cssText=''}
   document.body.classList.add('printing-ppt');let ps=document.getElementById('pp-page');if(!ps){ps=document.createElement('style');ps.id='pp-page';document.head.appendChild(ps)}ps.textContent='@page{size:1280px 720px;margin:0}';
   const done=()=>{document.body.classList.remove('printing-ppt');const ps2=document.getElementById('pp-page');if(ps2)ps2.textContent='';btn.disabled=false;btn.textContent='Cetak / PDF';window.removeEventListener('afterprint',done)};
   window.addEventListener('afterprint',done);

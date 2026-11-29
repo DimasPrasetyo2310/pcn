@@ -92,5 +92,14 @@ function confetti(sl){
     Q.forEach(p=>{if(e<p.d){a++;return}p.vy+=p.g;p.vx*=.992;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(p.y<H+40){a++;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2)));ctx.restore()}});
     if(a&&e<6000)requestAnimationFrame(fr);else ctx.clearRect(0,0,W,H)})(t0);
 }
-return {ic,decorate,tag,countUp,confetti};
+// Menyesuaikan isi slide agar tidak terpotong: diperbesar sesuai pilihan ukuran teks (U), lalu diperkecil otomatis bila melebihi area.
+function fit(sl,U){
+  const body=sl&&sl.querySelector('.s-body');if(!body)return;
+  let w=body.querySelector(':scope > .s-fit');
+  if(!w){w=document.createElement('div');w.className='s-fit';while(body.firstChild)w.appendChild(body.firstChild);body.appendChild(w)}
+  const H=body.clientHeight;if(!H)return;U=U||1;let k=U;
+  for(let n=0;n<5;n++){w.style.width=(100/k)+'%';w.style.height='auto';const h=w.scrollHeight;const nk=Math.min(U,(H-2)/h);if(Math.abs(nk-k)<0.005){k=nk;break}k=nk}
+  k=Math.max(0.5,k);w.style.width=(100/k)+'%';w.style.height=(100/k)+'%';w.style.transform='scale('+k+')';w.style.transformOrigin='top left';
+}
+return {ic,decorate,tag,countUp,confetti,fit};
 })();

@@ -181,3 +181,19 @@
 .ppt .spot .h .wrap2{white-space:normal;line-height:1.25;font-size:15.5px;min-width:0;word-break:break-word}
 .ppt .spot .h span{white-space:nowrap}
 .ppt .hb .n{white-space:normal;line-height:1.2;word-break:break-word}
+
+.ppt .s-fit{position:relative}
+.ppt .s-fit>.cols{height:auto;min-height:100%}
+.ppt .fsz{display:inline-flex;gap:2px}
+.ppt .fsz .pbtn{padding:6px 9px;font-weight:700}
+/* item per brand */
+.ppt .ib{border:1.5px solid #6f819f;border-radius:12px;overflow:hidden;background:#fff}
+.ppt .ib-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(135deg,#0f2547,#1b3a6b);color:#fff}
+.ppt .ib-h b{font-family:'Schibsted Grotesk',sans-serif;font-size:17px}
+.ppt .ib-h span{font-size:12.5px;color:#c7d4ea;text-align:right;font-variant-numeric:tabular-nums}
+.ppt .ib-h span b{font-size:14px;color:#fff}
+.ppt .ib-h .up2{color:#7ee0ab}.ppt .ib-h .dn2{color:#ffa8a0}
+.ppt .ib .st td{padding:5px 9px;font-size:12px}
+.ppt .ib .st th{padding:7px 9px;font-size:10.5px}
+.ppt .ib .st td:first-child{white-space:normal;line-height:1.2}
+.ppt .ib .st td .k{color:#66728a;font-size:10.5px}
