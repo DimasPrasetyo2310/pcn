@@ -42,7 +42,7 @@ function render(r){
   const tpe=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0);
   $('v-name').textContent=p.name||'';
   $('v-code').textContent=p.id||'';
-  { const oc=$('ots-code'); if(oc) oc.textContent=p.id||''; const oa=$('ots'); if(oa&&p.id) oa.href='https://dhameproject.github.io/Outstandingpenjualan/?u='+encodeURIComponent(p.id); }
+  { const oc=$('ots-code'); if(oc) oc.textContent=p.id||''; const ou=$('ots-uid'); if(ou) ou.textContent=p.id||''; const oa=$('ots'); if(oa&&p.id) oa.href='https://dhameproject.github.io/Outstandingpenjualan/?u='+encodeURIComponent(p.id); }
   $('v-zona').textContent=p.zona||'–';
   $('v-cat').textContent=p.cat||'–';
   $('v-brand').textContent=p.brand||'–';
@@ -361,6 +361,10 @@ function init(){
   $('code').addEventListener('input',()=>{ if(PSTEP){ pinReset(); showErr(''); } });
   $('pinchg').addEventListener('click',pinChangeDlg);
   // Tombol Ots: salin kode salesperson lengkap (untuk kolom Username Ots) + kirim kode di link (?u=) bila Ots kelak mendukungnya
+  $('ots-cp').addEventListener('click',()=>{ const id=(RD&&RD.p&&RD.p.id)||'', b=$('ots-cp'); if(!id) return;
+    const ok=()=>{ b.textContent='✓ Tersalin'; clearTimeout(b._h); b._h=setTimeout(()=>{b.textContent='📋 Salin kode'},2500); };
+    const fallback=()=>{ try{ const r=document.createRange(); r.selectNodeContents($('ots-uid')); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent='Tekan lama kode → Salin'; }catch(e){} };
+    try{ navigator.clipboard.writeText(id).then(ok,fallback); }catch(e){ fallback(); } });
   $('ots').addEventListener('click',()=>{ const id=(RD&&RD.p&&RD.p.id)||$('v-code').textContent||'';
     if(!id) return;
     const done=ok=>{ let t=$('ots-toast'); if(!t){ t=document.createElement('div'); t.id='ots-toast'; t.className='ots-toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
