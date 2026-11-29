@@ -360,6 +360,8 @@ table.rgt .rneg{color:#c0392b;font-weight:700}table.rgt td.tot .rneg{color:#ff9b
 .shot.rgbig table.rgt.w2 td{font-size:23px;padding:12px 6px}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100%}}
 </style>
+<link rel="stylesheet" href="ytd_ppt.css">
+<link rel="stylesheet" href="deck_anim.css">
 </head>
 <body>
 
@@ -379,6 +381,7 @@ table.rgt .rneg{color:#c0392b;font-weight:700}table.rgt td.tot .rneg{color:#ff9b
       <p class="sub" id="period"></p>
     </div>
     <div class="who">
+      <button type="button" class="btn sm" id="open-mtd-ppt" style="background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:700">Mode presentasi</button>
       <a href="index.html">Beranda</a>
       <a href="dashboard.html" id="lnk-sp">Pencapaian Salesperson</a>
       <span><b id="who-name"></b><span id="who-role" class="rolechip"></span></span>
@@ -545,6 +548,8 @@ table.rgt .rneg{color:#c0392b;font-weight:700}table.rgt td.tot .rneg{color:#ff9b
 <script src="js/presence.js?v=1794673544"></script>
 <script src="js/salesync.js"></script>
 <script src="js/admin_akun.js"></script>
+<div id="mtd-ppt" class="ppt" hidden></div>
+<script src="js/mtd_ppt.js"></script>
 <script src="js/monitoring.js?v=1794673544"></script>
   <div class="br-kpi" id="brKpi"></div>
   <div class="br-body" id="brBody"></div>

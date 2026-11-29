@@ -3,7 +3,7 @@
 .ppt-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;background:#081427;border-bottom:1px solid rgba(255,255,255,.12)}
 .ppt-bar .t{font-family:var(--f-display);font-weight:700;font-size:15px;margin-right:6px}
 .ppt-bar select{font:inherit;font-size:13px;padding:6px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:#13284a;color:#fff}
-.ppt-bar .sp{flex:1}
+.ppt-bar .sp{flex:1;margin:0;position:static}
 .ppt-bar .per{font-size:12.5px;color:#a9b9d3}
 .pbtn{font:inherit;font-size:12.5px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
 .pbtn:hover{background:rgba(255,255,255,.18)}
@@ -25,86 +25,87 @@
 @media (max-width:860px){.ppt-thumbs{display:none}}
 
 /* ---------- slide ---------- */
-.slide{width:1280px;height:720px;background:#fff;color:#0e1a2b;position:relative;overflow:hidden;font-family:'Public Sans',system-ui,sans-serif;font-size:18px;line-height:1.35}
-.slide *{box-sizing:border-box}
-.s-head{position:absolute;left:0;right:0;top:0;height:104px;padding:22px 48px 0;background:linear-gradient(135deg,#0f2547 0%,#1b3a6b 100%);color:#fff}
-.s-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(135deg,#f5a800 0 14px,#0f2547 14px 28px)}
-.s-eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#a9b9d3;font-weight:700}
-.s-title{font-family:'Schibsted Grotesk','Public Sans',sans-serif;font-weight:800;font-size:34px;letter-spacing:-.01em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.s-body{position:absolute;left:48px;right:48px;top:128px;bottom:56px}
-.s-foot{position:absolute;left:0;right:0;bottom:0;height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;font-size:12.5px;color:#66728a;border-top:1px solid #e3e8f0}
-.s-foot b{color:#0f2547}
-.s-foot .pg{font-variant-numeric:tabular-nums;font-weight:700;color:#0f2547}
-.s-logo{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0f2547;color:#f5a800;font-size:9px;font-weight:800;margin-right:8px;vertical-align:-6px}
-.up2{color:#0e6b49}.dn2{color:#b4271c}.wr2{color:#8a5a00}
+.ppt .slide{width:1280px;height:720px;background:#fff;color:#0e1a2b;position:relative;overflow:hidden;font-family:'Public Sans',system-ui,sans-serif;font-size:18px;line-height:1.35}
+.ppt .slide *{box-sizing:border-box}
+.ppt .s-head{position:absolute;left:0;right:0;top:0;height:104px;padding:22px 48px 0;background:linear-gradient(135deg,#0f2547 0%,#1b3a6b 100%);color:#fff}
+.ppt .s-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(135deg,#f5a800 0 14px,#0f2547 14px 28px)}
+.ppt .s-eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#a9b9d3;font-weight:700}
+.ppt .s-title{font-family:'Schibsted Grotesk','Public Sans',sans-serif;font-weight:800;font-size:34px;letter-spacing:-.01em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppt .s-body{position:absolute;left:48px;right:48px;top:128px;bottom:56px}
+.ppt .s-foot{position:absolute;left:0;right:0;bottom:0;height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;font-size:12.5px;color:#66728a;border-top:1px solid #e3e8f0}
+.ppt .s-foot b{color:#0f2547}
+.ppt .s-foot .pg{font-variant-numeric:tabular-nums;font-weight:700;color:#0f2547}
+.ppt .s-logo{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0f2547;color:#f5a800;font-size:9px;font-weight:800;margin-right:8px;vertical-align:-6px}
+.ppt .up2{color:#0e6b49}.ppt .dn2{color:#b4271c}.ppt .wr2{color:#8a5a00}
 /* cover */
-.s-cover{background:radial-gradient(700px 420px at 90% 0%,rgba(80,130,220,.55),transparent 70%),linear-gradient(135deg,#0f2547 0%,#1b3a6b 100%);color:#fff}
-.s-cover::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:linear-gradient(100deg,transparent 35%,#000);mask-image:linear-gradient(100deg,transparent 35%,#000)}
-.s-cover::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:repeating-linear-gradient(135deg,#f5a800 0 18px,#0f2547 18px 36px)}
-.c-in{position:absolute;left:72px;right:72px;top:70px}
-.c-badge{display:inline-flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#f5a800;font-weight:800}
-.c-badge i{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff;color:#0f2547;border:4px solid #f5a800;font-style:normal;font-size:13px;letter-spacing:0}
-.c-title{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:64px;line-height:1.04;letter-spacing:-.02em;margin:22px 0 10px}
-.c-sub{font-size:20px;color:#c7d4ea;max-width:900px}
-.c-stats{position:absolute;left:72px;right:72px;bottom:72px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-.c-stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:18px 20px}
-.c-stat .l{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#a9b9d3;font-weight:700}
-.c-stat .v{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:38px;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.c-stat .s{font-size:14px;color:#c7d4ea;margin-top:2px}
-.c-stat .up2{color:#7ee0ab}.c-stat .dn2{color:#ffa8a0}.c-stat .wr2{color:#ffd77a}
+.ppt .s-cover{background:radial-gradient(700px 420px at 90% 0%,rgba(80,130,220,.55),transparent 70%),linear-gradient(135deg,#0f2547 0%,#1b3a6b 100%);color:#fff}
+.ppt .s-cover::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:linear-gradient(100deg,transparent 35%,#000);mask-image:linear-gradient(100deg,transparent 35%,#000)}
+.ppt .s-cover::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:repeating-linear-gradient(135deg,#f5a800 0 18px,#0f2547 18px 36px)}
+.ppt .c-in{position:absolute;left:72px;right:72px;top:70px}
+.ppt .c-badge{display:inline-flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#f5a800;font-weight:800}
+.ppt .c-badge i{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff;color:#0f2547;border:4px solid #f5a800;font-style:normal;font-size:13px;letter-spacing:0}
+.ppt .c-title{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:64px;line-height:1.04;letter-spacing:-.02em;margin:22px 0 10px}
+.ppt .c-sub{font-size:20px;color:#c7d4ea;max-width:900px}
+.ppt .c-stats{position:absolute;left:72px;right:72px;bottom:72px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.ppt .c-stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:18px 20px}
+.ppt .c-stat .l{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#a9b9d3;font-weight:700}
+.ppt .c-stat .v{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:38px;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ppt .c-stat .s{font-size:14px;color:#c7d4ea;margin-top:2px}
+.ppt .c-stat .up2{color:#7ee0ab}.ppt .c-stat .dn2{color:#ffa8a0}.ppt .c-stat .wr2{color:#ffd77a}
 /* komponen isi */
-.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.tile{border:1.5px solid #6f819f;border-top:5px solid #0f2547;border-radius:12px;padding:12px 14px;background:#fff}
-.tile .l{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#66728a;font-weight:700}
-.tile .v{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:26px;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tile .s{font-size:12.5px;color:#4a576b;margin-top:2px}
-.tile.hl{background:linear-gradient(145deg,#0f2547,#1b3a6b);color:#fff;border-color:#0f2547;border-top-color:#f5a800}
-.tile.hl .l,.tile.hl .s{color:#c7d4ea}.tile.hl .up2{color:#7ee0ab}.tile.hl .dn2{color:#ffa8a0}
-.s-h3{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:18px;color:#0f2547;margin:0 0 8px;display:flex;align-items:center;gap:8px}
-.s-h3 i{display:inline-block;width:6px;height:18px;background:#f5a800;border-radius:2px}
-.st{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
-.st th{background:#0f2547;color:#fff;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:9px 10px;text-align:right;border-bottom:3px solid #f5a800}
-.st th:first-child,.st td:first-child{text-align:left}
-.st td{padding:7px 10px;border-bottom:1px solid #e3e8f0;text-align:right;white-space:nowrap}
-.st tr.neg td{background:#fdeae8}
-.st tr.tot td{font-weight:800;background:#f1f4f9;border-top:2px solid #6f819f}
-.pl{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px}
-.pl.up2{background:#e4f5ec}.pl.dn2{background:#fdeae8}.pl.wr2{background:#fff2cf}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;height:100%}
-.cols.c64{grid-template-columns:1.55fr 1fr}
-.spot{border:2px solid #b4271c;border-left:10px solid #b4271c;background:#fff6f5;border-radius:12px;padding:12px 14px;margin-bottom:10px}
-.spot .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.spot .h b{font-family:'Schibsted Grotesk',sans-serif;font-size:18px;color:#7a1a12}
-.spot .h span{font-weight:800;color:#b4271c;font-variant-numeric:tabular-nums}
-.spot .d{font-size:13.5px;color:#4a576b;margin-top:4px}
-.spot .d b{color:#0e1a2b}
-.spot.ok{border-color:#0e6b49;background:#f2fbf6}.spot.ok .h b{color:#0e6b49}
-.spot-tag{display:inline-block;background:#b4271c;color:#fff;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:6px;margin-bottom:8px}
-.hb{display:flex;flex-direction:column;gap:7px}
-.hb .r{display:grid;grid-template-columns:200px 1fr 120px;gap:10px;align-items:center;font-size:14px}
-.hb .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.hb .n small{display:block;font-weight:400;color:#66728a;font-size:11.5px}
-.hb .bw{height:16px;background:#f1f4f9;border-radius:4px;overflow:hidden}
-.hb .bw i{display:block;height:100%;border-radius:4px}
-.hb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
-.hb .v small{display:block;font-weight:600;font-size:11.5px}
-.box{border:1.5px solid #6f819f;border-radius:12px;padding:14px 16px;height:100%}
-.box.navy{background:linear-gradient(145deg,#0f2547,#1b3a6b);color:#fff;border-color:#0f2547}
-.box ul{margin:0;padding-left:20px}
-.box li{margin:0 0 12px;font-size:18px;line-height:1.4}
-.box.navy li{color:#e6ecf5}
-.box.navy .s-h3{color:#fff}
-.note-s{font-size:12px;color:#66728a;margin-top:6px}
-.chart-s svg{width:100%;height:auto;display:block}
-.draft{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#fff2cf;color:#8a5a00;padding:2px 8px;border-radius:6px;margin-left:8px;vertical-align:3px}
-.loading-s{display:grid;place-items:center;height:100%;color:#66728a;font-size:18px}
+.ppt .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.ppt .tile{border:1.5px solid #6f819f;border-top:5px solid #0f2547;border-radius:12px;padding:12px 14px;background:#fff}
+.ppt .tile .l{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#66728a;font-weight:700}
+.ppt .tile .v{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:26px;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ppt .tile .s{font-size:12.5px;color:#4a576b;margin-top:2px}
+.ppt .tile.hl{background:linear-gradient(145deg,#0f2547,#1b3a6b);color:#fff;border-color:#0f2547;border-top-color:#f5a800}
+.ppt .tile.hl .l,.ppt .tile.hl .s{color:#c7d4ea}.ppt .tile.hl .up2{color:#7ee0ab}.ppt .tile.hl .dn2{color:#ffa8a0}
+.ppt .s-h3{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:18px;color:#0f2547;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.ppt .s-h3 i{display:inline-block;width:6px;height:18px;background:#f5a800;border-radius:2px}
+.ppt .st{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+.ppt .st th{background:#0f2547;color:#fff;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:9px 10px;text-align:right;border-bottom:3px solid #f5a800}
+.ppt .st th:first-child,.ppt .st td:first-child{text-align:left}
+.ppt .st td{padding:7px 10px;border-bottom:1px solid #e3e8f0;text-align:right;white-space:nowrap}
+.ppt .st tr.neg td{background:#fdeae8}
+.ppt .st tr.tot td{font-weight:800;background:#f1f4f9;border-top:2px solid #6f819f}
+.ppt .pl{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px}
+.ppt .pl.up2{background:#e4f5ec}.ppt .pl.dn2{background:#fdeae8}.ppt .pl.wr2{background:#fff2cf}
+.ppt .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;height:100%}
+.ppt .cols.c64{grid-template-columns:1.55fr 1fr}
+.ppt .spot{border:2px solid #b4271c;border-left:10px solid #b4271c;background:#fff6f5;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.ppt .spot .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ppt .spot .h b{font-family:'Schibsted Grotesk',sans-serif;font-size:18px;color:#7a1a12}
+.ppt .spot .h span{font-weight:800;color:#b4271c;font-variant-numeric:tabular-nums}
+.ppt .spot .d{font-size:13.5px;color:#4a576b;margin-top:4px}
+.ppt .spot .d b{color:#0e1a2b}
+.ppt .spot.ok{border-color:#0e6b49;background:#f2fbf6}.ppt .spot.ok .h b{color:#0e6b49}
+.ppt .spot-tag{display:inline-block;background:#b4271c;color:#fff;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:6px;margin-bottom:8px}
+.ppt .hb{display:flex;flex-direction:column;gap:7px}
+.ppt .hb .r{display:grid;grid-template-columns:200px 1fr 120px;gap:10px;align-items:center;font-size:14px}
+.ppt .hb .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ppt .hb .n small{display:block;font-weight:400;color:#66728a;font-size:11.5px}
+.ppt .hb .bw{height:16px;background:#f1f4f9;border-radius:4px;overflow:hidden}
+.ppt .hb .bw i{display:block;height:100%;border-radius:4px}
+.ppt .hb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.ppt .hb .v small{display:block;font-weight:600;font-size:11.5px}
+.ppt .box{border:1.5px solid #6f819f;border-radius:12px;padding:14px 16px;height:100%}
+.ppt .box.navy{background:linear-gradient(145deg,#0f2547,#1b3a6b);color:#fff;border-color:#0f2547}
+.ppt .box ul{margin:0;padding-left:20px}
+.ppt .box li{margin:0 0 12px;font-size:18px;line-height:1.4}
+.ppt .box.navy li{color:#e6ecf5}
+.ppt .box.navy .s-h3{color:#fff}
+.ppt .note-s{font-size:12px;color:#66728a;margin-top:6px}
+.ppt .chart-s svg{width:100%;height:auto;display:block}
+.ppt .draft{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#fff2cf;color:#8a5a00;padding:2px 8px;border-radius:6px;margin-left:8px;vertical-align:3px}
+.ppt .loading-s{display:grid;place-items:center;height:100%;color:#66728a;font-size:18px}
 
 /* ---------- cetak / PDF ---------- */
-.pprint{display:none}
+.ppt .pprint{display:none}
 @media print{
   body.printing-ppt{padding:0!important;margin:0!important;background:#fff!important}
-  body.printing-ppt>*:not(#ppt){display:none!important}
-  body.printing-ppt #ppt{position:static;display:block!important;background:#fff}
+  body.printing-ppt>*:not(.ppt){display:none!important}
+  body.printing-ppt>.ppt[hidden]{display:none!important}
+  body.printing-ppt .ppt:not([hidden]){position:static;display:block!important;background:#fff}
   body.printing-ppt .ppt-bar,body.printing-ppt .ppt-main,body.printing-ppt .ppt-edit{display:none!important}
   body.printing-ppt .pprint{display:block}
   body.printing-ppt .pprint .slide{break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -116,3 +117,6 @@
 .st.hm{font-size:12.5px}
 .st.hm th,.st.hm td{padding:6px 5px;text-align:center}
 .st.hm th:first-child,.st.hm td:first-child{text-align:left}
+.ppt .st{min-width:0}
+.ppt .st th:first-child,.ppt .st th:last-child{border-radius:0}
+.ppt .st tbody tr:hover td{background:inherit}

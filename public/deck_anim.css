@@ -1,0 +1,60 @@
+/* Animasi mode presentasi (dipakai mode presentasi MTD di monitoring.html).
+   Gaya gerak diadaptasi dari pola umum animate.css (fadeInUp, zoomIn, pulse) dan count-up angka; semua ditulis ulang di sini.
+   Elemen hanya disembunyikan di awal bila slide punya kelas .anim, jadi cetak/PDF dan mode tanpa animasi tetap tampil penuh. */
+.ppt .slide.anim .a{opacity:0;animation:dkUp .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 90ms + 120ms)}
+.ppt .slide.anim .a.zoom{animation-name:dkZoom}
+.ppt .slide.anim .a.left{animation-name:dkLeft}
+.ppt .slide.anim .a.right{animation-name:dkRight}
+.ppt .slide.anim .a.fade{animation-name:dkFade}
+@keyframes dkUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes dkZoom{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+@keyframes dkLeft{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
+@keyframes dkRight{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+@keyframes dkFade{from{opacity:0}to{opacity:1}}
+/* batang horizontal tumbuh */
+.ppt .slide.anim .grow{transform-origin:left center;animation:dkGrow 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 90ms + 300ms)}
+@keyframes dkGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* batang grafik SVG tumbuh dari bawah */
+.ppt .slide.anim svg .vb{transform-box:fill-box;transform-origin:center bottom;animation:dkGrowY .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 35ms + 250ms)}
+@keyframes dkGrowY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.ppt .slide.anim svg .ln{stroke-dasharray:3000;stroke-dashoffset:3000;animation:dkDraw 1.6s ease-out .7s forwards}
+@keyframes dkDraw{to{stroke-dashoffset:0}}
+/* header slide: pita bergerak halus */
+.ppt .slide.anim .s-head::after{animation:dkStripe 6s linear infinite}
+.ppt .slide.anim.s-cover::after{animation:dkStripe 6s linear infinite}
+@keyframes dkStripe{from{background-position:0 0}to{background-position:280px 0}}
+.ppt .slide.anim .s-title{animation:dkLeft .6s cubic-bezier(.2,.8,.2,1) both}
+/* spotlight minus: denyut merah */
+.ppt .slide.anim .spot.pulse{animation:dkUp .7s cubic-bezier(.2,.8,.2,1) both,dkPulse 2.2s ease-in-out 1.2s infinite;animation-delay:calc(var(--i,0) * 110ms + 200ms),calc(var(--i,0) * 110ms + 1.2s)}
+@keyframes dkPulse{0%,100%{box-shadow:0 0 0 0 rgba(180,39,28,.0)}50%{box-shadow:0 0 0 8px rgba(180,39,28,.16)}}
+.ppt .spot .badge-min{display:inline-block;background:#b4271c;color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;letter-spacing:.06em}
+/* bentuk dekoratif mengambang di sampul & penutup */
+.ppt .blob{position:absolute;border-radius:50%;filter:blur(2px);opacity:.35;pointer-events:none}
+.ppt .slide.anim .blob{animation:dkFloat 9s ease-in-out infinite}
+.ppt .slide.anim .blob.b2{animation-duration:12s;animation-direction:alternate-reverse}
+@keyframes dkFloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-24px) scale(1.08)}}
+/* transisi antar slide */
+.ppt-stage .slide.enter{animation:dkSlideIn .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes dkSlideIn{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
+/* kartu salesperson */
+.ppt .spg{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
+.ppt .spc{display:grid;grid-template-columns:30px 1fr 120px;gap:10px;align-items:center;border:1.5px solid #e3e8f0;border-left:6px solid #b4271c;border-radius:10px;padding:8px 12px;background:#fff}
+.ppt .spc .rk{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;color:#b4271c;font-size:18px;text-align:center}
+.ppt .spc .nm{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppt .spc .sb{font-size:11.5px;color:#66728a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppt .spc .pb{height:8px;background:#f1f4f9;border-radius:4px;margin-top:5px;position:relative;overflow:hidden}
+.ppt .spc .pb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#b4271c}
+.ppt .spc .pb u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#0f2547;left:60%}
+.ppt .spc .vv{text-align:right;font-variant-numeric:tabular-nums}
+.ppt .spc .vv b{display:block;font-family:'Schibsted Grotesk',sans-serif;font-size:20px;color:#b4271c}
+.ppt .spc .vv small{font-size:11.5px;color:#4a576b}
+.ppt .bucket{display:flex;height:46px;border-radius:10px;overflow:hidden;border:1.5px solid #6f819f}
+.ppt .bucket div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;min-width:0;white-space:nowrap}
+.ppt .bleg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#4a576b;margin-top:8px}
+.ppt .bleg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ppt .close-big{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:76px;line-height:1.02;letter-spacing:-.02em}
+.ppt .take{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ppt .take div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:16px 18px;font-size:16px;color:#e6ecf5}
+.ppt .take b{display:block;font-family:'Schibsted Grotesk',sans-serif;font-size:30px;color:#fff;margin-bottom:4px}
+.ppt .take .up2{color:#7ee0ab}.ppt .take .dn2{color:#ffa8a0}
+@media (prefers-reduced-motion:reduce){.ppt .slide.anim .a,.ppt .slide.anim .grow,.ppt .slide.anim svg .vb,.ppt .slide.anim .spot.pulse,.ppt .slide.anim .blob,.ppt .slide.anim .s-head::after,.ppt .slide.anim.s-cover::after,.ppt-stage .slide.enter{animation:none!important;opacity:1!important;transform:none!important}.ppt .slide.anim svg .ln{stroke-dasharray:none;stroke-dashoffset:0;animation:none}}

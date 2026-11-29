@@ -56,6 +56,12 @@ Halaman `ytd.html` (`js/ytd.js`, `js/ytd_ppt.js`, `ytd_ppt.css`) memakai login y
 - Filter bulan/tanggal berlaku untuk kartu, grafik, tabel, popup master brand -> item, dan mode presentasi.
 - Mode presentasi: slide 16:9 per zonasi (judul, detail zonasi, kategori + spotlight minus, master brand, item, plan berikutnya). Plan disimpan di `store_ytd_review` (dataset `plan:<zona>`). Tombol "Cetak / PDF" mencetak slide.
 
+## Mode presentasi MTD (Monitoring Sales Bulanan)
+Tombol "Mode presentasi" di `monitoring.html` (`js/mtd_ppt.js`, `ytd_ppt.css`, `deck_anim.css`). Pilih zonasi, bulan, dan tanggal akhir.
+- Data dari RPC `mtd_pack` dan `sp_mtd` (lihat `supabase/mtd_ppt.sql`), `dashboard_schedule` (zonasi & target salesperson), `store_budget_monthly` + `store_budget_phasing`.
+- Slide: judul, detail zonasi, kategori (+ spotlight minus & growth per minggu), master brand, item, spotlight item minus, salesperson per zonasi, salesperson < 60%, plan, penutup.
+- Animasi bisa dimatikan (tombol "Animasi"); mengikuti pengaturan "kurangi gerakan" perangkat. Plan per bulan per zonasi disimpan di `store_ytd_review` (dataset `mtdplan:YYYY-MM:<zona>`), dapat diedit admin/editor.
+
 ## Follow up customer
 Halaman `followup.html` (`js/followup.js`) memakai login yang sama. Tabel: `fu_customers`, `fu_logs`, `fu_salespeople` (lihat `supabase/followup_customer.sql`).
 - Admin dan editor melihat semua customer, mengimpor Excel, dan menghapus customer.
