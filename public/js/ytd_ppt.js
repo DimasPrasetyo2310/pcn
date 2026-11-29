@@ -115,6 +115,49 @@ function build(){
       D.cats.map(c=>'<tr><td><b>'+f.esc(short(f.title(c.n),22))+'</b></td>'+ms.map(m=>{const v=cm.get(c.ci*100+m)||[0,0];const g=v[0]?f.gr(v[0],v[1]):null;const a=g==null?0:Math.min(1,Math.abs(g)/40);
         return '<td style="background:'+(g==null?'#f1f4f9':g>=0?'rgba(14,107,73,'+(0.12+a*0.55)+')':'rgba(180,39,28,'+(0.12+a*0.55)+')')+';color:'+(a>0.55?'#fff':'#0e1a2b')+'">'+(g==null?'—':f.sg(g).replace('%',''))+'</td>'}).join('')+'</tr>').join('')+'</tbody></table><div class="note-s">Angka = growth % dibanding bulan yang sama '+Yt.YL+'. Hijau tumbuh, merah turun.</div>'}
     return frame('Detail kategori · '+f.esc(sc.name),'<div class="cols c64"><div>'+tb+hm+'</div><div>'+sp+'</div></div>',i,n)}});
+  // 3b-3d. Private Brand (tipe brand): ringkasan, detail brand & item, 10 item per brand PB
+  {const M=Yt.M;const pbI=M.tb.indexOf('Private Brand'),ebI=M.tb.indexOf('Exclusive Brand');
+   if(pbI>=0){
+    const inSc=(f,i)=>!sc.rowPred||sc.rowPred(f,i);
+    const TB=Yt.sumBy((f,i)=>f.t[i],sc.rowPred);const tv=k=>TB.get(k)||[0,0];
+    const PB=tv(pbI),EB=ebI>=0?tv(ebI):[0,0];const TT=[0,0];TB.forEach(v=>{TT[0]+=v[0];TT[1]+=v[1]});
+    const pbMon=Yt.sumBy((f,i)=>Yt.dayM[f.d[i]],(f,i)=>f.t[i]===pbI&&inSc(f,i));
+    const pbCat=Yt.sumBy((f,i)=>f.c[i],(f,i)=>f.t[i]===pbI&&inSc(f,i));
+    const pbBr=[...Yt.sumBy((f,i)=>f.b[i],(f,i)=>f.t[i]===pbI&&inSc(f,i)).entries()].map(([k,v])=>({k,n:M.brands[k]||'(tanpa brand)',v,d:v[1]-v[0]}));
+    const bud=D.B.total;const gP=f.gr(PB[0],PB[1]),gE=f.gr(EB[0],EB[1]);const sh=[PB[0]/TT[0]*100,PB[1]/TT[1]*100];const pts=bud?PB[1]/bud*100:null;
+    const PBC='#7c3aed';
+    S.push({t:'Private Brand',h:(i,n)=>{
+      const tiles=[['Sales Private Brand',f.rp(PB[1]),PB[1],'rp',Yt.YL+': '+f.rp(PB[0])+' · <b class="'+cls(gP)+'">'+f.sg(gP)+'</b>',1],
+        ['Kontribusi PB',f.pct(sh[1]),sh[1],'pct',Yt.YL+': '+f.pct(sh[0])+' · <b class="'+cls(sh[1]-sh[0])+'">'+f.sg(sh[1]-sh[0],' poin')+'</b>'],
+        ['PB ke achievement',pts==null?'—':f.dec(pts,1)+' poin',pts,'',' dari achievement '+f.pct(ach)],
+        ['Selisih PB',f.rp(PB[1]-PB[0]),PB[1]-PB[0],'rp','vs '+Yt.YL],
+        ['Exclusive Brand',f.rp(EB[1]),EB[1],'rp',Yt.YL+': '+f.rp(EB[0])+' · <b class="'+cls(gE)+'">'+f.sg(gE)+'</b>']];
+      const rows=Yt.months().map(m=>({n:Yt.monLabel(m),a:(pbMon.get(m)||[0,0])[0],b:(pbMon.get(m)||[0,0])[1],bud:0}));
+      const cats=sc.cats.map(ci=>({ci,n:M.cats[ci],v:pbCat.get(ci)||[0,0],all:(D.cats.find(c=>c.ci===ci)||{v:[0,0]}).v})).filter(c=>c.v[0]||c.v[1]).sort((a,b)=>b.v[1]-a.v[1]);
+      const tb='<table class="st'+(cats.length>7?' sm':'')+'" style="font-size:12.5px"><thead><tr><th>Kategori</th><th>PB '+Yt.YC+'<small class="lyh">'+Yt.YL+'</small></th><th>Growth</th><th>PB %<small class="lyh">'+Yt.YL+'</small></th></tr></thead><tbody>'+
+        cats.map(c=>{const g2=c.v[0]?f.gr(c.v[0],c.v[1]):null;return '<tr class="'+(c.v[1]<c.v[0]?'neg':'')+'"><td><b>'+f.esc(f.title(c.n))+'</b></td><td>'+f.rp(c.v[1])+'<div class="lyv">'+f.rp(c.v[0])+'</div></td><td>'+pl(g2)+'</td><td><b style="color:'+PBC+'">'+f.pct(c.all[1]?c.v[1]/c.all[1]*100:null)+'</b><div class="lyv">'+f.pct(c.all[0]?c.v[0]/c.all[0]*100:null)+'</div></td></tr>'}).join('')+'</tbody></table>';
+      return frame('Private Brand · '+f.esc(sc.name),'<div class="tiles" style="grid-template-columns:repeat(5,1fr)">'+tiles.map(t=>'<div class="tile'+(t[5]?' hl':'')+'"><div class="l">'+t[0]+'</div><div class="v">'+(t[3]?cnt(t[2],t[3],t[1]):t[1])+'</div><div class="s">'+t[4]+'</div></div>').join('')+'</div>'+
+        '<div class="cols" style="height:auto;margin-top:14px;grid-template-columns:1.15fr 1fr"><div><div class="s-h3"><i></i>Tren Private Brand per bulan (abu '+Yt.YL+', biru '+Yt.YC+')</div><div class="chart-s">'+Yt.barSvg(rows,640,310,{fs:13,labels:true,noHit:true})+'</div></div><div><div class="s-h3"><i></i>Private Brand per kategori</div>'+tb+'</div></div>',i,n)}});
+    S.push({t:'Detail Private Brand',h:(i,n)=>{
+      const top=pbBr.slice().sort((a,b)=>b.v[1]-a.v[1]).slice(0,8),dn=pbBr.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,4);const mx=Math.max(1,...top.map(b=>b.v[1]));
+      const left='<div class="s-h3"><i></i>Master brand Private Brand terbesar</div><div class="hb">'+top.map(b=>'<div class="r" style="grid-template-columns:200px 1fr 120px"><div class="n">'+f.esc(b.n)+'<small>'+Yt.YL+': '+f.rp(b.v[0])+'</small></div><div class="bw"><i style="width:'+Math.max(2,Math.round(100*b.v[1]/mx))+'%;background:'+PBC+'"></i></div><div class="v">'+f.rp(b.v[1])+'<small class="'+cls(b.v[0]?f.gr(b.v[0],b.v[1]):0)+'">'+(b.v[0]?f.sg(f.gr(b.v[0],b.v[1])):'Baru')+'</small></div></div>').join('')+'</div>'+
+        (dn.length?'<div class="spot-tag" style="margin-top:12px">Brand PB turun</div>'+dn.map(b=>'<div class="spot" style="padding:8px 12px;margin-bottom:6px"><div class="h"><b>'+f.esc(b.n)+'</b><span>'+f.rp(b.d)+'</span></div><div class="d">'+f.rp(b.v[0])+' → '+f.rp(b.v[1])+' ('+f.sg(f.gr(b.v[0],b.v[1]))+')</div></div>').join(''):'');
+      let right='<div class="loading-s">Memuat detail item…</div>';
+      if(Yt.IT){const its=[...Yt.itemSum(it=>it[4]===pbI&&(!sc.itemPred||sc.itemPred(it))).entries()].map(([k,v])=>({it:Yt.IT.items[k],v,d:v[1]-v[0]}));
+        const up=its.slice().sort((a,b)=>b.v[1]-a.v[1]).slice(0,8),down=its.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,4);
+        const row=x=>'<tr><td><div class="ell"><b>'+f.esc(x.it[1])+'</b></div><div class="note-s ell" style="margin:0">'+f.esc(M.brands[x.it[3]]||'')+' · '+f.esc(f.title(M.cats[x.it[2]]))+'</div></td><td>'+f.fu(x.v[3])+'<div class="lyv">'+f.fu(x.v[2])+'</div></td><td>'+f.rp(x.v[1])+'<div class="lyv">'+f.rp(x.v[0])+'</div></td><td><b class="'+cls(x.d)+'">'+f.rp(x.d)+'</b></td></tr>';
+        const th='<colgroup><col style="width:50%"><col style="width:13%"><col style="width:19%"><col style="width:18%"></colgroup><thead><tr><th>Item</th><th>Qty '+Yt.YC+'<small class="lyh">'+Yt.YL+'</small></th><th>Sales '+Yt.YC+'<small class="lyh">'+Yt.YL+'</small></th><th>Selisih</th></tr></thead>';
+        right='<div class="s-h3"><i></i>Item Private Brand terlaris</div><table class="st it">'+th+'<tbody>'+up.map(row).join('')+'</tbody></table>'+(down.length?'<div class="s-h3" style="margin-top:12px"><i></i>Item Private Brand turun terbesar</div><table class="st it">'+th+'<tbody>'+down.map(row).join('')+'</tbody></table>':'')}
+      return frame('Detail Private Brand · '+f.esc(sc.name),'<div class="cols" style="grid-template-columns:1fr 1.2fr"><div>'+left+'</div><div>'+right+'</div></div>',i,n)}});
+    const top2=pbBr.slice().sort((a,b)=>b.v[1]-a.v[1]).slice(0,2);
+    if(top2.length)S.push({t:'Item per brand PB',h:(i,n)=>{
+      if(!Yt.IT)return frame('10 item per brand Private Brand','<div class="loading-s">Memuat detail item…</div>',i,n);
+      const box=(b,k)=>{const its=[...Yt.itemSum(it=>it[3]===b.k&&it[4]===pbI&&(!sc.itemPred||sc.itemPred(it))).entries()].map(([kk,v])=>({it:Yt.IT.items[kk],v,d:v[1]-v[0]})).sort((a,c)=>c.v[1]-a.v[1]).slice(0,10);
+        return '<div class="ib"><div class="ib-h"><b data-ic="shield">'+f.esc(b.n)+'<span class="tbadge" style="background:'+PBC+'">PB</span></b><span>Sales <b>'+f.rp(b.v[1])+'</b> · <b class="'+cls(b.v[0]?f.gr(b.v[0],b.v[1]):0)+'">'+(b.v[0]?f.sg(f.gr(b.v[0],b.v[1])):'Baru')+'</b><br>'+Yt.YL+': '+f.rp(b.v[0])+' · selisih '+f.rp(b.d)+'</span></div>'+
+          '<table class="st"><colgroup><col style="width:50%"><col style="width:13%"><col style="width:19%"><col style="width:18%"></colgroup><thead><tr><th>Item</th><th>Qty '+Yt.YC+'<small class="lyh">'+Yt.YL+'</small></th><th>Sales '+Yt.YC+'<small class="lyh">'+Yt.YL+'</small></th><th>Growth</th></tr></thead><tbody>'+
+          its.map(x=>'<tr><td><b>'+f.esc(x.it[1])+'</b><div class="k">'+f.esc(x.it[0])+' · '+f.esc(f.title(M.cats[x.it[2]]))+'</div></td><td>'+f.fu(x.v[3])+'<div class="lyv">'+f.fu(x.v[2])+'</div></td><td>'+f.rp(x.v[1])+'<div class="lyv">'+f.rp(x.v[0])+'</div></td><td>'+pl(x.v[0]?f.gr(x.v[0],x.v[1]):null)+'</td></tr>').join('')+'</tbody></table></div>'};
+      return frame('10 item per brand Private Brand · '+f.esc(sc.name),'<div class="cols" style="grid-template-columns:'+(top2.length>1?'1fr 1fr':'1fr')+';gap:18px">'+top2.map(box).join('')+'</div>',i,n)}});
+   }}
   // 4. Detail master brand
   S.push({t:'Master brand',h:(i,n)=>{
     const up=D.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,10), dn=D.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,10);
