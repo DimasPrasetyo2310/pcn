@@ -227,11 +227,11 @@ function barSvg(rows,W,H,opt){
   for(let v=0;v<=max;v+=step){s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e3e8f0"/><text x="'+(m.l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="'+fs+'" fill="#66728a">'+(v>=1e9?dec(v/1e9,(v%1e9)?1:0)+' M':v?dec(v/1e6,0)+' jt':'0')+'</text>'}
   const cx=i=>m.l+bw*i+bw/2;
   rows.forEach((r,i)=>{const x0=cx(i)-gw/2,a=Math.max(0,r.a),b=Math.max(0,r.b);
-    s+='<rect x="'+x0+'" y="'+y(a)+'" width="'+w1+'" height="'+(y(0)-y(a))+'" rx="2" fill="#a9b6cc"/>';
-    s+='<rect x="'+(x0+w1+4)+'" y="'+y(b)+'" width="'+w1+'" height="'+(y(0)-y(b))+'" rx="2" fill="#2563c9"/>';
+    s+='<rect class="vb" style="--i:'+i+'" x="'+x0+'" y="'+y(a)+'" width="'+w1+'" height="'+(y(0)-y(a))+'" rx="2" fill="#a9b6cc"/>';
+    s+='<rect class="vb" style="--i:'+i+'" x="'+(x0+w1+4)+'" y="'+y(b)+'" width="'+w1+'" height="'+(y(0)-y(b))+'" rx="2" fill="#2563c9"/>';
     if(opt.labels){const g=gr(r.a,r.b);s+='<text x="'+cx(i)+'" y="'+(y(Math.max(a,b,r.bud||0))-8)+'" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+(g==null||g>=0?'#0e6b49':'#b4271c')+'">'+sg(g)+'</text>'}
     s+='<text x="'+cx(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="'+fs+'" fill="#66728a">'+esc(String(r.n).split(' ')[0])+'</text>'});
-  if(rows.some(r=>r.bud)){s+='<polyline fill="none" stroke="#eb6834" stroke-width="2" points="'+rows.map((r,i)=>cx(i)+','+y(r.bud)).join(' ')+'"/>';
+  if(rows.some(r=>r.bud)){s+='<polyline class="ln" fill="none" stroke="#eb6834" stroke-width="2" points="'+rows.map((r,i)=>cx(i)+','+y(r.bud)).join(' ')+'"/>';
     rows.forEach((r,i)=>{s+='<circle cx="'+cx(i)+'" cy="'+y(r.bud)+'" r="3.2" fill="#eb6834"/>'})}
   if(!opt.noHit) rows.forEach((r,i)=>{s+='<rect class="hit" data-i="'+i+'" x="'+(m.l+bw*i)+'" y="'+m.t+'" width="'+bw+'" height="'+(H-m.t-m.b)+'" fill="transparent"/>'});
   return s+'</svg>';

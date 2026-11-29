@@ -125,3 +125,22 @@
 .ppt .st{min-width:0}
 .ppt .st th:first-child,.ppt .st th:last-child{border-radius:0}
 .ppt .st tbody tr:hover td{background:inherit}
+
+/* ikon presentasi (js/deck_icons.js) */
+.ppt .s-head{padding-right:130px}
+.ppt .s-badge{position:absolute;right:48px;top:22px;width:56px;height:56px;border-radius:50%;background:#f5a800;color:#0f2547;display:grid;place-items:center;box-shadow:0 0 0 7px rgba(245,168,0,.18)}
+.ppt .s-badge .dk-ic{width:30px;height:30px}
+.ppt .dk-hero{position:absolute;right:60px;top:70px;width:330px;height:330px;color:rgba(255,255,255,.08);pointer-events:none}
+.ppt .dk-hero .dk-ic{width:100%;height:100%;stroke-width:1.1}
+.ppt .dk-ic.sm{width:15px;height:15px;vertical-align:-2px;margin-right:6px;flex:none}
+.ppt .tile .l .dk-ic{color:#2563c9}.ppt .tile.hl .l .dk-ic,.ppt .c-stat .l .dk-ic{color:#f5a800}
+.ppt .h3-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#0f2547;color:#f5a800;flex:none}
+.ppt .h3-ic .dk-ic{width:17px;height:17px}
+.ppt .h3-ic.dn{background:#b4271c;color:#fff}.ppt .h3-ic.upc{background:#0e6b49;color:#fff}
+.ppt .box.navy .h3-ic{background:#f5a800;color:#0f2547}
+.ppt .spot .h b .dk-ic{color:#b4271c}.ppt .spot.ok .h b .dk-ic{color:#0e6b49}
+.ppt .take b .dk-ic.sm{width:24px;height:24px;color:#f5a800;vertical-align:-3px}
+.ppt .slide.anim .s-badge{animation:dkZoom .6s .25s cubic-bezier(.2,.8,.2,1) both,dkBob 3.5s ease-in-out 1.2s infinite}
+.ppt .slide.anim .dk-hero{animation:dkFade 1.4s .3s both,dkFloat 10s ease-in-out 1.5s infinite}
+@keyframes dkBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.ppt .slide.anim .s-badge,.ppt .slide.anim .dk-hero{animation:none}}

@@ -16,7 +16,8 @@ function toggleFull(el,btn){
 const $=id=>document.getElementById(id);
 const Y=()=>window.YTD;
 const PLAN={};            // zonaKey -> {text, by, at}
-let SCOPE='Toko', IDX=0, SLIDES=[], OPEN=false, EDIT=false, ITEMS_READY=false;
+let SCOPE='Toko', IDX=0, SLIDES=[], OPEN=false, EDIT=false, ITEMS_READY=false, ANIM=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const cnt=(v,f,txt)=>'<span data-cnt="'+(v==null||!isFinite(v)?'':v)+'" data-f="'+f+'">'+txt+'</span>';
 
 function F(){return Y().fmt}
 const pl=(v,u)=>{const f=F();if(v==null||!isFinite(v))return '<span class="pl up2">Baru</span>';return '<span class="pl '+(v>=0?'up2':'dn2')+'">'+f.sg(v,u)+'</span>'};
@@ -56,13 +57,13 @@ function build(){
   const g=f.gr(D.T[0],D.T[1]), ach=D.B.total?D.T[1]/D.B.total*100:null, kontr=D.T[1]/D.store[1]*100;
   const S=[];
   // 1. Judul pencapaian
-  S.push({t:'Judul',h:(i,n)=>'<div class="slide s-cover"><div class="c-in"><div class="c-badge"><i>PCN</i>MITRA10 Percetakan Negara · Toko '+Yt.STORE+'</div>'+
+  S.push({t:'Judul',h:(i,n)=>'<div class="slide s-cover"><div class="blob" style="width:420px;height:420px;right:-90px;top:-120px;background:#5a8ee0"></div><div class="blob b2" style="width:300px;height:300px;right:260px;bottom:-170px;background:#f5a800"></div><div class="c-in"><div class="c-badge"><i>PCN</i>MITRA10 Percetakan Negara · Toko '+Yt.STORE+'</div>'+
     '<div class="c-title">Pencapaian '+f.esc(sc.key==='Toko'?'Toko':sc.name)+'<br>'+f.esc(Yt.periodLabel())+' '+Yt.YC+'</div>'+
     '<div class="c-sub">'+(sc.key==='Toko'?'Seluruh zonasi':f.esc(sc.cats.map(ci=>f.title(Yt.M.cats[ci])).join(' · ')))+' — dibanding periode yang sama '+Yt.YL+'.</div></div>'+
     '<div class="c-stats">'+
-      '<div class="c-stat"><div class="l">Sales '+Yt.YC+'</div><div class="v">'+f.rp(D.T[1])+'</div><div class="s">'+Yt.YL+': '+f.rp(D.T[0])+'</div></div>'+
-      '<div class="c-stat"><div class="l">Growth</div><div class="v '+cls(g)+'">'+f.sg(g)+'</div><div class="s">Selisih '+f.rp(D.T[1]-D.T[0])+'</div></div>'+
-      '<div class="c-stat"><div class="l">Achievement budget</div><div class="v '+(ach==null?'':ach>=100?'up2':ach>=95?'wr2':'dn2')+'">'+f.pct(ach)+'</div><div class="s">Budget '+f.rp(D.B.total)+'</div></div>'+
+      '<div class="c-stat"><div class="l">Sales '+Yt.YC+'</div><div class="v">'+cnt(D.T[1],'rp',f.rp(D.T[1]))+'</div><div class="s">'+Yt.YL+': '+f.rp(D.T[0])+'</div></div>'+
+      '<div class="c-stat"><div class="l">Growth</div><div class="v '+cls(g)+'">'+cnt(g,'sg',f.sg(g))+'</div><div class="s">Selisih '+f.rp(D.T[1]-D.T[0])+'</div></div>'+
+      '<div class="c-stat"><div class="l">Achievement budget</div><div class="v '+(ach==null?'':ach>=100?'up2':ach>=95?'wr2':'dn2')+'">'+cnt(ach,'pct',f.pct(ach))+'</div><div class="s">Budget '+f.rp(D.B.total)+'</div></div>'+
       '<div class="c-stat"><div class="l">'+(sc.key==='Toko'?'Kategori tumbuh':'Kontribusi ke toko')+'</div><div class="v">'+(sc.key==='Toko'?D.cats.filter(c=>c.v[1]>=c.v[0]).length+' / '+D.cats.length:f.pct(kontr))+'</div><div class="s">'+(sc.key==='Toko'?'kategori dengan growth positif':'dari total sales toko')+'</div></div>'+
     '</div><div class="s-foot" style="color:#a9b9d3;border:0;bottom:16px"><span></span><span class="pg" style="color:#fff">'+(i+1)+' / '+n+'</span></div></div>'});
   // 2. Detail zonasi
@@ -85,6 +86,17 @@ function build(){
       body+='<div style="margin-top:16px"><div class="s-h3"><i></i>Tren bulanan '+f.esc(sc.name)+' (batang: '+Yt.YL+' abu, '+Yt.YC+' biru; garis: budget)</div><div class="chart-s">'+Yt.barSvg(rows,1184,350,{fs:13,labels:true,noHit:true})+'</div></div>';
     }
     return frame('Detail '+(sc.key==='Toko'?'pencapaian toko':'zonasi · '+f.esc(sc.name)),body,i,n)}});
+  // 2b. KPI toko (traffic, invoice, efektivitas, basket size)
+  S.push({t:'KPI toko',h:(i,n)=>{
+    const C=Yt.CTX,K=C.K,T=C.T;const bs=[T[0]/K.inv[0],T[1]/K.inv[1]],ef=[K.inv[0]/K.tr[0]*100,K.inv[1]/K.tr[1]*100];
+    const q=[['Traffic',f.fu(K.tr[1]),K.tr[1],'fu',f.fu(K.tr[0]),f.gr(K.tr[0],K.tr[1]),'%','Total counter in'],['Invoice',f.fu(K.inv[1]),K.inv[1],'fu',f.fu(K.inv[0]),f.gr(K.inv[0],K.inv[1]),'%','Total transaksi NAV'],
+      ['Efektivitas traffic',f.pct(ef[1]),ef[1],'pct',f.pct(ef[0]),ef[1]-ef[0],' poin','Invoice ÷ traffic'],['Basket size',f.bsz(bs[1]),bs[1],'bsz',f.bsz(bs[0]),f.gr(bs[0],bs[1]),'%','Sales ÷ invoice']];
+    const ms=Yt.months();const S2=m=>C.mon.get(m)||[0,0],I=m=>K.invM[m]||[0,0],R=m=>K.trM[m]||[0,0];
+    const tb='<table class="st" style="font-size:13px"><thead><tr><th>Bulan</th><th>Traffic</th><th>Gr.</th><th>Invoice</th><th>Gr.</th><th>Effect.</th><th>vs LY</th><th>Basket</th><th>Gr.</th></tr></thead><tbody>'+
+      ms.map(m=>{const s2=S2(m),iv=I(m),tr=R(m),e1=iv[1]/tr[1]*100,e0=iv[0]/tr[0]*100,b1=s2[1]/iv[1],b0=s2[0]/iv[0];return '<tr><td><b>'+Yt.monLabel(m)+'</b></td><td>'+f.fu(tr[1])+'</td><td>'+pl(f.gr(tr[0],tr[1]))+'</td><td>'+f.fu(iv[1])+'</td><td>'+pl(f.gr(iv[0],iv[1]))+'</td><td>'+f.pct(e1)+'</td><td>'+pl(e1-e0,' p')+'</td><td>'+f.bsz(b1)+'</td><td>'+pl(f.gr(b0,b1))+'</td></tr>'}).join('')+'</tbody></table>';
+    return frame('KPI toko · traffic, invoice, efektivitas, basket size',
+      '<div class="cols" style="grid-template-columns:1fr 1.45fr"><div class="tiles" style="grid-template-columns:1fr 1fr;align-content:start">'+q.map((x,k)=>'<div class="tile'+(k===0?' hl':'')+'" style="padding:16px"><div class="l">'+x[0]+'</div><div class="v" style="font-size:30px">'+cnt(x[2],x[3],x[1])+'</div><div class="s">'+Yt.YL+': '+x[4]+' · <b class="'+cls(x[5])+'">'+f.sg(x[5],x[6])+'</b></div><div class="s" style="margin-top:4px;opacity:.8">'+x[7]+'</div></div>').join('')+
+      '</div><div><div class="s-h3"><i></i>KPI per bulan</div>'+tb+'<div class="note-s">KPI traffic & invoice adalah angka level toko (tidak dipisah per zonasi).</div></div></div>',i,n)}});
   // 3. Detail kategori + spotlight minus
   S.push({t:'Detail kategori',h:(i,n)=>{
     const neg=D.cats.filter(c=>c.v[1]<c.v[0]).sort((a,b)=>(a.v[1]-a.v[0])-(b.v[1]-b.v[0]));
@@ -127,6 +139,13 @@ function build(){
       '<div class="cols" style="grid-template-columns:1fr 1.35fr"><div class="box"><div class="s-h3"><i></i>Fakta kunci</div><ul>'+facts.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'+
       '<div class="box navy"><div class="s-h3"><i></i>Rencana tindak lanjut'+(p&&p.text?'':'<span class="draft">Draf otomatis</span>')+'</div><ul>'+lines.map(x=>'<li>'+f.esc(x)+'</li>').join('')+'</ul>'+
       (p&&p.text?'<div class="note-s" style="color:#a9b9d3;margin-top:10px">Disimpan oleh '+f.esc(p.by||'-')+(p.at?' · '+f.esc(String(p.at).slice(0,16).replace('T',' ')):'')+'</div>':'')+'</div></div>',i,n)}});
+  // 7. Penutup
+  S.push({t:'Penutup',fx:'confetti',h:(i,n)=>{const neg=D.cats.filter(c=>c.v[1]<c.v[0]);
+    return '<div class="slide s-cover closing"><div class="blob" style="width:460px;height:460px;left:-120px;top:-160px;background:#5a8ee0"></div><div class="blob b2" style="width:340px;height:340px;right:-80px;bottom:-120px;background:#f5a800"></div><canvas class="confetti" width="1280" height="720" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>'+
+      '<div class="c-in" style="top:80px"><div class="c-badge"><i>PCN</i>Penutup · '+f.esc(sc.key==='Toko'?'Toko':sc.name)+'</div><div class="close-big" style="margin:22px 0 12px">Terima kasih,<br>tim '+f.esc(sc.key==='Toko'?'Toko':sc.name)+'!</div>'+
+      '<div class="c-sub">'+(ach!=null&&ach>=100?'Budget periode ini tercapai — pertahankan momentum.':'Gap budget '+f.rp(Math.abs(D.T[1]-D.B.total))+' — fokus pada kategori dan brand prioritas di plan.')+'</div></div>'+
+      '<div class="c-stats" style="grid-template-columns:1fr;bottom:80px"><div class="take"><div><b class="'+cls(g)+'">'+cnt(g,'sg',f.sg(g))+'</b>Growth vs '+Yt.YL+'</div><div><b class="'+(ach>=100?'up2':'dn2')+'">'+cnt(ach,'pct',f.pct(ach))+'</b>Achievement budget</div><div><b>'+neg.length+' kategori minus</b>'+(neg.length?f.esc(neg.slice(0,3).map(c=>f.title(c.n)).join(', ')):'Semua kategori tumbuh')+'</div></div></div>'+
+      '<div class="s-foot" style="color:#a9b9d3;border:0;bottom:18px"><span></span><span class="pg" style="color:#fff">'+(i+1)+' / '+n+'</span></div></div>'}});
   SLIDES=S;
 }
 function keyFacts(sc,D){
@@ -159,7 +178,7 @@ function shell(){
   const opts='<option value="Toko">Seluruh toko</option>'+Yt.ZONES.map(z=>'<option value="'+f.esc(z)+'">'+f.esc(z)+'</option>').join('');
   $('ppt').innerHTML='<div class="ppt-bar"><span class="t">Mode presentasi</span><select id="pp-zona" aria-label="Pilih zonasi">'+opts+'</select><span class="per" id="pp-per"></span><span class="sp"></span>'+
     '<button type="button" class="pbtn" id="pp-prev" aria-label="Slide sebelumnya">‹</button><span class="ppt-count" id="pp-count"></span><button type="button" class="pbtn" id="pp-next" aria-label="Slide berikutnya">›</button>'+
-    '<button type="button" class="pbtn" id="pp-edit" hidden>Edit plan</button><button type="button" class="pbtn" id="pp-full">Layar penuh</button><button type="button" class="pbtn amber" id="pp-print">Cetak / PDF</button><button type="button" class="pbtn" id="pp-close">Tutup</button></div>'+
+    '<button type="button" class="pbtn" id="pp-anim"></button><button type="button" class="pbtn" id="pp-edit" hidden>Edit plan</button><button type="button" class="pbtn" id="pp-full">Layar penuh</button><button type="button" class="pbtn amber" id="pp-print">Cetak / PDF</button><button type="button" class="pbtn" id="pp-close">Tutup</button></div>'+
     '<div class="ppt-main"><nav class="ppt-thumbs" id="pp-thumbs" aria-label="Daftar slide"></nav><div class="ppt-stage" id="pp-stage"></div></div>'+
     '<div class="ppt-edit" id="pp-editbox" hidden><div class="row"><b style="color:#fff">Plan berikutnya · <span id="pp-ez"></span></b><span>Satu baris = satu poin. Kosongkan lalu simpan untuk kembali ke draf otomatis.</span></div><textarea id="pp-text"></textarea><div class="row"><button type="button" class="pbtn amber" id="pp-save">Simpan plan</button><button type="button" class="pbtn" id="pp-auto">Isi dari draf otomatis</button><button type="button" class="pbtn" id="pp-cancel">Tutup editor</button><span id="pp-emsg"></span></div></div>'+
     '<div class="pprint" id="pp-print-area"></div>';
@@ -169,18 +188,19 @@ function shell(){
   $('pp-close').addEventListener('click',close);
   $('pp-full').addEventListener('click',()=>toggleFull($('ppt'),$('pp-full')));
   $('pp-print').addEventListener('click',printDeck);
+  const ab=()=>{$('pp-anim').textContent='Animasi: '+(ANIM?'aktif':'mati')};ab();$('pp-anim').addEventListener('click',()=>{ANIM=!ANIM;ab();draw()});
   $('pp-thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go(+b.dataset.i)});
   $('pp-edit').hidden=!Yt.CAN_WRITE;
   $('pp-edit').addEventListener('click',()=>{EDIT=!EDIT;openEditor()});
   $('pp-cancel').addEventListener('click',()=>{EDIT=false;openEditor()});
   $('pp-auto').addEventListener('click',()=>{_sd=scopeDef(SCOPE);$('pp-text').value=autoPlan(_sd,data(_sd))});
   $('pp-save').addEventListener('click',savePlan);
-  $('pp-text').addEventListener('input',()=>{const t=$('pp-text').value;PLAN[SCOPE]=Object.assign({},PLAN[SCOPE]||{},{text:t,preview:true});if(IDX===SLIDES.length-1)draw()});
+  $('pp-text').addEventListener('input',()=>{const t=$('pp-text').value;PLAN[SCOPE]=Object.assign({},PLAN[SCOPE]||{},{text:t,preview:true});if(SLIDES[IDX]&&SLIDES[IDX].t==='Plan berikutnya'){draw.quiet=1;draw();draw.quiet=0}});
   new ResizeObserver(()=>fit()).observe($('pp-stage'));
 }
 function openEditor(){
   const box=$('pp-editbox');box.hidden=!EDIT;$('pp-edit').textContent=EDIT?'Tutup editor':'Edit plan';
-  if(EDIT){$('pp-ez').textContent=SCOPE==='Toko'?'Seluruh toko':SCOPE;_sd=scopeDef(SCOPE);const p=PLAN[SCOPE];$('pp-text').value=p&&p.text?p.text:autoPlan(_sd,data(_sd));$('pp-emsg').textContent='';go(SLIDES.length-1)}
+  if(EDIT){$('pp-ez').textContent=SCOPE==='Toko'?'Seluruh toko':SCOPE;_sd=scopeDef(SCOPE);const p=PLAN[SCOPE];$('pp-text').value=p&&p.text?p.text:autoPlan(_sd,data(_sd));$('pp-emsg').textContent='';go(SLIDES.findIndex(x=>x.t==='Plan berikutnya'))}
   else{const p=PLAN[SCOPE];if(p&&p.preview){if(p.saved!=null)PLAN[SCOPE]={text:p.saved,by:p.by,at:p.at};else delete PLAN[SCOPE]}draw()}
   fit();
 }
@@ -202,6 +222,8 @@ function draw(){
   if(!SLIDES.length) return;
   IDX=Math.max(0,Math.min(IDX,SLIDES.length-1));
   $('pp-stage').innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);
+  const sl=$('pp-stage').querySelector('.slide');
+  if(window.DECK){DECK.decorate(sl);if(ANIM&&!draw.quiet){sl.classList.add('anim','enter');DECK.tag(sl);const f=F();DECK.countUp(sl,{rp:f.rp,pct:f.pct,sg:v=>f.sg(v),fu:f.fu,bsz:f.bsz});if(SLIDES[IDX].fx==='confetti')setTimeout(()=>DECK.confetti(sl),900)}}
   $('pp-count').textContent=(IDX+1)+' / '+SLIDES.length;
   $('pp-prev').disabled=IDX===0;$('pp-next').disabled=IDX===SLIDES.length-1;
   $('pp-thumbs').innerHTML=SLIDES.map((s,i)=>'<button type="button" data-i="'+i+'" aria-current="'+(i===IDX)+'"><b>'+(i+1)+'. '+s.t+'</b>'+F().esc(SCOPE==='Toko'?'Seluruh toko':SCOPE)+'</button>').join('');
@@ -221,6 +243,7 @@ async function printDeck(){
   const btn=$('pp-print');btn.disabled=true;btn.textContent='Menyiapkan…';
   try{await Y().loadItems();build()}catch(e){}
   $('pp-print-area').innerHTML=SLIDES.map((s,i)=>s.h(i,SLIDES.length)).join('');
+  if(window.DECK)$('pp-print-area').querySelectorAll('.slide').forEach(x=>DECK.decorate(x));
   document.body.classList.add('printing-ppt');let ps=document.getElementById('pp-page');if(!ps){ps=document.createElement('style');ps.id='pp-page';document.head.appendChild(ps)}ps.textContent='@page{size:1280px 720px;margin:0}';
   const done=()=>{document.body.classList.remove('printing-ppt');const ps2=document.getElementById('pp-page');if(ps2)ps2.textContent='';btn.disabled=false;btn.textContent='Cetak / PDF';window.removeEventListener('afterprint',done)};
   window.addEventListener('afterprint',done);

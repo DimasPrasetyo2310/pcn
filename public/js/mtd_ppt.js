@@ -180,6 +180,19 @@ function build(){
         '<div class="note-s" style="margin-top:10px">Traffic '+fu(X.tr[1])+' ('+sg(gr(X.tr[0],X.tr[1]))+') · Invoice '+fu(X.inv[1])+' ('+sg(gr(X.inv[0],X.inv[1]))+') · Efektivitas '+pct(X.inv[1]/X.tr[1]*100)+'</div></div></div>';
     }else body+='<div'+A(7,'fade')+' style="margin-top:16px"><div class="s-h3"><i></i>Sales harian '+esc(SCOPE)+' (abu '+(D.y-1)+', biru '+D.y+', merah = di bawah tahun lalu)</div><div class="chart-s">'+daySvg(X.daily,1184,350)+'</div></div>';
     return frame('Detail '+(SCOPE==='Toko'?'pencapaian toko':'zonasi · '+esc(SCOPE)),body,i,n)}});
+  // 2b KPI toko
+  S.push({t:'KPI toko',h:(i,n)=>{
+    const W={};let tot={s:[0,0],inv:[0,0],tr:[0,0]};
+    D.dayTY.forEach(x=>{const w=weekOf(x.d);const o=W[w]||(W[w]={s:[0,0],inv:[0,0],tr:[0,0]});const l=D.dayLY.get(D.lyOf(x.d));
+      o.s[1]+=x.s;o.inv[1]+=x.inv;o.tr[1]+=x.tr;tot.s[1]+=x.s;tot.inv[1]+=x.inv;tot.tr[1]+=x.tr;if(l){o.s[0]+=l.s;o.inv[0]+=l.inv;o.tr[0]+=l.tr;tot.s[0]+=l.s;tot.inv[0]+=l.inv;tot.tr[0]+=l.tr}});
+    const ef=o=>[o.inv[0]/o.tr[0]*100,o.inv[1]/o.tr[1]*100],bs=o=>[o.s[0]/o.inv[0],o.s[1]/o.inv[1]];const E=ef(tot),B=bs(tot);
+    const q=[['Traffic',fu(tot.tr[1]),tot.tr[1],'fu',fu(tot.tr[0]),gr(tot.tr[0],tot.tr[1]),'%','Total counter in'],['Invoice',fu(tot.inv[1]),tot.inv[1],'fu',fu(tot.inv[0]),gr(tot.inv[0],tot.inv[1]),'%','Total transaksi NAV'],
+      ['Efektivitas traffic',pct(E[1]),E[1],'pct',pct(E[0]),E[1]-E[0],' poin','Invoice ÷ traffic'],['Basket size',bsz(B[1]),B[1],'bsz',bsz(B[0]),gr(B[0],B[1]),'%','Sales ÷ invoice']];
+    const tb='<table class="st" style="font-size:13.5px"><thead><tr><th>Minggu</th><th>Traffic</th><th>Gr.</th><th>Invoice</th><th>Gr.</th><th>Effect.</th><th>vs LY</th><th>Basket</th><th>Gr.</th></tr></thead><tbody>'+
+      weeks().map((w,k)=>{const o=W[w];if(!o)return '';const e=ef(o),b=bs(o);const a=(w-1)*7+1,z=w===5?D.dim:w*7;return '<tr class="a fade" style="--i:'+(5+k)+'"><td><b>W'+w+'</b> <span class="note-s">'+a+'–'+Math.min(z,+D.to.slice(8))+'</span></td><td>'+fu(o.tr[1])+'</td><td>'+pl(gr(o.tr[0],o.tr[1]))+'</td><td>'+fu(o.inv[1])+'</td><td>'+pl(gr(o.inv[0],o.inv[1]))+'</td><td>'+pct(e[1])+'</td><td>'+pl(e[1]-e[0],' p')+'</td><td>'+bsz(b[1])+'</td><td>'+pl(gr(b[0],b[1]))+'</td></tr>'}).join('')+'</tbody></table>';
+    return frame('KPI toko · traffic, invoice, efektivitas, basket size','<div class="cols" style="grid-template-columns:1fr 1.45fr"><div class="tiles" style="grid-template-columns:1fr 1fr;align-content:start">'+
+      q.map((x,k)=>'<div'+A(k,'zoom')+'><div class="tile'+(k===0?' hl':'')+'" style="padding:16px"><div class="l">'+x[0]+'</div><div class="v" style="font-size:30px">'+cnt(x[2],x[3],x[1])+'</div><div class="s">'+(D.y-1)+': '+x[4]+' · <b class="'+cls(x[5])+'">'+sg(x[5],x[6])+'</b></div><div class="s" style="margin-top:4px;opacity:.8">'+x[7]+'</div></div></div>').join('')+
+      '</div><div><div class="s-h3 a fade" style="--i:4"><i></i>KPI per minggu (W1 = tgl 1–7, dst.)</div>'+tb+'<div class="note-s">KPI traffic & invoice adalah angka level toko (tidak dipisah per zonasi).</div></div></div>',i,n)}});
   // 3 Detail kategori
   S.push({t:'Detail kategori',h:(i,n)=>{
     const neg=X.cats.filter(c=>c.ty<c.ly).sort((a,b)=>(a.ty-a.ly)-(b.ty-b.ly));const big=X.cats.length>8;
@@ -272,7 +285,7 @@ function autoPlan(X){
 }
 
 /* ---------- animasi ---------- */
-const FMT={rp,pct,sg:v=>sg(v),fu};
+const FMT={rp,pct,sg:v=>sg(v),fu,bsz};
 function animate(root){
   if(!ANIM)return;
   root.querySelectorAll('[data-cnt]').forEach(el=>{const v=parseFloat(el.dataset.cnt);if(!isFinite(v))return;const f=FMT[el.dataset.f]||fu;const t0=performance.now(),dur=1300,delay=350;
@@ -338,7 +351,7 @@ function draw(quiet){
   const st=$('mp-stage');if(!st)return;
   if(LOADING||!D){st.innerHTML='<div class="slide"><div class="loading-s">Memuat data MTD…</div></div>';fit();return}
   if(!SLIDES.length)return;IDX=Math.max(0,Math.min(IDX,SLIDES.length-1));
-  st.innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);const sl=st.querySelector('.slide');
+  st.innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);const sl=st.querySelector('.slide');if(window.DECK)DECK.decorate(sl);
   if(ANIM&&!quiet){sl.classList.add('anim','enter');animate(sl);if(SLIDES[IDX].fx==='confetti')setTimeout(()=>confetti(sl),900)}
   $('mp-count').textContent=(IDX+1)+' / '+SLIDES.length;$('mp-prev').disabled=IDX===0;$('mp-next').disabled=IDX===SLIDES.length-1;
   $('mp-thumbs').innerHTML=SLIDES.map((s,i)=>'<button type="button" data-i="'+i+'" aria-current="'+(i===IDX)+'"><b>'+(i+1)+'. '+s.t+'</b>'+esc(SCOPE==='Toko'?'Seluruh toko':SCOPE)+'</button>').join('');
@@ -357,6 +370,7 @@ function close(){OPEN=false;EDIT=false;if(document.fullscreenElement)document.ex
 async function printDeck(){
   const btn=$('mp-print');btn.disabled=true;
   $('mp-print-area').innerHTML=SLIDES.map((s,i)=>s.h(i,SLIDES.length)).join('');
+  if(window.DECK)$('mp-print-area').querySelectorAll('.slide').forEach(x=>DECK.decorate(x));
   document.body.classList.add('printing-ppt');let ps=document.getElementById('mp-page');if(!ps){ps=document.createElement('style');ps.id='mp-page';document.head.appendChild(ps)}ps.textContent='@page{size:1280px 720px;margin:0}';
   const done=()=>{document.body.classList.remove('printing-ppt');ps.textContent='';btn.disabled=false;window.removeEventListener('afterprint',done)};
   window.addEventListener('afterprint',done);setTimeout(()=>{window.print();setTimeout(done,1500)},300);
