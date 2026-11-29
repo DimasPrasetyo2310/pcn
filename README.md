@@ -50,7 +50,11 @@ Halaman `monitoring.html` memakai login dan peran yang sama. Datanya dari tabel 
 Admin dan editor mengunggah dua file: Report Compare FFC and Nav (traffic, invoice, sales NAV dan FFC) dan Sales Detail Report (sales per kategori). Data pada tanggal yang sama diganti.
 
 ## Monitoring penjualan YTD
-Halaman `ytd.html` (`js/ytd.js`) memakai login yang sama dan membaca rekap dari tabel `store_ytd_review` (lihat `supabase/ytd_review.sql`): satu baris per rekap `bulanan`, `kategori`, `brand`, `tipe_brand`. Rekap dibuat dari Retail and Distribution Sales, Report Compare FFC and Nav, dan budget `store_budget_monthly`.
+Halaman `ytd.html` (`js/ytd.js`, `js/ytd_ppt.js`, `ytd_ppt.css`) memakai login yang sama.
+- Data harian dibaca dari tabel `store_ytd_pack` (lihat `supabase/ytd_pack.sql`): kind `main` (sales per hari x kategori x master brand x tipe brand x source, invoice & traffic, budget & phasing) dan `item` (sales & qty per hari x item). Isinya JSON yang dipotong per `idx`.
+- Admin/editor mengganti data lewat tombol "Unggah data YTD" (file `.json.gz` yang disiapkan dari Retail and Distribution Sales + Report Compare FFC and Nav).
+- Filter bulan/tanggal berlaku untuk kartu, grafik, tabel, popup master brand -> item, dan mode presentasi.
+- Mode presentasi: slide 16:9 per zonasi (judul, detail zonasi, kategori + spotlight minus, master brand, item, plan berikutnya). Plan disimpan di `store_ytd_review` (dataset `plan:<zona>`). Tombol "Cetak / PDF" mencetak slide.
 
 ## Follow up customer
 Halaman `followup.html` (`js/followup.js`) memakai login yang sama. Tabel: `fu_customers`, `fu_logs`, `fu_salespeople` (lihat `supabase/followup_customer.sql`).

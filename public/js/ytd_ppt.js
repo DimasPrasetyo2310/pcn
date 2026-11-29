@@ -1,0 +1,223 @@
+// Mode presentasi Review Penjualan YTD: slide 16:9 per zonasi (judul pencapaian, detail zonasi, kategori + spotlight minus,
+// master brand, item, plan berikutnya). Mengikuti filter periode di halaman. Plan per zonasi disimpan di store_ytd_review (dataset 'plan:<zona>').
+(function(){
+const $=id=>document.getElementById(id);
+const Y=()=>window.YTD;
+const PLAN={};            // zonaKey -> {text, by, at}
+let SCOPE='Toko', IDX=0, SLIDES=[], OPEN=false, EDIT=false, ITEMS_READY=false;
+
+function F(){return Y().fmt}
+const pl=(v,u)=>{const f=F();if(v==null||!isFinite(v))return '<span class="pl up2">Baru</span>';return '<span class="pl '+(v>=0?'up2':'dn2')+'">'+f.sg(v,u)+'</span>'};
+const apl=v=>{const f=F();if(v==null||!isFinite(v))return '<span class="note-s">Belum ada budget</span>';return '<span class="pl '+(v>=100?'up2':v>=95?'wr2':'dn2')+'">'+f.pct(v)+'</span>'};
+const cls=v=>v==null||!isFinite(v)?'':v>=0?'up2':'dn2';
+const short=(s,n)=>{s=String(s);return s.length>n?s.slice(0,n-1)+'…':s};
+
+/* ---------- data per lingkup ---------- */
+function scopeDef(z){
+  const Yt=Y();
+  if(z==='Toko') return {key:'Toko',name:'Seluruh Toko',rowPred:null,catPred:null,itemPred:null,cats:Yt.M.cats.map((c,i)=>i)};
+  const cats=Yt.M.cats.map((c,i)=>i).filter(i=>Yt.zoneOfCat[i]===z);
+  return {key:z,name:z,rowPred:(f,i)=>Yt.zoneOfCat[f.c[i]]===z,catPred:ci=>Yt.zoneOfCat[ci]===z,itemPred:it=>Yt.zoneOfCat[it[2]]===z,cats};
+}
+function data(sc){
+  const Yt=Y(),M=Yt.M,dayM=Yt.dayM;
+  const T=Yt.total(sc.rowPred), B=Yt.budgetBy(sc.catPred), store=Yt.CTX.T;
+  const mon=Yt.sumBy((f,i)=>dayM[f.d[i]],sc.rowPred);
+  const cat=Yt.sumBy((f,i)=>f.c[i],sc.rowPred);
+  const brand=Yt.sumBy((f,i)=>f.b[i],sc.rowPred);
+  const cats=sc.cats.map(ci=>({ci,n:M.cats[ci],z:Yt.zoneOfCat[ci],v:cat.get(ci)||[0,0],b:B.byCat[ci]})).sort((a,b)=>b.v[1]-a.v[1]);
+  const brands=[...brand.entries()].map(([k,v])=>({k,n:M.brands[k]||'(tanpa brand)',v,d:v[1]-v[0]}));
+  return {T,B,store,mon,cats,brands};
+}
+function brandsInCat(ci){const Yt=Y();return [...Yt.sumBy((f,i)=>f.b[i],(f,i)=>f.c[i]===ci).entries()].map(([k,v])=>({n:Yt.M.brands[k]||'(tanpa brand)',d:v[1]-v[0]}))}
+
+/* ---------- kerangka slide ---------- */
+function frame(title,body,i,n){
+  const Yt=Y();
+  return '<div class="slide"><div class="s-head"><div class="s-eyebrow">'+F().esc(SCOPEDEF().name)+' · '+F().esc(Yt.periodLabel())+' '+Yt.YC+' vs '+Yt.YL+'</div><div class="s-title">'+title+'</div></div>'+
+    '<div class="s-body">'+body+'</div><div class="s-foot"><span><span class="s-logo">PCN</span><b>MITRA10 Percetakan Negara</b> · Review Penjualan YTD · Sales exclude tax</span><span class="pg">'+(i+1)+' / '+n+'</span></div></div>';
+}
+let _sd=null;const SCOPEDEF=()=>_sd;
+
+function build(){
+  const Yt=Y(),f=F();_sd=scopeDef(SCOPE);const sc=_sd,D=data(sc);
+  const g=f.gr(D.T[0],D.T[1]), ach=D.B.total?D.T[1]/D.B.total*100:null, kontr=D.T[1]/D.store[1]*100;
+  const S=[];
+  // 1. Judul pencapaian
+  S.push({t:'Judul',h:(i,n)=>'<div class="slide s-cover"><div class="c-in"><div class="c-badge"><i>PCN</i>MITRA10 Percetakan Negara · Toko '+Yt.STORE+'</div>'+
+    '<div class="c-title">Pencapaian '+f.esc(sc.key==='Toko'?'Toko':sc.name)+'<br>'+f.esc(Yt.periodLabel())+' '+Yt.YC+'</div>'+
+    '<div class="c-sub">'+(sc.key==='Toko'?'Seluruh zonasi':f.esc(sc.cats.map(ci=>f.title(Yt.M.cats[ci])).join(' · ')))+' — dibanding periode yang sama '+Yt.YL+'.</div></div>'+
+    '<div class="c-stats">'+
+      '<div class="c-stat"><div class="l">Sales '+Yt.YC+'</div><div class="v">'+f.rp(D.T[1])+'</div><div class="s">'+Yt.YL+': '+f.rp(D.T[0])+'</div></div>'+
+      '<div class="c-stat"><div class="l">Growth</div><div class="v '+cls(g)+'">'+f.sg(g)+'</div><div class="s">Selisih '+f.rp(D.T[1]-D.T[0])+'</div></div>'+
+      '<div class="c-stat"><div class="l">Achievement budget</div><div class="v '+(ach==null?'':ach>=100?'up2':ach>=95?'wr2':'dn2')+'">'+f.pct(ach)+'</div><div class="s">Budget '+f.rp(D.B.total)+'</div></div>'+
+      '<div class="c-stat"><div class="l">'+(sc.key==='Toko'?'Kategori tumbuh':'Kontribusi ke toko')+'</div><div class="v">'+(sc.key==='Toko'?D.cats.filter(c=>c.v[1]>=c.v[0]).length+' / '+D.cats.length:f.pct(kontr))+'</div><div class="s">'+(sc.key==='Toko'?'kategori dengan growth positif':'dari total sales toko')+'</div></div>'+
+    '</div><div class="s-foot" style="color:#a9b9d3;border:0;bottom:16px"><span></span><span class="pg" style="color:#fff">'+(i+1)+' / '+n+'</span></div></div>'});
+  // 2. Detail zonasi
+  S.push({t:'Detail zonasi',h:(i,n)=>{
+    const rows=Yt.months().map(m=>({n:Yt.monLabel(m),a:(D.mon.get(m)||[0,0])[0],b:(D.mon.get(m)||[0,0])[1],bud:D.B.byMon[m]||0}));
+    let body='<div class="tiles">'+
+      '<div class="tile"><div class="l">Sales '+Yt.YL+'</div><div class="v">'+f.rp(D.T[0])+'</div></div>'+
+      '<div class="tile hl"><div class="l">Sales '+Yt.YC+'</div><div class="v">'+f.rp(D.T[1])+'</div><div class="s"><span class="'+cls(g)+'">'+f.sg(g)+'</span></div></div>'+
+      '<div class="tile"><div class="l">Selisih</div><div class="v '+cls(D.T[1]-D.T[0])+'">'+f.rp(D.T[1]-D.T[0])+'</div></div>'+
+      '<div class="tile"><div class="l">Budget</div><div class="v">'+f.rp(D.B.total)+'</div></div>'+
+      '<div class="tile"><div class="l">Achievement</div><div class="v '+(ach==null?'':ach>=100?'up2':ach>=95?'wr2':'dn2')+'">'+f.pct(ach)+'</div><div class="s">'+(D.T[1]>=D.B.total?'Surplus ':'Gap ')+f.rp(Math.abs(D.T[1]-D.B.total))+'</div></div>'+
+      '<div class="tile"><div class="l">'+(sc.key==='Toko'?'Jumlah brand':'Kontribusi')+'</div><div class="v">'+(sc.key==='Toko'?D.brands.filter(b=>b.v[1]>0).length:f.pct(kontr))+'</div></div></div>';
+    if(sc.key==='Toko'){
+      const Z=Yt.zoneRows();
+      body+='<div class="cols" style="height:auto;margin-top:16px;grid-template-columns:1.1fr 1fr"><div><div class="s-h3"><i></i>Tren bulanan</div><div class="chart-s">'+Yt.barSvg(rows,640,330,{fs:13,labels:true,noHit:true})+'</div></div>'+
+        '<div><div class="s-h3"><i></i>Pencapaian per zonasi</div><table class="st"><thead><tr><th>Zona</th><th>Sales '+Yt.YC+'</th><th>Growth</th><th>Ach.</th></tr></thead><tbody>'+
+        Z.map(z=>'<tr class="'+(z.v[1]<z.v[0]?'neg':'')+'"><td><b>'+f.esc(z.z)+'</b></td><td>'+f.rp(z.v[1])+'</td><td>'+pl(f.gr(z.v[0],z.v[1]))+'</td><td>'+apl(z.b?z.v[1]/z.b*100:null)+'</td></tr>').join('')+
+        '<tr class="tot"><td>Total</td><td>'+f.rp(D.T[1])+'</td><td>'+pl(g)+'</td><td>'+apl(ach)+'</td></tr></tbody></table></div></div>';
+    }else{
+      body+='<div style="margin-top:16px"><div class="s-h3"><i></i>Tren bulanan '+f.esc(sc.name)+' (batang: '+Yt.YL+' abu, '+Yt.YC+' biru; garis: budget)</div><div class="chart-s">'+Yt.barSvg(rows,1184,350,{fs:13,labels:true,noHit:true})+'</div></div>';
+    }
+    return frame('Detail '+(sc.key==='Toko'?'pencapaian toko':'zonasi · '+f.esc(sc.name)),body,i,n)}});
+  // 3. Detail kategori + spotlight minus
+  S.push({t:'Detail kategori',h:(i,n)=>{
+    const neg=D.cats.filter(c=>c.v[1]<c.v[0]).sort((a,b)=>(a.v[1]-a.v[0])-(b.v[1]-b.v[0]));
+    const big=D.cats.length>8;
+    let tb='<table class="st" style="font-size:'+(big?13:14.5)+'px"><thead><tr><th>Kategori</th>'+(sc.key==='Toko'?'<th>Zona</th>':'')+'<th>Sales '+Yt.YL+'</th><th>Sales '+Yt.YC+'</th><th>Growth</th><th>Selisih</th><th>Ach.</th></tr></thead><tbody>'+
+      D.cats.map(c=>'<tr class="'+(c.v[1]<c.v[0]?'neg':'')+'"><td><b>'+f.esc(f.title(c.n))+'</b></td>'+(sc.key==='Toko'?'<td>'+f.esc(c.z.replace('Zona ','Z'))+'</td>':'')+'<td>'+f.rp(c.v[0])+'</td><td>'+f.rp(c.v[1])+'</td><td>'+pl(c.v[0]?f.gr(c.v[0],c.v[1]):null)+'</td><td class="'+cls(c.v[1]-c.v[0])+'">'+f.rp(c.v[1]-c.v[0])+'</td><td>'+apl(c.b?c.v[1]/c.b*100:null)+'</td></tr>').join('')+'</tbody></table>';
+    let sp='';
+    if(!neg.length) sp='<div class="spot ok"><div class="h"><b>Semua kategori tumbuh</b><span>✓</span></div><div class="d">Tidak ada kategori dengan growth minus pada periode ini.</div></div>';
+    else{sp='<div class="spot-tag">Spotlight · kategori minus</div>';
+      neg.slice(0,4).forEach(c=>{const bd=brandsInCat(c.ci).filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
+        sp+='<div class="spot"><div class="h"><b>'+f.esc(f.title(c.n))+'</b><span>'+f.sg(f.gr(c.v[0],c.v[1]))+'</span></div><div class="d">Turun <b>'+f.rp(c.v[1]-c.v[0])+'</b>'+(c.b?' · Ach. <b>'+f.pct(c.v[1]/c.b*100)+'</b>':'')+'<br>Brand penyebab: '+(bd.length?bd.map(b=>'<b>'+f.esc(short(b.n,18))+'</b> ('+f.rp(b.d)+')').join(', '):'-')+'</div></div>'});
+      if(neg.length>4) sp+='<div class="note-s">+'+(neg.length-4)+' kategori minus lainnya (lihat tabel).</div>';}
+    const ms=Yt.months();const cm=Yt.sumBy((f,i)=>f.c[i]*100+Yt.dayM[f.d[i]],sc.rowPred);
+    let hm='';if(ms.length>1&&D.cats.length<=8){hm='<div class="s-h3" style="margin-top:18px"><i></i>Growth per bulan</div><table class="st hm"><thead><tr><th>Kategori</th>'+ms.map(m=>'<th>'+Yt.monLabel(m).split(' ')[0]+'</th>').join('')+'</tr></thead><tbody>'+
+      D.cats.map(c=>'<tr><td><b>'+f.esc(short(f.title(c.n),22))+'</b></td>'+ms.map(m=>{const v=cm.get(c.ci*100+m)||[0,0];const g=v[0]?f.gr(v[0],v[1]):null;const a=g==null?0:Math.min(1,Math.abs(g)/40);
+        return '<td style="background:'+(g==null?'#f1f4f9':g>=0?'rgba(14,107,73,'+(0.12+a*0.55)+')':'rgba(180,39,28,'+(0.12+a*0.55)+')')+';color:'+(a>0.55?'#fff':'#0e1a2b')+'">'+(g==null?'—':f.sg(g).replace('%',''))+'</td>'}).join('')+'</tr>').join('')+'</tbody></table><div class="note-s">Angka = growth % dibanding bulan yang sama '+Yt.YL+'. Hijau tumbuh, merah turun.</div>'}
+    return frame('Detail kategori · '+f.esc(sc.name),'<div class="cols c64"><div>'+tb+hm+'</div><div>'+sp+'</div></div>',i,n)}});
+  // 4. Detail master brand
+  S.push({t:'Master brand',h:(i,n)=>{
+    const up=D.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,9), dn=D.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,9);
+    const mx=Math.max(1,...up.map(b=>b.d),...dn.map(b=>-b.d));
+    const list=(arr,c)=>arr.length?'<div class="hb">'+arr.map(b=>'<div class="r"><div class="n">'+f.esc(short(b.n,24))+'<small>'+f.rp(b.v[0])+' → '+f.rp(b.v[1])+'</small></div><div class="bw"><i style="width:'+Math.max(2,Math.round(100*Math.abs(b.d)/mx))+'%;background:'+c+'"></i></div><div class="v '+cls(b.d)+'">'+f.rp(b.d)+'<small>'+(b.v[0]?f.sg(f.gr(b.v[0],b.v[1])):'Baru')+'</small></div></div>').join('')+'</div>':'<div class="note-s">Tidak ada.</div>';
+    const top=D.brands.slice().sort((a,b)=>b.v[1]-a.v[1]).slice(0,5);
+    return frame('Detail master brand · '+f.esc(sc.name),
+      '<div class="cols"><div><div class="s-h3"><i></i>Penyumbang kenaikan terbesar</div>'+list(up,'#0e6b49')+'</div><div><div class="s-h3"><i></i>Penurunan terbesar</div>'+list(dn,'#b4271c')+'</div></div>'+
+      '<div class="note-s" style="position:absolute;bottom:-6px;left:0">5 brand terbesar '+Yt.YC+': '+top.map(b=>f.esc(b.n)+' ('+f.rp(b.v[1])+')').join(' · ')+'</div>',i,n)}});
+  // 5. Detail item
+  S.push({t:'Detail item',h:(i,n)=>{
+    if(!Yt.IT) return frame('Detail item · '+f.esc(sc.name),'<div class="loading-s">Memuat detail item…</div>',i,n);
+    const map=Yt.itemSum(sc.itemPred);const arr=[...map.entries()].map(([k,v])=>({it:Yt.IT.items[k],v,d:v[1]-v[0]}));
+    const up=arr.filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,7), dn=arr.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,7);
+    const tbl=(a)=>'<table class="st it"><colgroup><col style="width:56%"><col style="width:12%"><col style="width:16%"><col style="width:16%"></colgroup><thead><tr><th>Item</th><th>Qty '+Yt.YC+'</th><th>Sales '+Yt.YC+'</th><th>Selisih</th></tr></thead><tbody>'+
+      (a.length?a.map(x=>'<tr><td><div class="ell"><b>'+f.esc(x.it[1])+'</b></div><div class="note-s ell" style="margin:0">'+f.esc(x.it[0])+' · '+f.esc(Yt.M.brands[x.it[3]]||'')+' · '+f.esc(f.title(Yt.M.cats[x.it[2]]))+'</div></td><td>'+f.fu(x.v[3])+'</td><td>'+f.rp(x.v[1])+'</td><td class="'+cls(x.d)+'"><b>'+f.rp(x.d)+'</b></td></tr>').join(''):'<tr><td colspan="4">Tidak ada.</td></tr>')+'</tbody></table>';
+    return frame('Detail item · '+f.esc(sc.name),'<div class="cols"><div><div class="s-h3"><i></i>Item naik terbesar</div>'+tbl(up)+'</div><div><div class="s-h3"><i></i>Item turun terbesar</div>'+tbl(dn)+'</div></div>',i,n)}});
+  // 6. Plan berikutnya
+  S.push({t:'Plan berikutnya',h:(i,n)=>{
+    const p=PLAN[sc.key];const lines=(p&&p.text?p.text:autoPlan(sc,D)).split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
+    const facts=keyFacts(sc,D);
+    return frame('Plan berikutnya · '+f.esc(sc.name),
+      '<div class="cols" style="grid-template-columns:1fr 1.35fr"><div class="box"><div class="s-h3"><i></i>Fakta kunci</div><ul>'+facts.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'+
+      '<div class="box navy"><div class="s-h3"><i></i>Rencana tindak lanjut'+(p&&p.text?'':'<span class="draft">Draf otomatis</span>')+'</div><ul>'+lines.map(x=>'<li>'+f.esc(x)+'</li>').join('')+'</ul>'+
+      (p&&p.text?'<div class="note-s" style="color:#a9b9d3;margin-top:10px">Disimpan oleh '+f.esc(p.by||'-')+(p.at?' · '+f.esc(String(p.at).slice(0,16).replace('T',' ')):'')+'</div>':'')+'</div></div>',i,n)}});
+  SLIDES=S;
+}
+function keyFacts(sc,D){
+  const f=F(),Yt=Y();const g=f.gr(D.T[0],D.T[1]),ach=D.B.total?D.T[1]/D.B.total*100:null;
+  const out=['Sales '+Yt.YC+' <b>'+f.rp(D.T[1])+'</b>, growth <b class="'+cls(g)+'">'+f.sg(g)+'</b> ('+f.rp(D.T[1]-D.T[0])+').'];
+  if(ach!=null) out.push('Achievement <b>'+f.pct(ach)+'</b> — '+(D.T[1]>=D.B.total?'surplus ':'gap ')+'<b>'+f.rp(Math.abs(D.T[1]-D.B.total))+'</b> terhadap budget.');
+  const neg=D.cats.filter(c=>c.v[1]<c.v[0]);
+  out.push(neg.length?'Kategori minus: '+neg.map(c=>'<b>'+f.esc(f.title(c.n))+'</b> ('+f.sg(f.gr(c.v[0],c.v[1]))+')').join(', ')+'.':'Semua kategori tumbuh dibanding '+Yt.YL+'.');
+  const dn=D.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d)[0], up=D.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d)[0];
+  if(up) out.push('Pendorong utama: <b>'+f.esc(up.n)+'</b> (+'+f.rp(up.d)+').');
+  if(dn) out.push('Penahan terbesar: <b>'+f.esc(dn.n)+'</b> ('+f.rp(dn.d)+').');
+  return out;
+}
+function autoPlan(sc,D){
+  const f=F(),Yt=Y();const L=[];const ach=D.B.total?D.T[1]/D.B.total*100:null;
+  if(ach!=null&&ach<100){const low=D.cats.filter(c=>c.b).sort((a,b)=>a.v[1]/a.b-b.v[1]/b.b).slice(0,2);L.push('Tutup gap budget '+f.rp(D.B.total-D.T[1])+': prioritaskan '+low.map(c=>f.title(c.n)+' ('+f.pct(c.v[1]/c.b*100)+')').join(' dan ')+'.')}
+  D.cats.filter(c=>c.v[1]<c.v[0]).sort((a,b)=>(a.v[1]-a.v[0])-(b.v[1]-b.v[0])).slice(0,2).forEach(c=>{const bd=brandsInCat(c.ci).filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,2).map(b=>b.n);
+    L.push('Recovery '+f.title(c.n)+' ('+f.sg(f.gr(c.v[0],c.v[1]))+'): cek stok, display, dan harga brand '+(bd.join(' & ')||'utama')+'.')});
+  const up=D.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,2).map(b=>b.n);
+  if(up.length) L.push('Pertahankan momentum '+up.join(' dan ')+': jaga ketersediaan item terlaris dan perkuat display.');
+  if(Yt.IT){const arr=[...Yt.itemSum(sc.itemPred).entries()].map(([k,v])=>({n:Yt.IT.items[k][1],d:v[1]-v[0]})).filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
+    if(arr.length) L.push('Review item turun terbesar ('+arr.map(x=>short(x.n,28)).join('; ')+'): pastikan stok tersedia dan usulkan promo.')}
+  L.push('Tetapkan PIC dan target mingguan per kategori, evaluasi setiap Sabtu (cut off KPI Commercial).');
+  return L.join('\n');
+}
+
+/* ---------- tampilan ---------- */
+function shell(){
+  const Yt=Y(),f=F();
+  const opts='<option value="Toko">Seluruh toko</option>'+Yt.ZONES.map(z=>'<option value="'+f.esc(z)+'">'+f.esc(z)+'</option>').join('');
+  $('ppt').innerHTML='<div class="ppt-bar"><span class="t">Mode presentasi</span><select id="pp-zona" aria-label="Pilih zonasi">'+opts+'</select><span class="per" id="pp-per"></span><span class="sp"></span>'+
+    '<button type="button" class="pbtn" id="pp-prev" aria-label="Slide sebelumnya">‹</button><span class="ppt-count" id="pp-count"></span><button type="button" class="pbtn" id="pp-next" aria-label="Slide berikutnya">›</button>'+
+    '<button type="button" class="pbtn" id="pp-edit" hidden>Edit plan</button><button type="button" class="pbtn" id="pp-full">Layar penuh</button><button type="button" class="pbtn amber" id="pp-print">Cetak / PDF</button><button type="button" class="pbtn" id="pp-close">Tutup</button></div>'+
+    '<div class="ppt-main"><nav class="ppt-thumbs" id="pp-thumbs" aria-label="Daftar slide"></nav><div class="ppt-stage" id="pp-stage"></div></div>'+
+    '<div class="ppt-edit" id="pp-editbox" hidden><div class="row"><b style="color:#fff">Plan berikutnya · <span id="pp-ez"></span></b><span>Satu baris = satu poin. Kosongkan lalu simpan untuk kembali ke draf otomatis.</span></div><textarea id="pp-text"></textarea><div class="row"><button type="button" class="pbtn amber" id="pp-save">Simpan plan</button><button type="button" class="pbtn" id="pp-auto">Isi dari draf otomatis</button><button type="button" class="pbtn" id="pp-cancel">Tutup editor</button><span id="pp-emsg"></span></div></div>'+
+    '<div class="pprint" id="pp-print-area"></div>';
+  $('pp-zona').value=SCOPE;
+  $('pp-zona').addEventListener('change',e=>{SCOPE=e.target.value;IDX=0;refresh()});
+  $('pp-prev').addEventListener('click',()=>go(IDX-1));$('pp-next').addEventListener('click',()=>go(IDX+1));
+  $('pp-close').addEventListener('click',close);
+  $('pp-full').addEventListener('click',()=>{const el=$('ppt');if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{})});
+  $('pp-print').addEventListener('click',printDeck);
+  $('pp-thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go(+b.dataset.i)});
+  $('pp-edit').hidden=!Yt.CAN_WRITE;
+  $('pp-edit').addEventListener('click',()=>{EDIT=!EDIT;openEditor()});
+  $('pp-cancel').addEventListener('click',()=>{EDIT=false;openEditor()});
+  $('pp-auto').addEventListener('click',()=>{_sd=scopeDef(SCOPE);$('pp-text').value=autoPlan(_sd,data(_sd))});
+  $('pp-save').addEventListener('click',savePlan);
+  $('pp-text').addEventListener('input',()=>{const t=$('pp-text').value;PLAN[SCOPE]=Object.assign({},PLAN[SCOPE]||{},{text:t,preview:true});if(IDX===SLIDES.length-1)draw()});
+  new ResizeObserver(()=>fit()).observe($('pp-stage'));
+}
+function openEditor(){
+  const box=$('pp-editbox');box.hidden=!EDIT;$('pp-edit').textContent=EDIT?'Tutup editor':'Edit plan';
+  if(EDIT){$('pp-ez').textContent=SCOPE==='Toko'?'Seluruh toko':SCOPE;_sd=scopeDef(SCOPE);const p=PLAN[SCOPE];$('pp-text').value=p&&p.text?p.text:autoPlan(_sd,data(_sd));$('pp-emsg').textContent='';go(SLIDES.length-1)}
+  else{const p=PLAN[SCOPE];if(p&&p.preview){if(p.saved!=null)PLAN[SCOPE]={text:p.saved,by:p.by,at:p.at};else delete PLAN[SCOPE]}draw()}
+  fit();
+}
+async function savePlan(){
+  const Yt=Y();const t=$('pp-text').value.trim();$('pp-emsg').textContent='Menyimpan…';
+  try{
+    const row={store_code:Yt.STORE,dataset:'plan:'+SCOPE,rows:[{text:t,by:Yt.ME,at:new Date().toISOString()}],period:Yt.periodLabel()+' '+Yt.YC};
+    const r=t?await Yt.SB.from('store_ytd_review').upsert(row,{onConflict:'store_code,dataset'}):await Yt.SB.from('store_ytd_review').delete().eq('store_code',Yt.STORE).eq('dataset','plan:'+SCOPE);
+    if(r.error) throw r.error;
+    if(t) PLAN[SCOPE]={text:t,by:Yt.ME,at:row.rows[0].at,saved:t}; else delete PLAN[SCOPE];
+    $('pp-emsg').textContent='Tersimpan.';draw();
+  }catch(e){$('pp-emsg').textContent='Gagal menyimpan: '+((e&&e.message)||e)}
+}
+async function loadPlans(){
+  const Yt=Y();try{const {data}=await Yt.SB.from('store_ytd_review').select('dataset,rows').eq('store_code',Yt.STORE).like('dataset','plan:%');
+    (data||[]).forEach(r=>{const k=r.dataset.slice(5);const x=Array.isArray(r.rows)?r.rows[0]:null;if(x&&x.text)PLAN[k]={text:x.text,by:x.by,at:x.at,saved:x.text}})}catch(e){}
+}
+function draw(){
+  if(!SLIDES.length) return;
+  IDX=Math.max(0,Math.min(IDX,SLIDES.length-1));
+  $('pp-stage').innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);
+  $('pp-count').textContent=(IDX+1)+' / '+SLIDES.length;
+  $('pp-prev').disabled=IDX===0;$('pp-next').disabled=IDX===SLIDES.length-1;
+  $('pp-thumbs').innerHTML=SLIDES.map((s,i)=>'<button type="button" data-i="'+i+'" aria-current="'+(i===IDX)+'"><b>'+(i+1)+'. '+s.t+'</b>'+F().esc(SCOPE==='Toko'?'Seluruh toko':SCOPE)+'</button>').join('');
+  $('pp-per').textContent=Y().periodLabel()+' '+Y().YC+' vs '+Y().YL;
+  fit();
+}
+function fit(){const st=$('pp-stage');if(!st)return;const sl=st.querySelector('.slide');if(!sl)return;const k=Math.min((st.clientWidth-32)/1280,(st.clientHeight-32)/720);sl.style.transform='translate(-50%,-50%) scale('+Math.max(.1,k)+')'}
+function go(i){IDX=i;draw()}
+function refresh(){build();draw();ensureItems()}
+function ensureItems(){if(Y().IT){ITEMS_READY=true;return}Y().loadItems().then(()=>{ITEMS_READY=true;if(OPEN){build();draw()}}).catch(()=>{})}
+async function open(){
+  if(!Y()||!Y().M) return;
+  OPEN=true;document.body.classList.add('noscroll');$('ppt').hidden=false;shell();await loadPlans();refresh();
+}
+function close(){OPEN=false;EDIT=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('ppt').hidden=true;document.body.classList.remove('noscroll')}
+async function printDeck(){
+  const btn=$('pp-print');btn.disabled=true;btn.textContent='Menyiapkan…';
+  try{await Y().loadItems();build()}catch(e){}
+  $('pp-print-area').innerHTML=SLIDES.map((s,i)=>s.h(i,SLIDES.length)).join('');
+  document.body.classList.add('printing-ppt');let ps=document.getElementById('pp-page');if(!ps){ps=document.createElement('style');ps.id='pp-page';document.head.appendChild(ps)}ps.textContent='@page{size:1280px 720px;margin:0}';
+  const done=()=>{document.body.classList.remove('printing-ppt');const ps2=document.getElementById('pp-page');if(ps2)ps2.textContent='';btn.disabled=false;btn.textContent='Cetak / PDF';window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>{window.print();setTimeout(done,1500)},300);
+}
+document.addEventListener('keydown',e=>{if(!OPEN||e.target.closest('textarea,input,select'))return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();if(IDX<SLIDES.length-1)go(IDX+1)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();if(IDX>0)go(IDX-1)}
+  else if(e.key==='Escape'&&!document.fullscreenElement)close()});
+$('open-ppt').addEventListener('click',open);
+window.YTD_PPT={isOpen:()=>OPEN,refresh:()=>{if(OPEN)refresh()}};
+})();
