@@ -629,6 +629,10 @@ async function doUpload(files){
     try{
       const pr=window.SalesSync.parseReport(XLSX,sf.b,STORE), days=pr.days;
       if(UPMON) Object.keys(days).forEach(d=>{if(d.slice(0,7)!==UPMON)delete days[d]});
+      /* Hanya bulan berjalan & bulan sebelumnya yang masuk dashboard salesperson; data historis (mis. tahun lalu) cukup di Monitoring */
+      { const t=new Date(Date.now()+7*3600e3), y=t.getUTCFullYear(), m=t.getUTCMonth(), pm=new Date(Date.UTC(y,m-1,1)).toISOString().slice(0,10);
+        const old=Object.keys(days).filter(d=>d<pm); old.forEach(d=>{ delete days[d]; });
+        if(old.length&&!Object.keys(days).length){ parts.push('Dashboard salesperson tidak diubah: '+sf.f.name+' berisi data lama ('+old[0].slice(0,7)+'), hanya disimpan di Monitoring'); continue; } }
       Object.keys(days).forEach(d=>{if(LOWD.has(d))delete days[d]});
       const nd=Object.keys(days).length;
       if(!nd){bad.push('Dashboard salesperson dari '+sf.f.name+': tidak ada hari yang sesuai bulan yang dipilih');continue}

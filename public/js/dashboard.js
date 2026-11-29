@@ -1714,7 +1714,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') ['ck','ab'].forEac
 function renderDataBar(){
   const n=dates.length, f=o=>fd(o,{day:'numeric',month:'short',year:'numeric'});
   $('db-title').textContent = n? n+' hari data · '+f(dates[0])+(n>1?' sampai '+f(dates[n-1]):'') : 'Belum ada data';
-  $('db-sub').textContent = 'Unggah laporan Sales Detail, jadwal & target, Nota Penjualan NAV, atau Report Stock Movement (.xlsx, .xls, .csv), bisa lebih dari satu file. Jadwal per zona (format ABSENSI ZONA) diunggah TL zonasi lewat Checklist database. Tanggal penjualan yang sudah ada akan diganti.'+(dbReady?' Data tersimpan di Supabase dan langsung tampil di semua perangkat tim.':' Data belum tersambung ke penyimpanan.');
+  $('db-sub').textContent = 'Unggah jadwal & target, Nota Penjualan NAV, atau Report Stock Movement (.xlsx, .xls, .csv), bisa lebih dari satu file. Data penjualan (Sales Detail) otomatis masuk dari unggahan di Monitoring Sales Bulanan. Jadwal per zona (format ABSENSI ZONA) diunggah TL zonasi lewat Checklist database. Tanggal penjualan yang sudah ada akan diganti.'+(dbReady?' Data tersimpan di Supabase dan langsung tampil di semua perangkat tim.':' Data belum tersambung ke penyimpanan.');
   if(canWrite===false) $('db-sub').textContent='Peran Anda viewer, jadi hanya bisa melihat data. Untuk memperbarui data, minta admin mengubah peran Anda menjadi editor.';
   const s=SCH;
   $('sch-info').textContent = s.people.length? 'Jadwal & target: '+s.people.length+' orang · '+f(s.dates[0])+(s.dates.length>1?' sampai '+f(s.dates[s.dates.length-1]):'')+(s.source?' · '+s.source:'') : 'Belum ada jadwal & target. Unggah file jadwal untuk menampilkan kolom target.';
@@ -1816,6 +1816,8 @@ async function handleFiles(list){
         try{ const mm=parseMoves(window.XLSX, buf); newMoves=newMoves||{}; for(const d in mm.moves){ const t=newMoves[d]||(newMoves[d]={}); for(const k in mm.moves[d]){ const v=mm.moves[d][k]; if(t[k]){ t[k].q+=v.q; t[k].n+=v.n; } else t[k]=v; } } movRows+=mm.used; continue; }catch(e4){}
         throw new Error('format tidak dikenali (bukan Sales Detail, jadwal & target, Nota Penjualan NAV, atau Stock Movement)');
       }
+      /* Sales Detail hanya dari Monitoring Sales Bulanan (unggahan di sana otomatis memperbarui dashboard ini) */
+      if(r){ notes.push('DITOLAK '+f.name+': file Sales Detail sekarang diunggah lewat halaman Monitoring Sales Bulanan. Dashboard salesperson otomatis ikut terbarui dari sana.'); continue; }
       if(UPMON){ const out=Object.keys(r.days).filter(d=>d.slice(0,7)!==UPMON); if(out.length){ out.forEach(d=>{ delete r.days[d]; }); notes.push(f.name+': '+out.length+' hari di luar '+MONFULL[+UPMON.slice(5,7)-1]+' '+UPMON.slice(0,4)+' diabaikan ('+out.slice(0,3).join(', ')+(out.length>3?', …':'')+').'); } }
       for(const d in r.days) found[d]=Object.assign(r.days[d],{source:f.name,uploadedAt:new Date().toISOString()});
       used+=r.used;
