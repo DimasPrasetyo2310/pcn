@@ -47,3 +47,24 @@ $$;
 grant execute on function public.mtd_pack(text,date,date) to authenticated;
 grant execute on function public.sp_mtd(text,date,date) to authenticated;
 -- Plan presentasi MTD disimpan di store_ytd_review (dataset 'mtdplan:YYYY-MM:<zona>').
+
+-- Rincian source (Sales Project/Stationary/WhatsApp), tipe brand (Private/Exclusive/Non Private), sub kategori, master brand
+-- dari store_day_detail; total source & tipe brand toko dari store_day_dim; budget PB & Sales Project dari store_budget_kpi_daily.
+create or replace function public.mtd_extra(p_store text, p_from date, p_to date)
+returns jsonb language sql stable security invoker set search_path=public as $$
+with r as (select p_from f, p_to t, (p_from - interval '1 year')::date lf, (p_to - interval '1 year')::date lt),
+det as (
+  select category, coalesce(source_type,'') st, coalesce(master_type_brand,'') tb, coalesce(sub_category,'') sub, coalesce(master_brand,'') mb,
+    sum(case when sale_date>=r.f then sales else 0 end) ty, sum(case when sale_date<=r.lt then sales else 0 end) ly
+  from store_day_detail, r where store_code=p_store and ((sale_date between r.f and r.t) or (sale_date between r.lf and r.lt))
+  group by 1,2,3,4,5),
+dim as (
+  select dim, dim_value, sum(case when sale_date>=r.f then sales else 0 end) ty, sum(case when sale_date<=r.lt then sales else 0 end) ly
+  from store_day_dim, r where store_code=p_store and dim in ('source','typebrand') and ((sale_date between r.f and r.t) or (sale_date between r.lf and r.lt)) group by 1,2),
+kb as (select sum(pb) pb, sum(project) project from store_budget_kpi_daily, r where store_code=p_store and budget_date between r.f and r.t)
+select jsonb_build_object(
+  'det', coalesce((select jsonb_agg(jsonb_build_array(category, st, tb, sub, mb, round(ly), round(ty))) from det where ly<>0 or ty<>0),'[]'::jsonb),
+  'dim', coalesce((select jsonb_agg(jsonb_build_array(dim, dim_value, round(ly), round(ty))) from dim),'[]'::jsonb),
+  'pb_budget', (select round(pb) from kb), 'project_budget', (select round(project) from kb));
+$$;
+grant execute on function public.mtd_extra(text,date,date) to authenticated;

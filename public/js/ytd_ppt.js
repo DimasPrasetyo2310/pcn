@@ -87,7 +87,7 @@ function build(){
     }
     return frame('Detail '+(sc.key==='Toko'?'pencapaian toko':'zonasi · '+f.esc(sc.name)),body,i,n)}});
   // 2b. KPI toko (traffic, invoice, efektivitas, basket size)
-  S.push({t:'KPI toko',h:(i,n)=>{
+  if(sc.key==='Toko')S.push({t:'KPI toko',h:(i,n)=>{
     const C=Yt.CTX,K=C.K,T=C.T;const bs=[T[0]/K.inv[0],T[1]/K.inv[1]],ef=[K.inv[0]/K.tr[0]*100,K.inv[1]/K.tr[1]*100];
     const q=[['Traffic',f.fu(K.tr[1]),K.tr[1],'fu',f.fu(K.tr[0]),f.gr(K.tr[0],K.tr[1]),'%','Total counter in'],['Invoice',f.fu(K.inv[1]),K.inv[1],'fu',f.fu(K.inv[0]),f.gr(K.inv[0],K.inv[1]),'%','Total transaksi NAV'],
       ['Efektivitas traffic',f.pct(ef[1]),ef[1],'pct',f.pct(ef[0]),ef[1]-ef[0],' poin','Invoice ÷ traffic'],['Basket size',f.bsz(bs[1]),bs[1],'bsz',f.bsz(bs[0]),f.gr(bs[0],bs[1]),'%','Sales ÷ invoice']];

@@ -144,3 +144,31 @@
 .ppt .slide.anim .dk-hero{animation:dkFade 1.4s .3s both,dkFloat 10s ease-in-out 1.5s infinite}
 @keyframes dkBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.ppt .slide.anim .s-badge,.ppt .slide.anim .dk-hero{animation:none}}
+
+.ppt .dk-ic.cat{color:#2563c9;width:16px;height:16px}
+.ppt .st tr.neg .dk-ic.cat{color:#b4271c}
+/* donut, batang tumpuk, baris SP ringkas */
+.ppt .slide.anim .dn-seg{animation:dkDonut 1.2s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 150ms + 300ms)}
+@keyframes dkDonut{from{stroke-dasharray:0 1000}}
+.ppt .stk{display:flex;height:22px;border-radius:6px;overflow:hidden;background:#f1f4f9}
+.ppt .stk span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;min-width:0}
+.ppt .stkr{display:grid;grid-template-columns:190px 1fr 92px;gap:10px;align-items:center;font-size:13px;margin-bottom:7px}
+.ppt .stkr .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppt .stkr .vv{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.ppt .lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:#4a576b;margin:4px 0 10px}
+.ppt .lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ppt .srcrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border:1.5px solid #e3e8f0;border-left:6px solid var(--c);border-radius:10px;margin-bottom:8px}
+.ppt .srcrow b{font-size:15px}.ppt .srcrow .p{font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:22px;text-align:right;color:var(--c)}
+.ppt .srcrow small{font-size:12px;color:#4a576b}
+.ppt .spl{display:grid;grid-template-columns:1fr 1fr;gap:5px 22px}
+.ppt .spl .r2{display:grid;grid-template-columns:22px 1fr 70px;gap:8px;align-items:center;font-size:12.5px}
+.ppt .spl .r2 .k{color:#66728a;font-weight:700;text-align:right}
+.ppt .spl .r2 .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ppt .spl .r2 .n small{font-weight:400;color:#66728a}
+.ppt .spl .bw2{height:7px;background:#f1f4f9;border-radius:4px;overflow:hidden;margin-top:3px}
+.ppt .spl .bw2 i{display:block;height:100%;border-radius:4px}
+.ppt .spl .r2 .v{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.ppt .tbadge{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:5px;color:#fff;margin-left:6px;vertical-align:1px}
+
+.ppt .st.sm td{padding:4px 8px}.ppt .st.sm th{padding:7px 8px}
+.ppt .srcrow{padding:7px 10px;margin-bottom:6px}.ppt .srcrow .p{font-size:20px}

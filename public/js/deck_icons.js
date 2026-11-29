@@ -31,13 +31,29 @@ const P={
   trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6v4H9z"/>',
   activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   store:'<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18M9 20v-6h6v6"/>',
+  droplet:'<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z"/>',
+  wrench:'<path d="M14.5 6.5a4 4 0 0 0 5 5L21 13l-8 8-2-2 6.5-6.5a4 4 0 0 1-5-5L11 6l1.5-1.5"/><path d="M3 21l6-6"/>',
+  plug:'<path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v3"/>',
+  bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 4 10.5c-.8.8-1 1.5-1 2.5H9c0-1-.2-1.7-1-2.5A6 6 0 0 1 12 3z"/>',
+  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+  flame:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.5 3 2.5 3 0-3-1-5 0-8z"/>',
+  bricks:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>',
+  door:'<path d="M5 21V3h11v18"/><path d="M3 21h18"/><circle cx="13" cy="12" r=".9"/>',
+  hammer:'<path d="M14 4l6 6-3 3-6-6z"/><path d="M11 7L3 15l3 3 8-8"/>',
+  brush:'<path d="M14 4l6 6-7 7-6-6z"/><path d="M7 11l-3 3c-1 1-1 4-1 4s3 0 4-1l3-3"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>',
+  briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 12h18"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  gem:'<path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3l3 6 3-6M12 21L9 9M12 21l3-12"/>',
   spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>'
 };
 const ic=(n,c)=>'<svg class="dk-ic'+(c?' '+c:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||P.spark)+'</svg>';
 const pick=(t,rules,def)=>{t=String(t||'').toLowerCase();for(const [re,n] of rules)if(re.test(t))return n;return def};
-const TITLE=[[/kpi/,'activity'],[/zonasi|pencapaian toko/,'layers'],[/kategori/,'grid'],[/master brand/,'tag'],[/spotlight/,'alert'],[/item/,'box'],[/di bawah 60|< ?60/,'userx'],[/salesperson/,'users'],[/plan/,'clipboard']];
-const LABEL=[[/growth/,'trend'],[/achiev|capai/,'target'],[/budget|target/,'wallet'],[/selisih/,'diff'],[/traffic/,'users'],[/invoice/,'receipt'],[/basket/,'basket'],[/efektiv/,'funnel'],[/kontribusi/,'pie'],[/brand/,'tag'],[/kategori/,'grid'],[/mpp/,'users'],[/sales/,'chart']];
-const HEAD=[[/kenaikan|naik terbesar|pendorong/,'up'],[/penurunan|turun terbesar/,'down'],[/tren|harian/,'chart'],[/zonasi/,'layers'],[/minggu|per bulan/,'calendar'],[/sebaran/,'pie'],[/top performer/,'star'],[/fakta/,'info'],[/rencana/,'clipboard'],[/kpi|traffic/,'activity']];
+const TITLE=[[/source/,'pie'],[/private|exclusive/,'shield'],[/kpi/,'activity'],[/zonasi|pencapaian toko/,'layers'],[/kategori/,'grid'],[/master brand/,'tag'],[/spotlight/,'alert'],[/item/,'box'],[/di bawah 60|< ?60/,'userx'],[/salesperson/,'users'],[/plan/,'clipboard']];
+const LABEL=[[/private/,'shield'],[/exclusive/,'gem'],[/stationary/,'store'],[/whatsapp/,'chat'],[/project/,'briefcase'],[/growth/,'trend'],[/achiev|capai/,'target'],[/budget|target/,'wallet'],[/selisih/,'diff'],[/traffic/,'users'],[/invoice/,'receipt'],[/basket/,'basket'],[/efektiv/,'funnel'],[/kontribusi/,'pie'],[/brand/,'tag'],[/kategori/,'grid'],[/mpp/,'users'],[/sales/,'chart']];
+const HEAD=[[/source/,'pie'],[/private|exclusive/,'shield'],[/sub kategori/,'grid'],[/achievement dipecah|kontribusi ke achievement/,'target'],[/semua salesperson/,'users'],[/kenaikan|naik terbesar|pendorong/,'up'],[/penurunan|turun terbesar/,'down'],[/tren|harian/,'chart'],[/zonasi/,'layers'],[/minggu|per bulan/,'calendar'],[/sebaran/,'pie'],[/top performer/,'star'],[/fakta/,'info'],[/rencana/,'clipboard'],[/kpi|traffic/,'activity']];
+const CAT=[[/flooring/,'grid'],[/bathroom/,'droplet'],[/plumbing/,'wrench'],[/appliance/,'plug'],[/electrical|lighting/,'bulb'],[/houseware|hobbies/,'home'],[/kitchen/,'flame'],[/misc/,'spark'],[/building/,'bricks'],[/door|window/,'door'],[/hardware/,'hammer'],[/paint/,'brush'],[/tools/,'wrench'],
+  [/whatsapp/,'chat'],[/sales project/,'briefcase'],[/stationary/,'store'],[/exclusive/,'gem'],[/non private/,'tag'],[/private/,'shield']];
 function decorate(sl){
   if(!sl||sl.dataset.dk) return; sl.dataset.dk='1';
   const t=sl.querySelector('.s-title');
@@ -46,6 +62,7 @@ function decorate(sl){
   sl.querySelectorAll('.tile .l,.c-stat .l').forEach(l=>{if(l.querySelector('.dk-ic'))return;l.insertAdjacentHTML('afterbegin',ic(pick(l.textContent,LABEL,'spark'),'sm'))});
   sl.querySelectorAll('.s-h3').forEach(h=>{const n=pick(h.textContent,HEAD,null);if(!n)return;const bar=h.querySelector('i');const s=document.createElement('span');s.className='h3-ic '+(n==='down'?'dn':n==='up'?'upc':'');s.innerHTML=ic(n);if(bar)bar.replaceWith(s);else h.insertBefore(s,h.firstChild)});
   sl.querySelectorAll('.spot .h b').forEach(b=>{if(b.querySelector('.dk-ic'))return;b.insertAdjacentHTML('afterbegin',ic(b.closest('.spot.ok')?'check':'alert','sm'))});
+  sl.querySelectorAll('.st tbody td:first-child > b,[data-ic]').forEach(b=>{if(b.querySelector('.dk-ic'))return;const n=b.dataset.ic||pick(b.textContent,CAT,null);if(n)b.insertAdjacentHTML('afterbegin',ic(n,'sm cat'))});
   sl.querySelectorAll('.take > div > b').forEach((b,i)=>{b.insertAdjacentHTML('afterbegin',ic(['trend','target','flag'][i]||'spark','sm'))});
 }
 // Animasi otomatis untuk slide yang tidak menandai elemennya sendiri (dipakai presentasi YTD)
