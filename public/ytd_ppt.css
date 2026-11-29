@@ -197,3 +197,8 @@
 .ppt .ib .st th{padding:7px 9px;font-size:10.5px}
 .ppt .ib .st td:first-child{white-space:normal;line-height:1.2}
 .ppt .ib .st td .k{color:#66728a;font-size:10.5px}
+.ppt .st .lyv{font-size:.85em;color:#66728a;font-weight:400;margin-top:1px}
+.ppt .st .lyv::before{content:"LY ";font-size:.85em;letter-spacing:.04em}
+.ppt .st th .lyh{display:block;font-size:.85em;color:#a9b9d3;font-weight:600;letter-spacing:.04em}
+.ppt .st th .lyh::before{content:"LY "}
+.ppt .spc .sb,.ppt .spc .nm{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
