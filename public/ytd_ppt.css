@@ -172,3 +172,12 @@
 
 .ppt .st.sm td{padding:4px 8px}.ppt .st.sm th{padding:7px 8px}
 .ppt .srcrow{padding:7px 10px;margin-bottom:6px}.ppt .srcrow .p{font-size:20px}
+
+/* nama item tampil penuh (boleh 2-3 baris) */
+.ppt .st.it .ell{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;word-break:break-word}
+.ppt .st.it td{vertical-align:middle;padding-top:7px;padding-bottom:7px}
+.ppt .st.it td b{font-size:12.5px}
+.ppt .spot .h{align-items:flex-start}
+.ppt .spot .h .wrap2{white-space:normal;line-height:1.25;font-size:15.5px;min-width:0;word-break:break-word}
+.ppt .spot .h span{white-space:nowrap}
+.ppt .hb .n{white-space:normal;line-height:1.2;word-break:break-word}

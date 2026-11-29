@@ -167,7 +167,7 @@ function daySvg(rows,W,H){
   return s+'</svg>';
 }
 function hbars(arr,col,key){const mx=Math.max(1,...arr.map(b=>Math.abs(b.d)));
-  return arr.length?'<div class="hb">'+arr.map((b,i)=>'<div class="r a left" style="--i:'+i+'"><div class="n">'+esc(short(b.n,24))+'<small>'+rp(b.ly)+' → '+rp(b.ty)+'</small></div><div class="bw"><i class="grow" style="--i:'+i+';width:'+Math.max(2,Math.round(100*Math.abs(b.d)/mx))+'%;background:'+col+'"></i></div><div class="v '+cls(b.d)+'">'+rp(b.d)+'<small>'+(b.ly?sg(gr(b.ly,b.ty)):'Baru')+'</small></div></div>').join('')+'</div>':'<div class="note-s">Tidak ada.</div>'}
+  return arr.length?'<div class="hb">'+arr.map((b,i)=>'<div class="r a left" style="--i:'+i+'"><div class="n">'+esc(b.n)+'<small>'+rp(b.ly)+' → '+rp(b.ty)+'</small></div><div class="bw"><i class="grow" style="--i:'+i+';width:'+Math.max(2,Math.round(100*Math.abs(b.d)/mx))+'%;background:'+col+'"></i></div><div class="v '+cls(b.d)+'">'+rp(b.d)+'<small>'+(b.ly?sg(gr(b.ly,b.ty)):'Baru')+'</small></div></div>').join('')+'</div>':'<div class="note-s">Tidak ada.</div>'}
 
 /* ---------- slide ---------- */
 function build(){
@@ -264,23 +264,23 @@ function build(){
   // 3d Detail Private & Exclusive brand
   S.push({t:'Detail PB & EB',h:(i,n)=>{
     const br=X.pbBrands.slice().sort((a,b)=>b.ty-a.ty).slice(0,10);const mx=Math.max(1,...br.map(b=>b.ty));
-    const dn=X.pbItems.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,2);const it=X.pbItems.slice().sort((a,b)=>b.ty-a.ty).slice(0,dn.length?6:8);
-    const left='<div class="s-h3 a fade"><i></i>Master brand Private & Exclusive terbesar</div><div class="hb">'+(br.length?br.map((b,k)=>'<div class="r a left" style="--i:'+(1+k)+';grid-template-columns:210px 1fr 118px"><div class="n">'+esc(short(b.n,20))+'<span class="tbadge" style="background:'+TBC[b.t]+'">'+(b.t==='Private Brand'?'PB':'EB')+'</span><small>'+rp(b.ly)+' → '+rp(b.ty)+'</small></div><div class="bw"><i class="grow" style="--i:'+k+';width:'+Math.max(2,Math.round(100*b.ty/mx))+'%;background:'+TBC[b.t]+'"></i></div><div class="v">'+rp(b.ty)+'<small class="'+cls(b.ly?gr(b.ly,b.ty):0)+'">'+(b.ly?sg(gr(b.ly,b.ty)):'Baru')+'</small></div></div>').join(''):'<div class="note-s">Tidak ada.</div>')+'</div>';
-    const right='<div class="s-h3 a fade"><i></i>Item Private & Exclusive terlaris</div><table class="st it"><colgroup><col style="width:58%"><col style="width:12%"><col style="width:15%"><col style="width:15%"></colgroup><thead><tr><th>Item</th><th>Qty</th><th>Sales</th><th>Growth</th></tr></thead><tbody>'+
+    const dn=X.pbItems.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,2);const it=X.pbItems.slice().sort((a,b)=>b.ty-a.ty).slice(0,dn.length?6:7);
+    const left='<div class="s-h3 a fade"><i></i>Master brand Private & Exclusive terbesar</div><div class="hb">'+(br.length?br.map((b,k)=>'<div class="r a left" style="--i:'+(1+k)+';grid-template-columns:210px 1fr 118px"><div class="n">'+esc(b.n)+'<span class="tbadge" style="background:'+TBC[b.t]+'">'+(b.t==='Private Brand'?'PB':'EB')+'</span><small>'+rp(b.ly)+' → '+rp(b.ty)+'</small></div><div class="bw"><i class="grow" style="--i:'+k+';width:'+Math.max(2,Math.round(100*b.ty/mx))+'%;background:'+TBC[b.t]+'"></i></div><div class="v">'+rp(b.ty)+'<small class="'+cls(b.ly?gr(b.ly,b.ty):0)+'">'+(b.ly?sg(gr(b.ly,b.ty)):'Baru')+'</small></div></div>').join(''):'<div class="note-s">Tidak ada.</div>')+'</div>';
+    const right='<div class="s-h3 a fade"><i></i>Item Private & Exclusive terlaris</div><table class="st it"><colgroup><col style="width:60%"><col style="width:10%"><col style="width:15%"><col style="width:15%"></colgroup><thead><tr><th>Item</th><th>Qty</th><th>Sales</th><th>Growth</th></tr></thead><tbody>'+
       it.map((x,k)=>'<tr class="a fade" style="--i:'+(3+k)+'"><td><div class="ell"><b>'+esc(x.n)+'</b></div><div class="note-s ell" style="margin:0">'+esc(x.b)+' · '+esc(title(x.c))+'</div></td><td>'+fu(x.qty)+'</td><td>'+rp(x.ty)+'</td><td>'+(x.ly?pl(gr(x.ly,x.ty)):'<span class="pl up2">Baru</span>')+'</td></tr>').join('')+'</tbody></table>'+
-      (dn.length?'<div class="spot pulse a right" style="--i:12;margin-top:10px;padding:8px 12px"><div class="h"><b>PB/EB turun terbesar</b><span></span></div><div class="d">'+dn.map(x=>'<b>'+esc(short(x.n,34))+'</b> ('+rp(x.d)+')').join(' · ')+'</div></div>':'');
+      (dn.length?'<div class="spot pulse a right" style="--i:12;margin-top:10px;padding:8px 12px"><div class="h"><b>PB/EB turun terbesar</b><span></span></div><div class="d">'+dn.map(x=>'<b>'+esc(x.n)+'</b> ('+rp(x.d)+')').join(' · ')+'</div></div>':'');
     return frame('Detail Private & Exclusive brand · '+esc(scName),'<div class="cols" style="grid-template-columns:1fr 1.15fr">'+'<div>'+left+'</div><div>'+right+'</div></div>',i,n)}});
   // 4 Master brand
   S.push({t:'Master brand',h:(i,n)=>{const up=X.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,9),dn=X.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,9);
     return frame('Detail master brand · '+esc(scName),'<div class="cols"><div><div class="s-h3 a fade"><i></i>Penyumbang kenaikan terbesar</div>'+hbars(up,'#0e6b49')+'</div><div><div class="s-h3 a fade"><i></i>Penurunan terbesar</div>'+hbars(dn,'#b4271c')+'</div></div>',i,n)}});
   // 5 Detail item
   S.push({t:'Detail item',h:(i,n)=>{const up=X.items.filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,7),dn=X.items.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,7);
-    const tbl=(a,k0)=>'<table class="st it"><colgroup><col style="width:56%"><col style="width:12%"><col style="width:16%"><col style="width:16%"></colgroup><thead><tr><th>Item</th><th>Qty</th><th>Sales MTD</th><th>Selisih</th></tr></thead><tbody>'+
+    const tbl=(a,k0)=>'<table class="st it"><colgroup><col style="width:60%"><col style="width:10%"><col style="width:15%"><col style="width:15%"></colgroup><thead><tr><th>Item</th><th>Qty</th><th>Sales MTD</th><th>Selisih</th></tr></thead><tbody>'+
       (a.length?a.map((x,k)=>'<tr class="a fade" style="--i:'+(k0+k)+'"><td><div class="ell"><b>'+esc(x.n)+'</b></div><div class="note-s ell" style="margin:0">'+esc(x.no)+' · '+esc(x.b)+' · '+esc(title(x.c))+'</div></td><td>'+fu(x.qty)+'</td><td>'+rp(x.ty)+'</td><td class="'+cls(x.d)+'"><b>'+rp(x.d)+'</b></td></tr>').join(''):'<tr><td colspan="4">Tidak ada.</td></tr>')+'</tbody></table>';
     return frame('Detail item · '+esc(scName),'<div class="cols"><div><div class="s-h3 a fade"><i></i>Item naik terbesar</div>'+tbl(up,0)+'</div><div><div class="s-h3 a fade"><i></i>Item turun terbesar</div>'+tbl(dn,3)+'</div></div>',i,n)}});
   // 6 Spotlight item minus
-  S.push({t:'Spotlight item minus',h:(i,n)=>{const dn=X.items.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,6);const totDn=X.items.filter(x=>x.d<0).reduce((a,x)=>a+x.d,0),nDn=X.items.filter(x=>x.d<0).length;
-    const card=(x,k)=>'<div class="spot pulse a zoom" style="--i:'+k+';margin:0"><div class="h"><b class="ell" style="max-width:420px">'+esc(short(x.n,40))+'</b><span>'+rp(x.d)+'</span></div><div class="d">'+esc(x.b)+' · '+esc(title(x.c))+' · '+esc(x.no)+'<br>Sales <b>'+rp(x.ly)+'</b> → <b>'+rp(x.ty)+'</b> ('+(x.ly?sg(gr(x.ly,x.ty)):'—')+') · Qty <b>'+fu(x.qly)+'</b> → <b>'+fu(x.qty)+'</b>'+(x.ty<=0?' · <span class="badge-min">TIDAK TERJUAL</span>':'')+'</div></div>';
+  S.push({t:'Spotlight item minus',h:(i,n)=>{const dn=X.items.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,8);const totDn=X.items.filter(x=>x.d<0).reduce((a,x)=>a+x.d,0),nDn=X.items.filter(x=>x.d<0).length;
+    const card=(x,k)=>'<div class="spot pulse a zoom" style="--i:'+k+';margin:0"><div class="h"><b class="wrap2">'+esc(x.n)+'</b><span>'+rp(x.d)+'</span></div><div class="d">'+esc(x.b)+' · '+esc(title(x.c))+' · '+esc(x.no)+'<br>Sales <b>'+rp(x.ly)+'</b> → <b>'+rp(x.ty)+'</b> ('+(x.ly?sg(gr(x.ly,x.ty)):'—')+') · Qty <b>'+fu(x.qly)+'</b> → <b>'+fu(x.qty)+'</b>'+(x.ty<=0?' · <span class="badge-min">TIDAK TERJUAL</span>':'')+'</div></div>';
     return frame('Spotlight item minus · '+esc(scName),'<div class="a fade" style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span class="spot-tag" style="margin:0">'+nDn+' item turun</span><span class="note-s" style="margin:0;font-size:14px">Total penurunan item: <b style="color:#b4271c">'+rp(totDn)+'</b>. Cek stok, display, harga, dan promo item berikut.</span></div>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 18px">'+(dn.length?dn.map(card).join(''):'<div class="spot ok"><div class="h"><b>Tidak ada item minus</b></div></div>')+'</div>',i,n)}});
   // 7 Salesperson summary
@@ -334,7 +334,7 @@ function keyFacts(X){
   const o=['Sales MTD <b>'+rp(X.T.ty)+'</b>, growth <b class="'+cls(X.g)+'">'+sg(X.g)+'</b>'+(X.T.ly?' ('+rp(X.T.ty-X.T.ly)+')':'')+'.'];
   if(X.ach!=null)o.push('Achievement <b>'+pct(X.ach)+'</b> — '+(X.T.ty>=X.T.bud?'surplus ':'gap ')+'<b>'+rp(Math.abs(X.T.ty-X.T.bud))+'</b> terhadap budget MTD.');
   const neg=X.cats.filter(c=>c.ty<c.ly);o.push(neg.length?'Kategori minus: '+neg.map(c=>'<b>'+esc(title(c.n))+'</b> ('+sg(gr(c.ly,c.ty))+')').join(', ')+'.':'Semua kategori tumbuh.');
-  const dn=X.items.filter(x=>x.d<0).sort((a,b)=>a.d-b.d)[0];if(dn)o.push('Item turun terbesar: <b>'+esc(short(dn.n,40))+'</b> ('+rp(dn.d)+').');
+  const dn=X.items.filter(x=>x.d<0).sort((a,b)=>a.d-b.d)[0];if(dn)o.push('Item turun terbesar: <b>'+esc(dn.n)+'</b> ('+rp(dn.d)+').');
   const low=X.people.filter(p=>p.ach<60);if(SP.hasSch)o.push('<b>'+low.length+'</b> dari '+X.people.length+' salesperson di bawah 60% target MTD.');
   return o;
 }
@@ -343,7 +343,7 @@ function autoPlan(X){
   if(X.T.budM>X.T.ty&&remDays)L.push('Kejar budget bulan penuh: sisa '+rp(X.T.budM-X.T.ty)+' dalam '+remDays+' hari (± '+rp((X.T.budM-X.T.ty)/remDays)+' per hari).');
   X.cats.filter(c=>c.ty<c.ly).sort((a,b)=>(a.ty-a.ly)-(b.ty-b.ly)).slice(0,2).forEach(c=>{const bd=D.brands.filter(b=>b.c===c.n&&b.ty<b.ly).sort((a,b)=>(a.ty-a.ly)-(b.ty-b.ly)).slice(0,2).map(b=>b.b);
     L.push('Recovery '+title(c.n)+' ('+sg(gr(c.ly,c.ty))+'): cek stok, display, dan harga '+(bd.join(' & ')||'brand utama')+'.')});
-  const it=X.items.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3).map(x=>short(x.n,30));if(it.length)L.push('Spotlight item minus ('+it.join('; ')+'): pastikan stok tersedia, cek harga & usulkan promo.');
+  const it=X.items.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3).map(x=>x.n);if(it.length)L.push('Spotlight item minus ('+it.join('; ')+'): pastikan stok tersedia, cek harga & usulkan promo.');
   const low=X.people.filter(p=>p.ach<60).sort((a,b)=>a.ach-b.ach);if(low.length)L.push('Coaching harian '+low.length+' salesperson < 60% (prioritas: '+low.slice(0,3).map(p=>p.name).join(', ')+'), target harian dipantau Team Leader.');
   const up=X.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,2).map(b=>b.n);if(up.length)L.push('Pertahankan momentum '+up.join(' dan ')+': jaga ketersediaan item terlaris.');
   L.push('Evaluasi KPI Commercial setiap Sabtu (cut off mingguan) dan update plan ini.');

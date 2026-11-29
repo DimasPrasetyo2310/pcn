@@ -118,7 +118,7 @@ function build(){
   S.push({t:'Master brand',h:(i,n)=>{
     const up=D.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,9), dn=D.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d).slice(0,9);
     const mx=Math.max(1,...up.map(b=>b.d),...dn.map(b=>-b.d));
-    const list=(arr,c)=>arr.length?'<div class="hb">'+arr.map(b=>'<div class="r"><div class="n">'+f.esc(short(b.n,24))+'<small>'+f.rp(b.v[0])+' → '+f.rp(b.v[1])+'</small></div><div class="bw"><i style="width:'+Math.max(2,Math.round(100*Math.abs(b.d)/mx))+'%;background:'+c+'"></i></div><div class="v '+cls(b.d)+'">'+f.rp(b.d)+'<small>'+(b.v[0]?f.sg(f.gr(b.v[0],b.v[1])):'Baru')+'</small></div></div>').join('')+'</div>':'<div class="note-s">Tidak ada.</div>';
+    const list=(arr,c)=>arr.length?'<div class="hb">'+arr.map(b=>'<div class="r"><div class="n">'+f.esc(b.n)+'<small>'+f.rp(b.v[0])+' → '+f.rp(b.v[1])+'</small></div><div class="bw"><i style="width:'+Math.max(2,Math.round(100*Math.abs(b.d)/mx))+'%;background:'+c+'"></i></div><div class="v '+cls(b.d)+'">'+f.rp(b.d)+'<small>'+(b.v[0]?f.sg(f.gr(b.v[0],b.v[1])):'Baru')+'</small></div></div>').join('')+'</div>':'<div class="note-s">Tidak ada.</div>';
     const top=D.brands.slice().sort((a,b)=>b.v[1]-a.v[1]).slice(0,5);
     return frame('Detail master brand · '+f.esc(sc.name),
       '<div class="cols"><div><div class="s-h3"><i></i>Penyumbang kenaikan terbesar</div>'+list(up,'#0e6b49')+'</div><div><div class="s-h3"><i></i>Penurunan terbesar</div>'+list(dn,'#b4271c')+'</div></div>'+
@@ -128,7 +128,7 @@ function build(){
     if(!Yt.IT) return frame('Detail item · '+f.esc(sc.name),'<div class="loading-s">Memuat detail item…</div>',i,n);
     const map=Yt.itemSum(sc.itemPred);const arr=[...map.entries()].map(([k,v])=>({it:Yt.IT.items[k],v,d:v[1]-v[0]}));
     const up=arr.filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,7), dn=arr.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,7);
-    const tbl=(a)=>'<table class="st it"><colgroup><col style="width:56%"><col style="width:12%"><col style="width:16%"><col style="width:16%"></colgroup><thead><tr><th>Item</th><th>Qty '+Yt.YC+'</th><th>Sales '+Yt.YC+'</th><th>Selisih</th></tr></thead><tbody>'+
+    const tbl=(a)=>'<table class="st it"><colgroup><col style="width:60%"><col style="width:10%"><col style="width:15%"><col style="width:15%"></colgroup><thead><tr><th>Item</th><th>Qty</th><th>Sales</th><th>Selisih</th></tr></thead><tbody>'+
       (a.length?a.map(x=>'<tr><td><div class="ell"><b>'+f.esc(x.it[1])+'</b></div><div class="note-s ell" style="margin:0">'+f.esc(x.it[0])+' · '+f.esc(Yt.M.brands[x.it[3]]||'')+' · '+f.esc(f.title(Yt.M.cats[x.it[2]]))+'</div></td><td>'+f.fu(x.v[3])+'</td><td>'+f.rp(x.v[1])+'</td><td class="'+cls(x.d)+'"><b>'+f.rp(x.d)+'</b></td></tr>').join(''):'<tr><td colspan="4">Tidak ada.</td></tr>')+'</tbody></table>';
     return frame('Detail item · '+f.esc(sc.name),'<div class="cols"><div><div class="s-h3"><i></i>Item naik terbesar</div>'+tbl(up)+'</div><div><div class="s-h3"><i></i>Item turun terbesar</div>'+tbl(dn)+'</div></div>',i,n)}});
   // 6. Plan berikutnya
@@ -167,7 +167,7 @@ function autoPlan(sc,D){
   const up=D.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d).slice(0,2).map(b=>b.n);
   if(up.length) L.push('Pertahankan momentum '+up.join(' dan ')+': jaga ketersediaan item terlaris dan perkuat display.');
   if(Yt.IT){const arr=[...Yt.itemSum(sc.itemPred).entries()].map(([k,v])=>({n:Yt.IT.items[k][1],d:v[1]-v[0]})).filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
-    if(arr.length) L.push('Review item turun terbesar ('+arr.map(x=>short(x.n,28)).join('; ')+'): pastikan stok tersedia dan usulkan promo.')}
+    if(arr.length) L.push('Review item turun terbesar ('+arr.map(x=>x.n).join('; ')+'): pastikan stok tersedia dan usulkan promo.')}
   L.push('Tetapkan PIC dan target mingguan per kategori, evaluasi setiap Sabtu (cut off KPI Commercial).');
   return L.join('\n');
 }
