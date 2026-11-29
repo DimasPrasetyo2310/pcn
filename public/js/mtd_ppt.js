@@ -339,7 +339,28 @@ function build(){
       '<div'+A(4,'zoom')+'><b class="'+(X.ach>=100?'up2':'dn2')+'">'+cnt(X.ach,'pct',pct(X.ach))+'</b>Achievement budget MTD</div>'+
       '<div'+A(5,'zoom')+'><b>'+(neg.length?neg.length+' kategori':'0 kategori')+' · '+low+' SP</b>Fokus: kategori minus & salesperson < 60%</div>'+
       '</div></div><div class="s-foot" style="color:#a9b9d3;border:0;bottom:18px"><span></span><span class="pg" style="color:#fff">'+(i+1)+' / '+n+'</span></div></div>'},fx:'confetti'});
-  SLIDES=S;
+  // Agenda & ringkasan eksekutif
+  S.push({t:'Agenda',h:(i,n)=>frame('Agenda pembahasan · '+esc(scName),window.DECK?DECK.agendaBody(SLIDES):'',i,n)});
+  S.push({t:'Ringkasan eksekutif',h:(i,n)=>{
+    const good=[],bad=[];const cs=X.cats.filter(c=>c.ly);
+    if(X.g!=null)(X.g>=0?good:bad).push('Sales MTD '+(X.g>=0?'tumbuh':'turun')+' <b>'+sg(X.g)+'</b> ('+rp(X.T.ty-X.T.ly)+') menjadi <b>'+rp(X.T.ty)+'</b>.');
+    if(X.ach!=null)(X.ach>=100?good:bad).push('Achievement budget MTD <b>'+pct(X.ach)+'</b> ('+(X.T.ty>=X.T.bud?'surplus ':'gap ')+rp(Math.abs(X.T.ty-X.T.bud))+').');
+    const cu=cs.filter(c=>c.ty>=c.ly).sort((a,b)=>(b.ty-b.ly)-(a.ty-a.ly)).slice(0,2);if(cu.length)good.push('Kategori pendorong: '+cu.map(c=>'<b>'+esc(title(c.n))+'</b> (+'+rp(c.ty-c.ly)+')').join(', ')+'.');
+    const cd=cs.filter(c=>c.ty<c.ly).sort((a,b)=>(a.ty-a.ly)-(b.ty-b.ly));if(cd.length)bad.push('Kategori minus: '+cd.slice(0,3).map(c=>'<b>'+esc(title(c.n))+'</b> ('+sg(gr(c.ly,c.ty))+')').join(', ')+'.');
+    const bu=X.brands.filter(b=>b.d>0).sort((a,b)=>b.d-a.d)[0],bd=X.brands.filter(b=>b.d<0).sort((a,b)=>a.d-b.d)[0];
+    if(bu)good.push('Brand naik terbesar: <b>'+esc(bu.n)+'</b> (+'+rp(bu.d)+').');if(bd)bad.push('Brand turun terbesar: <b>'+esc(bd.n)+'</b> ('+rp(bd.d)+').');
+    const pb=X.tb.get('Private Brand');if(pb&&pb.ty){const sh=X.detTot?pb.ty/X.detTot*100:null;(pb.ly&&pb.ty<pb.ly?bad:good).push('Private Brand <b>'+rp(pb.ty)+'</b> (kontribusi '+pct(sh)+(pb.ly?', '+sg(gr(pb.ly,pb.ty)):'')+').')}
+    const nDn=X.items.filter(x=>x.d<0).length;if(nDn)bad.push('<b>'+nDn+'</b> item turun vs tahun lalu (lihat spotlight item minus).');
+    if(SP.hasSch&&X.people.length){const hi=X.people.filter(p=>p.ach>=100).length,lo=X.people.filter(p=>p.ach<60).length;if(hi)good.push('<b>'+hi+'</b> dari '+X.people.length+' salesperson mencapai ≥ 100% target.');if(lo)bad.push('<b>'+lo+'</b> salesperson di bawah 60% target MTD.')}
+    const remDays=Math.max(0,D.dim-+D.to.slice(8));if(X.T.budM>X.T.ty&&remDays)bad.push('Sisa budget bulan ini <b>'+rp(X.T.budM-X.T.ty)+'</b> dalam '+remDays+' hari (± '+rp((X.T.budM-X.T.ty)/remDays)+'/hari).');
+    const li=(a,icn)=>a.map(x=>'<li>'+(window.DECK?DECK.ic(icn):'')+'<span>'+x+'</span></li>').join('');
+    return frame('Ringkasan eksekutif · '+esc(scName),'<div class="tiles" style="grid-template-columns:repeat(4,1fr)">'+
+      '<div'+A(0,'zoom')+'><div class="tile hl"><div class="l">Sales MTD</div><div class="v">'+cnt(X.T.ty,'rp',rp(X.T.ty))+'</div><div class="s">'+(D.y-1)+': '+rp(X.T.ly)+'</div></div></div>'+
+      '<div'+A(1,'zoom')+'><div class="tile"><div class="l">Growth</div><div class="v '+cls(X.g)+'">'+cnt(X.g,'sg',sg(X.g))+'</div><div class="s">Selisih '+rp(X.T.ty-X.T.ly)+'</div></div></div>'+
+      '<div'+A(2,'zoom')+'><div class="tile"><div class="l">Achievement budget</div><div class="v">'+cnt(X.ach,'pct',pct(X.ach))+'</div><div class="s">Budget MTD '+rp(X.T.bud)+'</div></div></div>'+
+      '<div'+A(3,'zoom')+'><div class="tile"><div class="l">Kategori tumbuh</div><div class="v">'+cs.filter(c=>c.ty>=c.ly).length+' / '+cs.length+'</div><div class="s">'+cd.length+' kategori minus</div></div></div></div>'+
+      '<div class="exs"><div class="bx good a left" style="--i:4"><h4>'+(window.DECK?DECK.ic('up'):'')+'Yang berjalan baik</h4><ul>'+li(good,'check')+'</ul></div><div class="bx bad a right" style="--i:5"><h4>'+(window.DECK?DECK.ic('alert'):'')+'Perlu perhatian</h4><ul>'+(bad.length?li(bad,'alert'):'<li><span>Tidak ada catatan merah.</span></li>')+'</ul></div></div>',i,n)}});
+  SLIDES=window.DECK?DECK.organize(S):S;
 }
 function keyFacts(X){
   const o=['Sales MTD <b>'+rp(X.T.ty)+'</b>, growth <b class="'+cls(X.g)+'">'+sg(X.g)+'</b>'+(X.T.ly?' ('+rp(X.T.ty-X.T.ly)+')':'')+'.'];
@@ -430,10 +451,10 @@ function draw(quiet){
   const st=$('mp-stage');if(!st)return;
   if(LOADING||!D){st.innerHTML='<div class="slide"><div class="loading-s">Memuat data MTD…</div></div>';fit();return}
   if(!SLIDES.length)return;IDX=Math.max(0,Math.min(IDX,SLIDES.length-1));
-  st.innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);const sl=st.querySelector('.slide');if(window.DECK){DECK.decorate(sl);DECK.fit(sl,FS);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(sl.isConnected)DECK.fit(sl,FS)})}
+  st.innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);const sl=st.querySelector('.slide');if(window.DECK){DECK.decorate(sl);DECK.meta(sl,SLIDES[IDX].sec,IDX,SLIDES.length);DECK.fit(sl,FS);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(sl.isConnected)DECK.fit(sl,FS)})}
   if(ANIM&&!quiet){sl.classList.add('anim','enter');animate(sl);if(SLIDES[IDX].fx==='confetti')setTimeout(()=>confetti(sl),900)}
   $('mp-count').textContent=(IDX+1)+' / '+SLIDES.length;$('mp-prev').disabled=IDX===0;$('mp-next').disabled=IDX===SLIDES.length-1;
-  $('mp-thumbs').innerHTML=SLIDES.map((s,i)=>'<button type="button" data-i="'+i+'" aria-current="'+(i===IDX)+'"><b>'+(i+1)+'. '+s.t+'</b>'+esc(SCOPE==='Toko'?'Seluruh toko':SCOPE)+'</button>').join('');
+  $('mp-thumbs').innerHTML=SLIDES.map((s,i)=>'<button type="button" data-i="'+i+'" aria-current="'+(i===IDX)+'"><b>'+(i+1)+'. '+s.t+'</b>'+esc(s.sec||'')+'</button>').join('');
   fit();
 }
 function fit(){const st=$('mp-stage');if(!st)return;const sl=st.querySelector('.slide');if(!sl)return;const k=Math.min((st.clientWidth-32)/1280,(st.clientHeight-32)/720);sl.style.transform='translate(-50%,-50%) scale('+Math.max(.1,k)+')'}
@@ -449,7 +470,7 @@ function close(){OPEN=false;EDIT=false;if(document.fullscreenElement)document.ex
 async function printDeck(){
   const btn=$('mp-print');btn.disabled=true;
   $('mp-print-area').innerHTML=SLIDES.map((s,i)=>s.h(i,SLIDES.length)).join('');
-  if(window.DECK){const pa=$('mp-print-area');pa.style.cssText='display:block;position:fixed;left:-30000px;top:0';pa.querySelectorAll('.slide').forEach(x=>{DECK.decorate(x);DECK.fit(x,FS)});pa.style.cssText=''}
+  if(window.DECK){const pa=$('mp-print-area');pa.style.cssText='display:block;position:fixed;left:-30000px;top:0';pa.querySelectorAll('.slide').forEach((x,j)=>{DECK.decorate(x);DECK.meta(x,SLIDES[j]&&SLIDES[j].sec,j,SLIDES.length);DECK.fit(x,FS)});pa.style.cssText=''}
   document.body.classList.add('printing-ppt');let ps=document.getElementById('mp-page');if(!ps){ps=document.createElement('style');ps.id='mp-page';document.head.appendChild(ps)}ps.textContent='@page{size:1280px 720px;margin:0}';
   const done=()=>{document.body.classList.remove('printing-ppt');ps.textContent='';btn.disabled=false;window.removeEventListener('afterprint',done)};
   window.addEventListener('afterprint',done);setTimeout(()=>{window.print();setTimeout(done,1500)},300);

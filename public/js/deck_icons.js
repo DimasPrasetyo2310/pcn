@@ -49,7 +49,7 @@ const P={
 };
 const ic=(n,c)=>'<svg class="dk-ic'+(c?' '+c:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||P.spark)+'</svg>';
 const pick=(t,rules,def)=>{t=String(t||'').toLowerCase();for(const [re,n] of rules)if(re.test(t))return n;return def};
-const TITLE=[[/source/,'pie'],[/private|exclusive/,'shield'],[/kpi/,'activity'],[/zonasi|pencapaian toko/,'layers'],[/kategori/,'grid'],[/master brand/,'tag'],[/spotlight/,'alert'],[/item/,'box'],[/di bawah 60|< ?60/,'userx'],[/salesperson/,'users'],[/plan/,'clipboard']];
+const TITLE=[[/agenda/,'calendar'],[/ringkasan eksekutif/,'info'],[/source/,'pie'],[/private|exclusive/,'shield'],[/kpi/,'activity'],[/zonasi|pencapaian toko/,'layers'],[/kategori/,'grid'],[/master brand/,'tag'],[/spotlight/,'alert'],[/item/,'box'],[/di bawah 60|< ?60/,'userx'],[/salesperson/,'users'],[/plan/,'clipboard']];
 const LABEL=[[/private/,'shield'],[/exclusive/,'gem'],[/stationary/,'store'],[/whatsapp/,'chat'],[/project/,'briefcase'],[/growth/,'trend'],[/achiev|capai/,'target'],[/budget|target/,'wallet'],[/selisih/,'diff'],[/traffic/,'users'],[/invoice/,'receipt'],[/basket/,'basket'],[/efektiv/,'funnel'],[/kontribusi/,'pie'],[/brand/,'tag'],[/kategori/,'grid'],[/mpp/,'users'],[/sales/,'chart']];
 const HEAD=[[/source/,'pie'],[/private|exclusive/,'shield'],[/sub kategori/,'grid'],[/achievement dipecah|kontribusi ke achievement/,'target'],[/semua salesperson/,'users'],[/kenaikan|naik terbesar|pendorong/,'up'],[/penurunan|turun terbesar/,'down'],[/tren|harian/,'chart'],[/zonasi/,'layers'],[/minggu|per bulan/,'calendar'],[/sebaran/,'pie'],[/top performer/,'star'],[/fakta/,'info'],[/rencana/,'clipboard'],[/kpi|traffic/,'activity']];
 const CAT=[[/flooring/,'grid'],[/bathroom/,'droplet'],[/plumbing/,'wrench'],[/appliance/,'plug'],[/electrical|lighting/,'bulb'],[/houseware|hobbies/,'home'],[/kitchen/,'flame'],[/misc/,'spark'],[/building/,'bricks'],[/door|window/,'door'],[/hardware/,'hammer'],[/paint/,'brush'],[/tools/,'wrench'],
@@ -101,5 +101,22 @@ function fit(sl,U){
   for(let n=0;n<5;n++){w.style.width=(100/k)+'%';w.style.height='auto';const h=w.scrollHeight;const nk=Math.min(U,(H-2)/h);if(Math.abs(nk-k)<0.005){k=nk;break}k=nk}
   k=Math.max(0.5,k);w.style.width=(100/k)+'%';w.style.height=(100/k)+'%';w.style.transform='scale('+k+')';w.style.transformOrigin='top left';
 }
-return {ic,decorate,tag,countUp,confetti,fit};
+// Urutan slide yang sistematis: umum -> rinci, lalu topik khusus, salesperson, dan tindak lanjut.
+const ORDER=[['Judul','Pembuka'],['Agenda','Pembuka'],['Ringkasan eksekutif','Ringkasan'],['Detail zonasi','Ringkasan'],['KPI toko','Ringkasan'],
+  ['Detail kategori','Kategori'],['Master brand','Brand & item'],['Item brand naik','Brand & item'],['Item brand turun','Brand & item'],['Detail item','Brand & item'],['Spotlight item minus','Brand & item'],
+  ['Sales by source','Topik khusus'],['Private','Topik khusus'],['Detail P','Topik khusus'],['Item per brand PB','Topik khusus'],['Salesperson','Salesperson'],['Plan','Tindak lanjut'],['Penutup','Tindak lanjut']];
+const SECI={'Pembuka':'flag','Ringkasan':'layers','Kategori':'grid','Brand & item':'tag','Topik khusus':'shield','Salesperson':'users','Tindak lanjut':'clipboard'};
+function rank(t){let r=ORDER.findIndex(o=>o[0]===t);if(r<0)r=ORDER.findIndex(o=>t.indexOf(o[0])===0);return r<0?ORDER.length:r}
+function organize(S){S.forEach((x,i)=>{x._o=i});S.sort((a,b)=>rank(a.t)-rank(b.t)||a._o-b._o);S.forEach(x=>{const r=rank(x.t);x.sec=r<ORDER.length?ORDER[r][1]:'Lainnya'});return S}
+function agendaBody(S){
+  const secs=[];S.forEach((x,i)=>{if(x.sec==='Pembuka')return;let g=secs.find(z=>z.n===x.sec);if(!g){g={n:x.sec,a:i+1,b:i+1,items:[]};secs.push(g)}g.b=i+1;g.items.push(x.t)});
+  return '<div class="agd">'+secs.map((g,k)=>'<div class="agd-r"><div class="agd-n">'+(k+1)+'</div><div class="agd-i">'+ic(SECI[g.n]||'spark')+'</div><div class="agd-t"><b>'+g.n+'</b><small>'+g.items.map(t=>t.replace(/ \d+$/,'')).filter((t,i,a)=>a.indexOf(t)===i).join(' · ')+'</small></div><div class="agd-p">Slide '+(g.a===g.b?g.a:g.a+'–'+g.b)+'</div></div>').join('')+'</div>';
+}
+// Label bagian di judul slide dan bar kemajuan di bawah slide
+function meta(sl,sec,i,n){
+  if(!sl||sl.dataset.meta)return;sl.dataset.meta='1';
+  const e=sl.querySelector('.s-eyebrow');if(e&&sec)e.insertAdjacentHTML('afterbegin','<span class="sec-chip">'+ic(SECI[sec]||'spark','sm')+sec+'</span>');
+  sl.insertAdjacentHTML('beforeend','<div class="s-prog"><i style="width:'+Math.round((i+1)/n*100)+'%"></i></div>');
+}
+return {ic,decorate,tag,countUp,confetti,fit,organize,agendaBody,meta};
 })();
