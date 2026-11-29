@@ -38,8 +38,8 @@
     const row=x=>'<div class="aa-row"'+(x.active===false?' style="opacity:.6"':'')+'><div><b>'+esc(x.email)+'</b>'+(x.me?' (Anda)':'')+' <span class="aa-chip '+(x.active!==false?'aa-on">● Aktif':'aa-off">○ Nonaktif')+'</span><br><small>'
       +(x.req_at?'diminta reset '+esc(fdt(x.req_at))+' · ':'')+(x.role==='admin'?'Admin':'Editor')+' · login terakhir '+esc(fdt(x.last_login))+' · '
       +(x.must_change?'<span style="color:#b4271c">'+(x.reason==='password sementara dari admin'?'memakai password sementara':'belum ganti password default')+'</span>':'<span style="color:#0e6b49">password sendiri</span>')+'</small></div>'
-      +(x.me?'':'<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+(x.active===false?act(x):(x.req_at?'<button class="aa-b" type="button" data-rej="'+esc(x.email)+'">Tolak</button><button class="aa-b go" type="button" data-rst="'+esc(x.email)+'">Setujui</button>':'<button class="aa-b" type="button" data-rst="'+esc(x.email)+'">Reset password</button>'+act(x)))+'</div>')+'</div>';
-    ov('<h3>Akun &amp; password tim</h3>'+(note||'')+'<p class="aa-note">Password tidak disimpan dalam bentuk teks sehingga tidak bisa ditampilkan. <b>Setujui/Reset</b> membuat password sementara (tampil sekali); pemilik akun wajib membuat password baru saat login. <b>Nonaktifkan</b> untuk orang yang sudah keluar dari tim. '+akt+' dari '+rows.length+' akun aktif; '+sudah+' sudah membuat password sendiri.</p>'
+      +(x.me?'':'<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+(x.active===false?act(x):(x.req_at?'<button class="aa-b" type="button" data-rej="'+esc(x.email)+'">Tolak</button><button class="aa-b go" type="button" data-rst="'+esc(x.email)+'">Setujui</button>':act(x)))+'</div>')+'</div>';
+    ov('<h3>Akun &amp; password tim</h3>'+(note||'')+'<p class="aa-note">Password tidak disimpan dalam bentuk teks sehingga tidak bisa ditampilkan. Akun yang lupa password mengirim permintaan dari halaman login; setelah Anda <b>Setujui</b>, pemilik akun membuat password baru sendiri di perangkat yang sama (berlaku 24 jam). <b>Nonaktifkan</b> untuk orang yang sudah keluar dari tim. '+akt+' dari '+rows.length+' akun aktif; '+sudah+' sudah membuat password sendiri.</p>'
       +(rq.length?'<div class="aa-req"><b>Permintaan lupa password ('+rq.length+')</b>'+rq.map(row).join('')+'</div>':'')+rows.filter(x=>!x.req_at).map(row).join(''));
   }
   // ---- PIN link salesperson ----
@@ -60,9 +60,9 @@
     if(t===o||t.closest('[data-aax]')){ o.hidden=true; return; }
     const two=(b,txt)=>{ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent=txt; return true; } return false; };
     let b;
-    if((b=t.closest('[data-rst]'))){ if(two(b,'Yakin? Buat password sementara')) return; b.disabled=true; const em=b.dataset.rst; let d=null; try{ d=(await SB.rpc('pw_admin_reset',{p_email:em})).data; }catch(e){}
-      if(d&&d.ok){ badges(); return akun('<div class="aa-req aa-ok"><b>Password sementara untuk '+esc(em)+'</b><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><code id="aa-tmp" style="font-size:20px;font-weight:800;letter-spacing:.06em;user-select:all">'+esc(d.temp)+'</code><button class="aa-b" type="button" data-copy>Salin</button></div><small>Tampil sekali saja. Berikan langsung ke pemilik akun. Saat login ia wajib membuat password baru.</small></div>'); }
-      b.disabled=false; b.textContent=d&&d.err==='self'?'Tidak bisa akun sendiri':'Gagal, coba lagi'; return; }
+    if((b=t.closest('[data-rst]'))){ if(two(b,'Yakin setujui?')) return; b.disabled=true; const em=b.dataset.rst; let d=null; try{ d=(await SB.rpc('pw_admin_approve',{p_email:em})).data; }catch(e){}
+      if(d&&d.ok){ badges(); return akun('<div class="aa-req aa-ok"><b>Permintaan '+esc(em)+' disetujui</b><br><small>Pemilik akun kini bisa membuat password baru sendiri dari halaman login (tekan "Lupa password?") di perangkat yang mengirim permintaan, berlaku 24 jam.</small></div>'); }
+      b.disabled=false; b.textContent='Gagal, coba lagi'; return; }
     if((b=t.closest('[data-rej]'))){ b.disabled=true; try{ await SB.rpc('pw_admin_reject',{p_email:b.dataset.rej}); }catch(e){} badges(); return akun(); }
     if((b=t.closest('[data-act]'))){ const on=b.dataset.act==='1'; if(!on&&two(b,'Yakin nonaktifkan?')) return; b.disabled=true; let d=null; try{ d=(await SB.rpc('pw_admin_set_active',{p_email:b.dataset.em,p_active:on})).data; }catch(e){}
       if(d&&d.ok) return akun(); b.disabled=false; b.textContent='Gagal, coba lagi'; return; }
