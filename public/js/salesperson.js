@@ -21,7 +21,9 @@ const bigHtml=p=>{const i=ico(p);return esc(p==null?'–':pct(p))+(i?'<span clas
 const pct=p=>p==null?'–':(Math.round(p*10)/10).toString().replace('.',',')+'%';
 const SKEY='sp_code_'+KEY, TKEY='sp_tok_'+KEY;
 // CODE = token sesi PIN (dipakai sebagai p_code di semua fungsi link); TYPED = kode salesperson yang diketik
-let CODE='',TYPED='',timer=null,RD=null,PSTEP=null;
+let CODE='',TYPED='',timer=null,RD=null,PSTEP=null,SPMON=null;
+const MONF=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const monName=m=>MONF[Number(m.slice(5,7))-1]+' '+m.slice(0,4);
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}}, lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -61,24 +63,34 @@ function render(r){
   const byD={},apr={};(r.sales||[]).forEach(x=>{byD[x.d]=x});(r.appr||[]).forEach(x=>{apr[x.d]=x});
   const ck=(on,at,by)=>on?'<span class="ok" title="'+esc((by?'Disetujui oleh '+by:'Disetujui')+(at?' · '+fdl(String(at).slice(0,10)):''))+'">✓</span>'+(by?'<div class="by">'+esc(by)+'</div>':''):'<span class="na">–</span>';
   // Penjualan dan budget dihitung di semua hari yang punya kode jadwal (budget harian = budget bulan / 30)
-  let mB=0,mA=0,mMB=0,mCat=0,tInv=0,tBca=0,monthB=0,rows='';
+  // Kartu (Daily/MTD/master brand) = bulan berjalan; tabel = bulan yang dipilih (bulan lalu sebagai rekap)
+  const months=[...new Set(dates.map(d=>d.slice(0,7)))].sort();
+  const CM=last?last.slice(0,7):(months[months.length-1]||'');
+  if(!SPMON||months.indexOf(SPMON)<0) SPMON=months[months.length-1]||CM;
+  const SM=SPMON;
+  { const mt=$('t-mon'); if(mt){ mt.hidden=months.length<2; mt.innerHTML=months.map(m=>'<button type="button" data-m="'+m+'" class="'+(m===SM?'on':'')+'" aria-pressed="'+(m===SM)+'">'+esc(monName(m))+'</button>').join(''); } }
+  let mB=0,mA=0,mMB=0,mCat=0,tInv=0,tBca=0,monthB=0,tB=0,tA=0,rows='';
   dates.forEach((d,i)=>{
+    const mo=d.slice(0,7);
     const c=p.c?p.c[i]:'';
     const w=isWork(c), bd=isBud(c);
     const fut=!last||d>last;
     const b=bd?tpe:0;
     const x=byD[d]||{},a=sales[d]||0,m=dm(x),inv=Number(x.r)||0;
+    if(mo===CM&&!fut){ mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=b; }
+    if(mo!==SM) return;
     if(bd) monthB+=b;
-    if(!fut){ tInv+=inv; tBca+=m.bca; mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=b; }
+    if(!fut){ tInv+=inv; tBca+=m.bca; tA+=a; if(bd) tB+=b; }
     const pp=(bd&&b>0&&!fut)?a/b*100:null;
     const today=last&&d===last;
     const ap=apr[d]||{}, autoM=!ap.mod&&ap.tl&&pp!=null&&pp>=AUTO_MOD;
     rows+='<tr class="'+(!w?'off ':'')+(fut?'fut ':'')+(today?'today':'')+'"><td>'+esc(fd(d))+'</td><td class="c"><span class="pill'+(w?' w':'')+'">'+esc(c||'–')+'</span></td><td>'+(bd?rp(b):'–')+'</td><td'+(fut||!a?'':' class="clk" data-d="'+d+'" title="Lihat item"')+'>'+(fut?'':rp(a))+'</td><td class="p '+cls(pp)+'">'+(pp==null?'':pct(pp))+'</td><td>'+(fut?'':inv)+'</td><td>'+(fut?'':m.bca)+'</td><td class="c">'+(fut?'':ck(ap.tl,ap.tl_at,ap.tl_by))+'</td><td class="c">'+(fut?'':(autoM?'<span class="ok" title="Auto Approved: pencapaian harian '+esc(pct(pp))+' (≥ '+AUTO_MOD+'%)">✓</span><div class="by">Auto</div>':ck(ap.mod,ap.mod_at,ap.mod_by)))+'</td></tr>';
   });
-  const mp=mB>0?mA/mB*100:null;
-  rows+='<tr class="tot"><td>TOTAL s.d. '+(last?esc(fdl(last)):'-')+'</td><td class="c"></td><td>'+rp(mB)+'</td><td>'+rp(mA)+'</td><td class="'+cls(mp)+'">'+pct(mp)+'</td><td>'+tInv+'</td><td>'+tBca+'</td><td></td><td></td></tr>';
+  const mp=mB>0?mA/mB*100:null, tp=tB>0?tA/tB*100:null;
+  const tLab=(last&&SM<last.slice(0,7))?'REKAP '+esc(monName(SM).toUpperCase()):(last&&SM===last.slice(0,7))?'TOTAL s.d. '+esc(fdl(last)):'TOTAL '+esc(monName(SM));
+  rows+='<tr class="tot"><td>'+tLab+'</td><td class="c"></td><td>'+rp(tB)+'</td><td>'+rp(tA)+'</td><td class="'+cls(tp)+'">'+pct(tp)+'</td><td>'+tInv+'</td><td>'+tBca+'</td><td></td><td></td></tr>';
   $('t-body').innerHTML=rows;
-  $('t-sub').textContent='Target satu bulan penuh: Rp '+rp(monthB)+' · Master brand: '+(p.brand||'–')+' · Data terakhir: '+(last?fdl(last):'belum ada');
+  $('t-sub').textContent=monName(SM)+' · Target satu bulan penuh: Rp '+rp(monthB)+' · Master brand: '+(p.brand||'–')+' · Data terakhir: '+(last?fdl(last):'belum ada');
 
   // Kartu total penjualan master brand vs non master brand
   const nonv=Math.max(0,mA-mMB), sh=v=>mA>0?pct(v/mA*100):'–';
@@ -151,7 +163,7 @@ function openPop(title,per,dts,kind){
   $('pop-body').innerHTML=old?'<p class="note" style="padding:16px">Data penjualan yang tersimpan belum memuat penanda Master type brand per item, jadi detail Private Brand belum bisa ditampilkan. Minta Team Leader upload ulang file penjualan (semua hari bulan ini) di dashboard, lalu detail ini akan terisi.</p>':it.length?'<table><thead><tr><th class="l">Category</th><th class="l">No Item</th><th class="l">Description</th><th class="l">Type MS</th><th>Qty</th><th>Value (Rp)</th></tr></thead><tbody>'+it.map(e=>'<tr><td class="l">'+esc(tc(e[0]))+'</td><td class="l">'+esc(e[2])+'</td><td class="w">'+esc(e[3])+'</td><td class="l">'+esc((MT[String(e[2]).replace(/^0+/,'')]||['–']).join(', '))+'</td><td>'+rp(e[4])+'</td><td>'+rp(e[5])+'</td></tr>').join('')+'<tr class="tot"><td class="l" colspan="4">TOTAL ('+it.length+' item)</td><td>'+rp(tq)+'</td><td>'+rp(ts)+'</td></tr></tbody></table>':'<p class="note" style="padding:16px">Belum ada rincian item untuk periode ini.</p>';
   $('pop').hidden=false;$('pop-body').scrollTop=0;$('pop-x').focus();
 }
-function allDates(upTo){ return (RD.dates||[]).filter(d=>d<=upTo); }
+function allDates(upTo){ const m=String(upTo).slice(0,7); return (RD.dates||[]).filter(d=>d<=upTo&&d.slice(0,7)===m); }
 function closePop(){$('pop').hidden=true}
 async function load(code,fromForm){
   const btn=$('go');
@@ -360,6 +372,7 @@ function init(){
   $('pop-x').addEventListener('click',closePop);
   $('pop').addEventListener('click',e=>{if(e.target===$('pop'))closePop()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+  $('t-mon').addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(!b||!RD) return; SPMON=b.dataset.m; render(RD); });
   $('s-dp').addEventListener('click',()=>{if(RD&&RD.last)openPop('Item terjual · Daily',fdl(RD.last),[RD.last])});
   $('s-mp').addEventListener('click',()=>{if(RD&&RD.last)openPop('Item terjual · MTD','1 s.d. '+fdl(RD.last),allDates(RD.last))});
   $('mb-card').addEventListener('click',e=>{const c=e.target.closest('.mbs>div[data-k]');if(!c||!RD||!RD.last)return;const k=c.dataset.k;openPop((k==='mb'?$('mb-l1').textContent:k==='non'?$('mb-l2').textContent:'Total penjualan')+' · MTD','1 s.d. '+fdl(RD.last),allDates(RD.last),k)});

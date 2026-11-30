@@ -15,6 +15,7 @@
     header.top b{display:block;font-size:16px;letter-spacing:.01em}
     header.top span{font-size:12.5px;color:#c8d3e6}
     main{max-width:1060px;margin:0 auto;padding:16px 16px 40px}
+    .mseg{display:inline-flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px;padding:4px;border:1px solid var(--line);border-radius:999px;background:#fff;max-width:100%}.mseg button{font:inherit;font-size:13.5px;font-weight:600;padding:7px 16px;border:0;border-radius:999px;background:transparent;color:var(--ink2);cursor:pointer}.mseg button.on{background:var(--ink);color:#fff}
     .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px -14px rgba(15,37,71,.2);margin-bottom:14px}
     h1{margin:0 0 4px;font-size:22px}
     h2{margin:0;font-size:17px}
@@ -207,6 +208,7 @@ body{background:#e8edf5}
 
       <div class="card">
         <h2>Budget vs Actual</h2>
+        <div class="mseg" id="t-mon" role="group" aria-label="Pilih bulan" hidden></div>
         <p class="note" style="margin:4px 0 0" id="t-sub"></p>
         <div class="tw"><table>
           <thead><tr><th>Tanggal</th><th class="c">Shift</th><th>Budget</th><th>Total Actual Sales</th><th>%</th><th>Invoice</th><th>Proteksi Qty</th><th class="c">Approval TL</th><th class="c">Approval MOD</th></tr></thead>
