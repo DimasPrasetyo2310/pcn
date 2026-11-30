@@ -675,7 +675,7 @@ $('tbody').addEventListener('keydown',e=>{ if(e.key!=='Enter') return; const tr=
 let kLast=null;
 function closeK(){ const o=$('kpop'); if(!o||o.hidden) return; o.hidden=true; document.documentElement.style.overflow=''; if(kLast&&kLast.focus) kLast.focus(); }
 function kShow(ttl,info,html,from){
-  kLast=from||null; $('kpop-t').textContent=ttl;
+  kLast=from||null; $('kpop-t').textContent=ttl; $('kpop-info').removeAttribute('data-noshot');
   $('kpop-per').textContent=M.days? (M.from===M.to? fd(M.from,{day:'numeric',month:'long',year:'numeric'}) : fd(M.from,{day:'numeric',month:'short'})+' sampai '+fd(M.to,{day:'numeric',month:'short',year:'numeric'})+' ('+M.days+' hari)')+' · sales exclude PPN' : 'Tidak ada data pada rentang ini';
   $('kpop-info').innerHTML=info.map(i=>'<div><span>'+esc(i[0])+'</span><b>'+esc(i[1])+'</b></div>').join('');
   $('kpop-body').innerHTML=html; $('kpop').hidden=false; document.documentElement.style.overflow='hidden'; $('kpop-x').focus(); $('kpop-body').scrollTop=0;
@@ -957,11 +957,11 @@ async function mpbOpen(mo){
 function mpbDraw(){
   const mo=MPB.mo, ms=mpbMonths(), C=mpbCalc(mo), mlab=m=>MONFULL[+m.slice(5,7)-1]+' '+m.slice(0,4);
   const tb=C.zs.reduce((a,z)=>a+C.Z[z].b,0);
-  const head='<div class="mpb-top"><label>Bulan <select id="mpb-mo">'+ms.map(m=>'<option value="'+m+'"'+(m===mo?' selected':'')+'>'+mlab(m)+'</option>').join('')+'</select></label>'
+  const head='<div data-noshot><div class="mpb-top"><label>Bulan <select id="mpb-mo">'+ms.map(m=>'<option value="'+m+'"'+(m===mo?' selected':'')+'>'+mlab(m)+'</option>').join('')+'</select></label>'
     +'<button type="button" class="btn sm" id="mpb-save">Simpan budget zona</button><button type="button" class="btn sm" id="mpb-tpl">Unduh template jadwal &amp; target</button><button type="button" class="btn sm" id="mpb-xlsx">Unduh daftar (Excel)</button><span class="note" id="mpb-msg"></span></div>'
     +'<p class="note"><b>Template jadwal &amp; target</b> berisi jadwal dari unggahan terakhir TL tiap zona dan Target/Month + Target/Day hasil hitungan di bawah. Salesperson yang sudah tidak ada di jadwal TL tidak dimasukkan; salesperson baru dari TL ikut masuk. Setelah dicek, unggah lewat Checklist database bulan '+esc(mlab(mo))+' agar menjadi target resmi.</p>'
     +'<p class="note">Budget per salesperson = budget zona ÷ MPP zona ÷ 30 hari. MPP = salesperson yang sudah ada di jadwal '+esc(mlab(mo))+' (diunggah TL zonasi). Isi budget zona lalu tekan Simpan.</p>'+((MPB.auto&&MPB.auto.length)?'<p class="note" style="color:#a86a00">Budget '+esc(MPB.auto.join(', '))+' diambil otomatis dari file budget tahunan (per category). Tekan Simpan budget zona untuk menyimpannya.</p>':'')
-    +'<div class="sc"><table class="mpb-z"><thead><tr><th>Zonasi</th><th class="rt">Budget zona (Rp)</th><th class="rt">MPP</th><th class="rt">Budget/orang/bulan</th><th class="rt">Budget/orang/hari</th></tr></thead><tbody>'
+    +'</div><div class="sc"><table class="mpb-z"><thead><tr><th>Zonasi</th><th class="rt">Budget zona (Rp)</th><th class="rt">MPP</th><th class="rt">Budget/orang/bulan</th><th class="rt">Budget/orang/hari</th></tr></thead><tbody>'
     +C.zs.map(z=>{ const x=C.Z[z]; return '<tr><td>'+esc(z)+(x.mpp?(x.at?' <small class="mut">TL '+esc(x.at)+'</small>':''):' <small style="color:#b4271c">jadwal TL belum diunggah</small>')+'</td><td class="rt"><input class="mpb-in" data-z="'+esc(z)+'" inputmode="numeric" value="'+(x.b?Math.round(x.b).toLocaleString('id-ID'):'')+'" placeholder="0"></td><td class="num rt">'+x.mpp+'</td><td class="num rt">'+(x.pm?rp(x.pm):'–')+'</td><td class="num rt"><b>'+(x.pd?rp(x.pd):'–')+'</b></td></tr>'; }).join('')
     +'<tr class="tot"><td>Total</td><td class="num rt">'+rp(tb)+'</td><td class="num rt">'+C.mpp+'</td><td></td><td></td></tr></tbody></table></div>';
   const rows=C.rows.map((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; return '<tr'+(x.has?'':' style="opacity:.55'+(x.st==='out'?';text-decoration:line-through':'')+'"')+'><td class="num mut">'+(i+1)+'</td><td>'+esc(e.id)+'</td><td>'+esc(e.name)+'</td><td>'+esc(e.zona||'–')+'</td><td>'+esc(e.brand?title(e.brand):'–')+'</td><td>'+esc(e.cat?title(e.cat):'–')+'</td>'
@@ -969,6 +969,7 @@ function mpbDraw(){
   kShow('Daftar MPP & budget · '+mlab(mo),[['MPP',String(C.mpp)],['Zona',String(C.zs.length)],['Total budget',rp(tb)]],
     head+'<div class="sc"><table class="mpb-t"><thead><tr><th>#</th><th>Salesperson ID</th><th>Salesperson Name</th><th>Zonasi</th><th>Master brand</th><th>Category</th><th class="rt">Budget/bulan</th><th class="rt">Budget/hari</th><th class="rt">Target/hari saat ini</th></tr></thead><tbody>'+rows+'</tbody></table></div>');
   $('kpop-per').textContent='Khusus admin · '+mlab(mo);
+  $('kpop-info').setAttribute('data-noshot',''); // Print Screen: hanya tabel
 }
 document.addEventListener('input',e=>{ const t=e.target; if(!t.classList||!t.classList.contains('mpb-in')) return;
   const v=+(t.value.replace(/[^0-9]/g,''))||0; MPB.bud[t.dataset.z]=v; const pos=t.selectionStart, len=t.value.length;
