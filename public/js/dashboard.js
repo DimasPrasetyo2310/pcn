@@ -675,7 +675,7 @@ $('tbody').addEventListener('keydown',e=>{ if(e.key!=='Enter') return; const tr=
 let kLast=null;
 function closeK(){ const o=$('kpop'); if(!o||o.hidden) return; o.hidden=true; document.documentElement.style.overflow=''; if(kLast&&kLast.focus) kLast.focus(); }
 function kShow(ttl,info,html,from){
-  kLast=from||null; $('kpop-t').textContent=ttl; $('kpop-info').removeAttribute('data-noshot');
+  kLast=from||null; $('kpop-t').textContent=ttl; $('kpop-info').removeAttribute('data-noshot'); if(typeof MPB==='object') MPB.open=false;
   $('kpop-per').textContent=M.days? (M.from===M.to? fd(M.from,{day:'numeric',month:'long',year:'numeric'}) : fd(M.from,{day:'numeric',month:'short'})+' sampai '+fd(M.to,{day:'numeric',month:'short',year:'numeric'})+' ('+M.days+' hari)')+' · sales exclude PPN' : 'Tidak ada data pada rentang ini';
   $('kpop-info').innerHTML=info.map(i=>'<div><span>'+esc(i[0])+'</span><b>'+esc(i[1])+'</b></div>').join('');
   $('kpop-body').innerHTML=html; $('kpop').hidden=false; document.documentElement.style.overflow='hidden'; $('kpop-x').focus(); $('kpop-body').scrollTop=0;
@@ -957,19 +957,24 @@ async function mpbOpen(mo){
 function mpbDraw(){
   const mo=MPB.mo, ms=mpbMonths(), C=mpbCalc(mo), mlab=m=>MONFULL[+m.slice(5,7)-1]+' '+m.slice(0,4);
   const tb=C.zs.reduce((a,z)=>a+C.Z[z].b,0);
+  const rpz=v=>String(rp(v)).replace(/^Rp\s?/,'<span class="rpx">Rp </span>');
   const head='<div data-noshot><div class="mpb-top"><label>Bulan <select id="mpb-mo">'+ms.map(m=>'<option value="'+m+'"'+(m===mo?' selected':'')+'>'+mlab(m)+'</option>').join('')+'</select></label>'
     +'<button type="button" class="btn sm" id="mpb-save">Simpan budget zona</button><button type="button" class="btn sm" id="mpb-tpl">Unduh template jadwal &amp; target</button><button type="button" class="btn sm" id="mpb-xlsx">Unduh daftar (Excel)</button><span class="note" id="mpb-msg"></span></div>'
     +'<p class="note"><b>Template jadwal &amp; target</b> berisi jadwal dari unggahan terakhir TL tiap zona dan Target/Month + Target/Day hasil hitungan di bawah. Salesperson yang sudah tidak ada di jadwal TL tidak dimasukkan; salesperson baru dari TL ikut masuk. Setelah dicek, unggah lewat Checklist database bulan '+esc(mlab(mo))+' agar menjadi target resmi.</p>'
     +'<p class="note">Budget per salesperson = budget zona ÷ MPP zona ÷ 30 hari. MPP = salesperson yang sudah ada di jadwal '+esc(mlab(mo))+' (diunggah TL zonasi). Isi budget zona lalu tekan Simpan.</p>'+((MPB.auto&&MPB.auto.length)?'<p class="note" style="color:#a86a00">Budget '+esc(MPB.auto.join(', '))+' diambil otomatis dari file budget tahunan (per category). Tekan Simpan budget zona untuk menyimpannya.</p>':'')
-    +'</div><div class="sc"><table class="mpb-z"><thead><tr><th>Zonasi</th><th class="rt">Budget zona (Rp)</th><th class="rt">MPP</th><th class="rt">Budget/orang/bulan</th><th class="rt">Budget/orang/hari</th></tr></thead><tbody>'
-    +C.zs.map(z=>{ const x=C.Z[z]; return '<tr><td>'+esc(z)+(x.mpp?(x.at?' <small class="mut">TL '+esc(x.at)+'</small>':''):' <small style="color:#b4271c">jadwal TL belum diunggah</small>')+'</td><td class="rt"><input class="mpb-in" data-z="'+esc(z)+'" inputmode="numeric" value="'+(x.b?Math.round(x.b).toLocaleString('id-ID'):'')+'" placeholder="0"></td><td class="num rt">'+x.mpp+'</td><td class="num rt">'+(x.pm?rp(x.pm):'–')+'</td><td class="num rt"><b>'+(x.pd?rp(x.pd):'–')+'</b></td></tr>'; }).join('')
-    +'<tr class="tot"><td>Total</td><td class="num rt">'+rp(tb)+'</td><td class="num rt">'+C.mpp+'</td><td></td><td></td></tr></tbody></table></div>';
+    +'</div><div class="sc"><table class="mpb-z"><thead><tr><th>Zonasi</th><th class="rt">Budget zona (Rp)</th><th class="rt">MPP</th><th class="rt">Budget per orang per bulan</th><th class="rt">Budget per orang per hari</th></tr></thead><tbody>'
+    +C.zs.map(z=>{ const x=C.Z[z]; return '<tr><td class="zn">'+esc(z)+(x.mpp?(x.at?' <small class="mut">TL '+esc(x.at)+'</small>':''):' <small style="color:#b4271c">jadwal TL belum diunggah</small>')+'</td><td class="rt zb" data-l="Budget zona (Rp)"><input class="mpb-in" data-z="'+esc(z)+'" inputmode="numeric" value="'+(x.b?Math.round(x.b).toLocaleString('id-ID'):'')+'" placeholder="0"></td><td class="num rt zm" data-l="MPP">'+x.mpp+'</td><td class="num rt zp" data-l="Per orang/bulan">'+(x.pm?rpz(x.pm):'–')+'</td><td class="num rt zh" data-l="Per orang/hari"><b>'+(x.pd?rpz(x.pd):'–')+'</b></td></tr>'; }).join('')
+    +'<tr class="tot"><td class="zn">Total</td><td class="num rt zb" data-l="Budget zona (Rp)">'+rpz(tb)+'</td><td class="num rt zm" data-l="MPP">'+C.mpp+'</td><td class="zx"></td><td class="zx"></td></tr></tbody></table></div>';
   const rows=C.rows.map((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; return '<tr'+(x.has?'':' style="opacity:.55'+(x.st==='out'?';text-decoration:line-through':'')+'"')+'><td class="num mut">'+(i+1)+'</td><td>'+esc(e.id)+'</td><td>'+esc(e.name)+'</td><td>'+esc(e.zona||'–')+'</td><td>'+esc(e.brand?title(e.brand):'–')+'</td><td>'+esc(e.cat?title(e.cat):'–')+'</td>'
     +'<td class="num rt">'+(x.has&&z.pm?rp(z.pm):x.has?'–':x.st==='out'?'<small style="text-decoration:none;display:inline-block">tidak ada di jadwal TL</small>':'<small>jadwal zona belum diunggah</small>')+'</td><td class="num rt"><b>'+(x.has&&z.pd?rp(z.pd):'–')+'</b></td><td class="num rt mut">'+(e.tpd?rp(e.tpd):'–')+'</td></tr>'; }).join('');
+  const cards=C.rows.map((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; const bm=x.has&&z.pm?rp(z.pm):x.has?'–':x.st==='out'?'tidak ada di jadwal TL':'jadwal zona belum diunggah';
+    return '<div class="mc'+(x.has?'':' dim')+(x.st==='out'?' out':'')+'"><div class="mc1"><b>'+(i+1)+'. '+esc(e.name)+'</b><span>'+esc(e.zona||'–')+'</span></div><div class="mc2">'+esc(e.id)+' · '+esc(e.brand?title(e.brand):'–')+' · '+esc(e.cat?title(e.cat):'–')+'</div>'
+    +'<div class="mc3"><span><small>Budget/bulan</small>'+bm+'</span><span><small>Budget/hari</small><b>'+(x.has&&z.pd?rp(z.pd):'–')+'</b></span><span><small>Target/hari saat ini</small>'+(e.tpd?rp(e.tpd):'–')+'</span></div></div>'; }).join('');
   kShow('Daftar MPP & budget · '+mlab(mo),[['MPP',String(C.mpp)],['Zona',String(C.zs.length)],['Total budget',rp(tb)]],
-    head+'<div class="sc"><table class="mpb-t"><thead><tr><th>#</th><th>Salesperson ID</th><th>Salesperson Name</th><th>Zonasi</th><th>Master brand</th><th>Category</th><th class="rt">Budget/bulan</th><th class="rt">Budget/hari</th><th class="rt">Target/hari saat ini</th></tr></thead><tbody>'+rows+'</tbody></table></div>');
+    head+'<div class="mpb-cards" data-noshot>'+cards+'</div><div class="sc mpb-list" data-noshot><table class="mpb-t"><thead><tr><th>#</th><th>Salesperson ID</th><th>Salesperson Name</th><th>Zonasi</th><th>Master brand</th><th>Category</th><th class="rt">Budget/bulan</th><th class="rt">Budget/hari</th><th class="rt">Target/hari saat ini</th></tr></thead><tbody>'+rows+'</tbody></table></div>');
   $('kpop-per').textContent='Khusus admin · '+mlab(mo);
   $('kpop-info').setAttribute('data-noshot',''); // Print Screen: hanya tabel
+  MPB.open=true;
 }
 document.addEventListener('input',e=>{ const t=e.target; if(!t.classList||!t.classList.contains('mpb-in')) return;
   const v=+(t.value.replace(/[^0-9]/g,''))||0; MPB.bud[t.dataset.z]=v; const pos=t.selectionStart, len=t.value.length;
@@ -1322,6 +1327,7 @@ document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.clo
   const dt=(MV&&MV.d)||''; let el,nm;
   if(b.id==='sp-shot'){ el=$('sp-card'); nm='validasi-salesperson'+(spDate?'-'+spDate:''); }
   else if(b.id==='mv-shot'){ el=$('mv-card'); nm='task-order-movement-harian-'+dt; }
+  else if(b.id==='kpop-shot'&&MPB.open){ shotAction(mpbBlob,'summary-mpp-budget-'+MPB.mo+'.png','copy',[b]); return; }
   else if(b.id==='kpop-shot'){ el=document.querySelector('#kpop .pop'); nm=DomShot.slug($('kpop-t').textContent)+(dt?'-'+dt:''); }
   else { el=document.querySelector('#pop .pop'); nm=DomShot.slug($('pop-name').textContent||'detail'); }
   if(el) DomShot(el,nm+'.png',{btn:(b.id==='mv-shot'||b.id==='sp-shot')?b:null}); });
@@ -1455,6 +1461,32 @@ function mppCanvas(){
   g.fillText('Dibuat '+new Date().toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' · IPD = rata-rata invoice per salesperson per hari kerja · BZ = rata-rata penjualan per struk',px,y+8);
   return c;
 }
+// Print Screen Daftar MPP & budget: hanya tabel summary per zona (digambar ulang, sama di HP dan komputer)
+function mpbCanvas(){
+  const mo=MPB.mo, C=mpbCalc(mo), mlab=MONFULL[+mo.slice(5,7)-1]+' '+mo.slice(0,4), tb=C.zs.reduce((a,z)=>a+C.Z[z].b,0);
+  const FONT="'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif", DISP="'Schibsted Grotesk','Public Sans',system-ui,sans-serif";
+  const W=980, px=28, S2=2, cols=[['Zonasi',250,'l'],['Budget zona (Rp)',190,'r'],['MPP',80,'r'],['Budget per orang\nper bulan',190,'r'],['Budget per orang\nper hari',214,'r']];
+  const n=v=>fmtN.format(Math.round(v));
+  const H=76+44+34*C.zs.length+36+44;
+  const c=document.createElement('canvas'); c.width=W*S2; c.height=H*S2; const g=c.getContext('2d'); g.scale(S2,S2);
+  g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.textBaseline='middle';
+  g.fillStyle='#0e1a2b'; g.font='700 22px '+DISP; g.textAlign='left'; g.fillText('Summary MPP & Budget · '+mlab,px,30);
+  g.fillStyle='#4a576b'; g.font='400 13px '+FONT; g.fillText(D.store+' · budget per orang = budget zona ÷ MPP zona ÷ 30 hari',px,56);
+  let y=76; g.fillStyle='#0f2547'; g.fillRect(px,y,W-px*2,44); g.fillStyle='#f5a800'; g.fillRect(px,y+41,W-px*2,3);
+  let x=px; cols.forEach(k=>{ g.fillStyle='#fff'; g.font='700 11.5px '+FONT; const ls=k[0].split('\n'); g.textAlign=k[2]==='l'?'left':'right'; const tx=k[2]==='l'?x+10:x+k[1]-10; ls.forEach((l,i)=>g.fillText(l.toUpperCase(),tx,y+21+(i-(ls.length-1)/2)*14)); x+=k[1]; });
+  y+=44;
+  const line=(vals,tot,sub)=>{ const h=tot?36:34; if(tot){ g.fillStyle='#ffe29a'; g.fillRect(px,y,W-px*2,h); } else { g.fillStyle='#e3e8f1'; g.fillRect(px,y+h-1,W-px*2,1); }
+    let x=px; cols.forEach((k,i)=>{ g.textAlign=k[2]==='l'?'left':'right'; const tx=k[2]==='l'?x+10:x+k[1]-10;
+      g.fillStyle='#0e1a2b'; g.font=((tot||i===4)?'700 ':'400 ')+'13px '+FONT; g.fillText(String(vals[i]),tx,y+h/2);
+      if(i===0&&sub){ const w=g.measureText(String(vals[0])).width; g.font='400 11px '+FONT; g.fillStyle=sub[1]; g.fillText(sub[0],tx+w+8,y+h/2); }
+      x+=k[1]; }); y+=h; };
+  C.zs.forEach(z=>{ const q=C.Z[z]; line([z,q.b?n(q.b):'0',q.mpp,q.pm?n(q.pm):'–',q.pd?n(q.pd):'–'],false,q.mpp?(q.at?['TL '+q.at,'#7a8699']:null):['jadwal TL belum diunggah','#b4271c']); });
+  line(['Total',n(tb),C.mpp,'',''],true);
+  g.fillStyle='#7a8699'; g.font='400 11px '+FONT; g.textAlign='left';
+  g.fillText('Dibuat '+new Date().toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' · MPP = salesperson di jadwal '+mlab+' yang diunggah TL zonasi',px,y+22);
+  return c;
+}
+const mpbBlob=async()=>{ try{ await document.fonts.ready; }catch(e){} return toBlob(mpbCanvas()); };
 const mppBlob=async()=>{ try{ await document.fonts.ready; }catch(e){} return toBlob(mppCanvas()); };
 const mppName=()=>'summary-mpp-'+(MPPM==='day'?'hari-ini-':'mtd-')+(dates[dates.length-1]||'data')+'.png';
 $('mpp-mode').addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(!b||b.dataset.m===MPPM) return; MPPM=b.dataset.m; renderMPP(); });

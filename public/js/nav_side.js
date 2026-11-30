@@ -18,7 +18,7 @@
   const cur=(location.pathname.split('/').pop()||'index.html');
   const W=262;
   const css=`
-.sidenav{position:fixed;top:0;left:0;bottom:0;width:${W}px;z-index:60;display:flex;flex-direction:column;background:var(--navy,#0f2547);color:#dce6f6;font-family:var(--font-ui,system-ui);overflow-y:auto;scrollbar-width:thin}
+.sidenav{position:fixed;top:0;left:0;bottom:0;width:${W}px;z-index:55;display:flex;flex-direction:column;background:var(--navy,#0f2547);color:#dce6f6;font-family:var(--font-ui,system-ui);overflow-y:auto;scrollbar-width:thin}
 .sidenav .sn-hd{padding:20px 18px 18px;position:relative}
 .sidenav .sn-hd::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(135deg,var(--amber,#f5a800) 0 10px,var(--navy,#0f2547) 10px 20px)}
 .sidenav .sn-t{font-family:var(--font-display,inherit);font-weight:700;font-size:17px;color:#fff;line-height:1.2}
