@@ -78,3 +78,6 @@ Halaman `followup.html` (`js/followup.js`) memakai login yang sama. Tabel: `fu_c
 - `node tests/undef.js public` memeriksa sintaks dan identifier yang tidak dikenal.
 - `node tests/smoke.js` memuat semua halaman di Chromium dengan Supabase palsu dan gagal bila ada error JS.
 - Workflow `Pemeriksaan kesehatan dashboard` menjalankan keduanya di setiap push, PR, dan setiap hari.
+
+### Edit teks presentasi (YTD & MTD)
+Admin/editor bisa menekan **Edit teks** di toolbar presentasi, lalu klik judul, subjudul, judul bagian, catatan, label kartu, atau poin untuk mengubahnya (Enter = selesai). Perubahan tersimpan otomatis di `store_ytd_review`: YTD per zonasi (`txt:<zona>`), MTD per bulan per zonasi (`mtdtxt:YYYY-MM:<zona>`). Tombol **Kembalikan teks asli slide ini** menghapus perubahan pada slide yang sedang dibuka. Angka di kartu, tabel, dan grafik tetap mengikuti data.

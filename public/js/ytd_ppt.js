@@ -251,12 +251,13 @@ function shell(){
   const opts='<option value="Toko">Seluruh toko</option>'+Yt.ZONES.map(z=>'<option value="'+f.esc(z)+'">'+f.esc(z)+'</option>').join('');
   $('ppt').innerHTML='<div class="ppt-bar"><span class="t">Mode presentasi</span><select id="pp-zona" aria-label="Pilih zonasi">'+opts+'</select><span class="per" id="pp-per"></span><span class="sp"></span>'+
     '<button type="button" class="pbtn" id="pp-prev" aria-label="Slide sebelumnya">‹</button><span class="ppt-count" id="pp-count"></span><button type="button" class="pbtn" id="pp-next" aria-label="Slide berikutnya">›</button>'+
-    '<span class="fsz"><button type="button" class="pbtn" id="pp-fs-" title="Perkecil teks">A−</button><button type="button" class="pbtn" id="pp-fs+" title="Perbesar teks">A+</button></span><button type="button" class="pbtn" id="pp-anim"></button><button type="button" class="pbtn" id="pp-edit" hidden>Edit plan</button><button type="button" class="pbtn" id="pp-full">Layar penuh</button><button type="button" class="pbtn amber" id="pp-print">Cetak / PDF</button><button type="button" class="pbtn" id="pp-close">Tutup</button></div>'+
+    '<span class="fsz"><button type="button" class="pbtn" id="pp-fs-" title="Perkecil teks">A−</button><button type="button" class="pbtn" id="pp-fs+" title="Perbesar teks">A+</button></span><button type="button" class="pbtn" id="pp-anim"></button><button type="button" class="pbtn" id="pp-tedit" hidden title="Ubah judul dan teks langsung di slide">Edit teks</button><button type="button" class="pbtn" id="pp-edit" hidden>Edit plan</button><button type="button" class="pbtn" id="pp-full">Layar penuh</button><button type="button" class="pbtn amber" id="pp-print">Cetak / PDF</button><button type="button" class="pbtn" id="pp-close">Tutup</button></div>'+
+    '<div class="ppt-tedit" id="pp-tbar" hidden><b>Mode edit teks</b><span>Klik judul atau teks di slide untuk mengubahnya, tekan Enter kalau sudah. Tersimpan otomatis untuk <span id="pp-tz"></span>.</span><button type="button" class="pbtn" id="pp-treset">Kembalikan teks asli slide ini</button><span id="pp-tmsg"></span></div>'+
     '<div class="ppt-main"><nav class="ppt-thumbs" id="pp-thumbs" aria-label="Daftar slide"></nav><div class="ppt-stage" id="pp-stage"></div></div>'+
     '<div class="ppt-edit" id="pp-editbox" hidden><div class="row"><b style="color:#fff">Plan berikutnya · <span id="pp-ez"></span></b><span>Satu baris = satu poin. Kosongkan lalu simpan untuk kembali ke draf otomatis.</span></div><textarea id="pp-text"></textarea><div class="row"><button type="button" class="pbtn amber" id="pp-save">Simpan plan</button><button type="button" class="pbtn" id="pp-auto">Isi dari draf otomatis</button><button type="button" class="pbtn" id="pp-cancel">Tutup editor</button><span id="pp-emsg"></span></div></div>'+
     '<div class="pprint" id="pp-print-area"></div>';
   $('pp-zona').value=SCOPE;
-  $('pp-zona').addEventListener('change',async e=>{if(saveT)await savePlan(SCOPE);SCOPE=e.target.value;IDX=0;refresh();if(EDIT)openEditor()});
+  $('pp-zona').addEventListener('change',async e=>{if(saveT)await savePlan(SCOPE);if(txtT)await saveTxt(SCOPE);SCOPE=e.target.value;if($('pp-tz'))$('pp-tz').textContent=SCOPE==='Toko'?'seluruh toko':SCOPE;IDX=0;refresh();if(EDIT)openEditor()});
   $('pp-prev').addEventListener('click',()=>go(IDX-1));$('pp-next').addEventListener('click',()=>go(IDX+1));
   $('pp-close').addEventListener('click',close);
   $('pp-full').addEventListener('click',()=>toggleFull($('ppt'),$('pp-full')));
@@ -264,7 +265,9 @@ function shell(){
   const ab=()=>{$('pp-anim').textContent='Animasi: '+(ANIM?'aktif':'mati')};ab();$('pp-anim').addEventListener('click',()=>{ANIM=!ANIM;ab();draw()});
   $('pp-fs-').addEventListener('click',()=>{FS=Math.max(.8,+(FS-.1).toFixed(2));draw.quiet=1;draw();draw.quiet=0});$('pp-fs+').addEventListener('click',()=>{FS=Math.min(1.4,+(FS+.1).toFixed(2));draw.quiet=1;draw();draw.quiet=0});
   $('pp-thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go(+b.dataset.i)});
-  $('pp-edit').hidden=!Yt.CAN_WRITE;
+  $('pp-edit').hidden=!Yt.CAN_WRITE;$('pp-tedit').hidden=!Yt.CAN_WRITE;
+  $('pp-tedit').addEventListener('click',async()=>{if(TEDIT&&txtT)await saveTxt(SCOPE);TEDIT=!TEDIT;$('pp-tedit').classList.toggle('on',TEDIT);$('pp-tedit').textContent=TEDIT?'Selesai edit teks':'Edit teks';$('pp-tbar').hidden=!TEDIT;$('pp-tz').textContent=SCOPE==='Toko'?'seluruh toko':SCOPE;$('pp-tmsg').textContent='';draw.quiet=1;draw();draw.quiet=0});
+  $('pp-treset').addEventListener('click',()=>{const m=TXT[SCOPE];if(m&&m[skey(IDX)]){delete m[skey(IDX)];queueTxt(true)}draw.quiet=1;draw();draw.quiet=0});
   $('pp-edit').addEventListener('click',()=>{EDIT=!EDIT;openEditor()});
   $('pp-cancel').addEventListener('click',async()=>{if(saveT)await savePlan(SCOPE);EDIT=false;openEditor()});
   $('pp-auto').addEventListener('click',()=>{_sd=scopeDef(SCOPE);$('pp-text').value=autoPlan(_sd,data(_sd))});
@@ -289,6 +292,25 @@ async function savePlan(scArg){
     $('pp-emsg').textContent='Tersimpan otomatis '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.';draw.quiet=1;draw();draw.quiet=0;
   }catch(e){$('pp-emsg').textContent='Gagal menyimpan: '+((e&&e.message)||e)}
 }
+/* ---------- edit teks langsung di slide (disimpan per zonasi: dataset 'txt:<zona>') ---------- */
+let TXT={},TEDIT=false,txtT=null;
+function skey(i){const t=SLIDES[i].t;let k=0;for(let j=0;j<i;j++)if(SLIDES[j].t===t)k++;return t+(k?'#'+k:'')}
+function txtChange(key,ek,v,commit,sl){
+  const m=TXT[SCOPE]||(TXT[SCOPE]={});const x=m[key]||(m[key]={});
+  if(v)x[ek]=v;else delete x[ek];if(!Object.keys(x).length)delete m[key];
+  queueTxt(commit);if(commit&&sl&&sl.isConnected)DECK.fit(sl,FS);
+}
+function queueTxt(now){clearTimeout(txtT);const sc0=SCOPE;$('pp-tmsg').textContent='Menyimpan otomatis…';txtT=setTimeout(()=>saveTxt(sc0),now?150:1200)}
+async function saveTxt(sc){
+  clearTimeout(txtT);txtT=null;sc=typeof sc==='string'?sc:SCOPE;const Yt=Y(),m=TXT[sc]||{},ds='txt:'+sc;
+  try{const r=Object.keys(m).length?await Yt.SB.from('store_ytd_review').upsert({store_code:Yt.STORE,dataset:ds,rows:[{map:m,by:Yt.ME,at:new Date().toISOString()}],period:'teks presentasi'},{onConflict:'store_code,dataset'}):await Yt.SB.from('store_ytd_review').delete().eq('store_code',Yt.STORE).eq('dataset',ds);
+    if(r.error)throw r.error;if($('pp-tmsg'))$('pp-tmsg').textContent='Tersimpan '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.'}
+  catch(e){if($('pp-tmsg'))$('pp-tmsg').textContent='Gagal menyimpan: '+((e&&e.message)||e)}
+}
+async function loadTxt(){
+  const Yt=Y();TXT={};try{const {data}=await Yt.SB.from('store_ytd_review').select('dataset,rows').eq('store_code',Yt.STORE).like('dataset','txt:%');
+    (data||[]).forEach(r=>{const x=Array.isArray(r.rows)?r.rows[0]:null;if(x&&x.map)TXT[r.dataset.slice(4)]=x.map})}catch(e){}
+}
 async function loadPlans(){
   const Yt=Y();try{const {data}=await Yt.SB.from('store_ytd_review').select('dataset,rows').eq('store_code',Yt.STORE).like('dataset','plan:%');
     (data||[]).forEach(r=>{const k=r.dataset.slice(5);const x=Array.isArray(r.rows)?r.rows[0]:null;if(x&&x.text)PLAN[k]={text:x.text,by:x.by,at:x.at,saved:x.text}})}catch(e){}
@@ -298,7 +320,7 @@ function draw(){
   IDX=Math.max(0,Math.min(IDX,SLIDES.length-1));
   $('pp-stage').innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);
   const sl=$('pp-stage').querySelector('.slide');
-  if(window.DECK){DECK.decorate(sl);DECK.meta(sl,SLIDES[IDX].sec,IDX,SLIDES.length);DECK.fit(sl,FS);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(sl.isConnected)DECK.fit(sl,FS)});if(ANIM&&!draw.quiet){sl.classList.add('anim','enter');DECK.tag(sl);const f=F();DECK.countUp(sl,{rp:f.rp,pct:f.pct,sg:v=>f.sg(v),fu:f.fu,bsz:f.bsz});if(SLIDES[IDX].fx==='confetti')setTimeout(()=>DECK.confetti(sl),900)}}
+  if(window.DECK){DECK.decorate(sl);DECK.meta(sl,SLIDES[IDX].sec,IDX,SLIDES.length);DECK.ed.apply(sl,(TXT[SCOPE]||{})[skey(IDX)]);if(TEDIT){const k=skey(IDX);DECK.ed.on(sl,(ek,v,c)=>txtChange(k,ek,v,c,sl))}DECK.fit(sl,FS);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(sl.isConnected)DECK.fit(sl,FS)});if(ANIM&&!draw.quiet&&!TEDIT){sl.classList.add('anim','enter');DECK.tag(sl);const f=F();DECK.countUp(sl,{rp:f.rp,pct:f.pct,sg:v=>f.sg(v),fu:f.fu,bsz:f.bsz});if(SLIDES[IDX].fx==='confetti')setTimeout(()=>DECK.confetti(sl),900)}}
   $('pp-count').textContent=(IDX+1)+' / '+SLIDES.length;
   $('pp-prev').disabled=IDX===0;$('pp-next').disabled=IDX===SLIDES.length-1;
   $('pp-thumbs').innerHTML=SLIDES.map((s,i)=>'<button type="button" data-i="'+i+'" aria-current="'+(i===IDX)+'"><b>'+(i+1)+'. '+s.t+'</b>'+F().esc(s.sec||'')+'</button>').join('');
@@ -311,20 +333,20 @@ function refresh(){build();draw();ensureItems()}
 function ensureItems(){if(Y().IT){ITEMS_READY=true;return}Y().loadItems().then(()=>{ITEMS_READY=true;if(OPEN){build();draw()}}).catch(()=>{})}
 async function open(){
   if(!Y()||!Y().M) return;
-  OPEN=true;document.body.classList.add('noscroll');$('ppt').hidden=false;shell();await loadPlans();refresh();
+  OPEN=true;document.body.classList.add('noscroll');$('ppt').hidden=false;shell();await Promise.all([loadPlans(),loadTxt()]);refresh();
 }
-function close(){OPEN=false;EDIT=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});{const el=$('ppt');el.classList.remove('focus');const h=el.querySelector('.focus-hint');if(h)h.remove()}$('ppt').hidden=true;document.body.classList.remove('noscroll')}
+function close(){if(txtT)saveTxt(SCOPE);OPEN=false;EDIT=false;TEDIT=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});{const el=$('ppt');el.classList.remove('focus');const h=el.querySelector('.focus-hint');if(h)h.remove()}$('ppt').hidden=true;document.body.classList.remove('noscroll')}
 async function printDeck(){
   const btn=$('pp-print');btn.disabled=true;btn.textContent='Menyiapkan…';
   try{await Y().loadItems();build()}catch(e){}
   $('pp-print-area').innerHTML=SLIDES.map((s,i)=>s.h(i,SLIDES.length)).join('');
-  if(window.DECK){const pa=$('pp-print-area');pa.style.cssText='display:block;position:fixed;left:-30000px;top:0';pa.querySelectorAll('.slide').forEach((x,j)=>{DECK.decorate(x);DECK.meta(x,SLIDES[j]&&SLIDES[j].sec,j,SLIDES.length);DECK.fit(x,FS)});pa.style.cssText=''}
+  if(window.DECK){const pa=$('pp-print-area');pa.style.cssText='display:block;position:fixed;left:-30000px;top:0';pa.querySelectorAll('.slide').forEach((x,j)=>{DECK.decorate(x);DECK.meta(x,SLIDES[j]&&SLIDES[j].sec,j,SLIDES.length);if(SLIDES[j])DECK.ed.apply(x,(TXT[SCOPE]||{})[skey(j)]);DECK.fit(x,FS)});pa.style.cssText=''}
   document.body.classList.add('printing-ppt');let ps=document.getElementById('pp-page');if(!ps){ps=document.createElement('style');ps.id='pp-page';document.head.appendChild(ps)}ps.textContent='@page{size:1280px 720px;margin:0}';
   const done=()=>{document.body.classList.remove('printing-ppt');const ps2=document.getElementById('pp-page');if(ps2)ps2.textContent='';btn.disabled=false;btn.textContent='Cetak / PDF';window.removeEventListener('afterprint',done)};
   window.addEventListener('afterprint',done);
   setTimeout(()=>{window.print();setTimeout(done,1500)},300);
 }
-document.addEventListener('keydown',e=>{if(!OPEN||e.target.closest('textarea,input,select'))return;
+document.addEventListener('keydown',e=>{if(!OPEN||e.target.closest('textarea,input,select,[contenteditable]'))return;
   if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();if(IDX<SLIDES.length-1)go(IDX+1)}
   else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();if(IDX>0)go(IDX-1)}
   else if(e.key==='Escape'&&!document.fullscreenElement){const el=$('ppt');if(el.classList.contains('focus')){el._exitFocus?el._exitFocus():el.classList.remove('focus')}else close()}});

@@ -118,5 +118,26 @@ function meta(sl,sec,i,n){
   const e=sl.querySelector('.s-eyebrow');if(e&&sec)e.insertAdjacentHTML('afterbegin','<span class="sec-chip">'+ic(SECI[sec]||'spark','sm')+sec+'</span>');
   sl.insertAdjacentHTML('beforeend','<div class="s-prog"><i style="width:'+Math.round((i+1)/n*100)+'%"></i></div>');
 }
-return {ic,decorate,tag,countUp,confetti,fit,organize,agendaBody,meta};
+// Edit teks langsung di slide (judul, subjudul, catatan, poin). Teks pengganti disimpan per slide: {ek: teks}.
+const ED_SEL='.s-title,.s-eyebrow,.c-title,.c-sub,.s-h3,.note-s,.spot-tag,.spot .h b,.spot p,.take > div > b,.take > div > span,.tile .l,.c-stat .l,.ib-h,.tbadge,li,h4,.c-in p';
+const ED_DECO='.sec-chip,.dk-ic,.h3-ic,.s-badge';
+function edMark(sl){
+  if(sl.dataset.edm)return [...sl.querySelectorAll('[data-ek]')];sl.dataset.edm='1';
+  const all=[...sl.querySelectorAll(ED_SEL)].filter(e=>!e.closest('table,svg,canvas,.plan-blank')&&!e.matches('[data-cnt]')&&!e.querySelector('[data-cnt]'));
+  const leaf=all.filter(e=>!all.some(o=>o!==e&&e.contains(o)));
+  leaf.forEach((e,k)=>e.dataset.ek=k);return leaf;
+}
+function edText(el){const c=el.cloneNode(true);c.querySelectorAll(ED_DECO).forEach(x=>x.remove());return c.textContent.replace(/\s+/g,' ').trim()}
+function edSet(el,t){[...el.childNodes].forEach(n=>{if(n.nodeType===3||(n.nodeType===1&&!n.matches(ED_DECO)&&n.textContent.trim()))n.remove()});el.appendChild(document.createTextNode(t))}
+function edApply(sl,m){const L=edMark(sl);if(!m)return;L.forEach(e=>{const v=m[e.dataset.ek];if(typeof v==='string'&&v.trim())edSet(e,v)})}
+function edOn(sl,onChange){
+  edMark(sl).forEach(e=>{e.setAttribute('contenteditable','plaintext-only');if(e.contentEditable!=='plaintext-only')e.setAttribute('contenteditable','true');e.spellcheck=false;e.classList.add('ed-on');
+    e.querySelectorAll(ED_DECO).forEach(x=>x.setAttribute('contenteditable','false'));
+    e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();e.blur()}if(ev.key==='Escape')e.blur();ev.stopPropagation()});
+    e.addEventListener('paste',ev=>{ev.preventDefault();const t=(ev.clipboardData||window.clipboardData).getData('text').replace(/\s+/g,' ');document.execCommand('insertText',false,t)});
+    e.addEventListener('input',()=>onChange(e.dataset.ek,edText(e),false));
+    e.addEventListener('blur',()=>onChange(e.dataset.ek,edText(e),true));
+  });
+}
+return {ic,decorate,tag,countUp,confetti,fit,organize,agendaBody,meta,ed:{apply:edApply,on:edOn,text:edText}};
 })();

@@ -229,3 +229,12 @@
 
 .ppt .plan-blank{margin:6px 0 0;padding-left:26px;color:#f5a800;font-weight:700}
 .ppt .plan-blank li{height:44px;border-bottom:1.5px dashed rgba(201,214,234,.45);margin:0}
+
+.ppt .ed-on{outline:1.5px dashed rgba(245,168,0,.85);outline-offset:3px;border-radius:3px;cursor:text;min-width:20px}
+.ppt .ed-on:hover{background:rgba(245,168,0,.10)}
+.ppt .ed-on:focus{outline:2px solid #f5a800;background:rgba(245,168,0,.14)}
+.ppt .ppt-tedit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;margin:0 0 8px;border-radius:8px;background:#fff7e0;border:1px solid #f5d27a;color:#5c4400;font-size:13px}
+.ppt .ppt-tedit[hidden]{display:none}
+.ppt .pbtn.on{background:#f5a800;color:#0f2547;border-color:#f5a800}
+.ppt .ppt-tedit .pbtn{background:#0f2547;color:#fff;border-color:#0f2547}
+.ppt .ppt-tedit .pbtn:hover{background:#1c3a6b}
