@@ -325,7 +325,7 @@ function build(){
   S.push({t:'Plan',h:(i,n)=>{const p=PLAN[SCOPE];const lines=(p&&p.text?p.text:'').split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
     const facts=keyFacts(X);
     return frame('Langkah kita berikutnya · '+esc(scName),'<div class="cols" style="grid-template-columns:1fr 1.35fr"><div class="box a left"><div class="s-h3"><i></i>Yang kita lihat dari data</div><ul>'+facts.map((x,k)=>'<li class="a fade" style="--i:'+(k+1)+'">'+x+'</li>').join('')+'</ul></div>'+
-      '<div class="box navy a right" style="--i:1"><div class="s-h3"><i></i>Rencana kita'+(p&&p.text&&!p.preview?'':'<span class="draft">'+(p&&p.preview?'Pratinjau':'Belum diisi')+'</span>')+'</div>'+(lines.length?'<ul>'+lines.map((x,k)=>'<li class="a fade" style="--i:'+(k+2)+'">'+esc(x)+'</li>').join('')+'</ul>':'<div class="note-s a fade" style="--i:2;color:#c9d6ea;margin:4px 0 12px">Rencana untuk bulan ini belum ditulis. Team Leader bisa mengisinya lewat tombol <b>Edit plan</b>, dan isinya tersimpan otomatis.</div><ol class="plan-blank">'+[1,2,3,4,5].map(k=>'<li class="a fade" style="--i:'+(k+2)+'"></li>').join('')+'</ol>')+
+      '<div class="box navy a right plan-col" style="--i:1"><div class="s-h3"><i></i>Rencana kita · '+esc(SCOPE==='Toko'?'Seluruh toko':SCOPE)+(p&&p.text&&!p.preview?'':'<span class="draft">'+(p&&p.preview?'Pratinjau':'Belum diisi')+'</span>')+'</div>'+(lines.length?'<ul>'+lines.map((x,k)=>'<li class="a fade" style="--i:'+(k+2)+'">'+esc(x)+'</li>').join('')+'</ul>':'<div class="note-s a fade" style="--i:2;color:#c9d6ea;margin:4px 0 12px">Rencana untuk '+esc(SCOPE==='Toko'?'seluruh toko':SCOPE)+' bulan ini belum ditulis. '+(CAN_WRITE?'<b>Klik kotak ini</b> atau tombol <b>Edit plan</b> untuk menulisnya; isinya tersimpan otomatis.':'Team Leader akan mengisinya lewat tombol <b>Edit plan</b>.')+'</div><ol class="plan-blank">'+[1,2,3,4,5].map(k=>'<li class="a fade" style="--i:'+(k+2)+'"></li>').join('')+'</ol>')+
       (p&&p.by&&!p.preview?'<div class="note-s" style="color:#a9b9d3;margin-top:10px">Disimpan oleh '+esc(p.by)+(p.at?' · '+esc(String(p.at).slice(0,16).replace('T',' ')):'')+'</div>':'')+'</div></div>',i,n)}});
   // 10 Penutup
   S.push({t:'Penutup',h:(i,n)=>{const low=X.people.filter(p=>p.ach<60).length;const neg=X.cats.filter(c=>c.ty<c.ly);
@@ -438,7 +438,8 @@ function shell(){
 /* ---------- edit teks langsung di slide (per bulan per zonasi: dataset 'mtdtxt:YYYY-MM:<zona>') ---------- */
 let TXT={},TEDIT=false,txtT=null;
 function tzLbl(){const e=$('mp-tz');if(e)e.textContent=(SCOPE==='Toko'?'seluruh toko':SCOPE)+(D?' · '+MONL[D.m-1]+' '+D.y:'')}
-function skey(i){const t=SLIDES[i].t;let k=0;for(let j=0;j<i;j++)if(SLIDES[j].t===t)k++;return t+(k?'#'+k:'')}
+function planClick(sl){const pc=sl.querySelector('.plan-col');if(!pc||!CAN_WRITE)return;pc.classList.add('plan-click');pc.title='Klik untuk menulis atau mengubah plan';pc.addEventListener('click',()=>{if(!EDIT){EDIT=true;openEditor()}setTimeout(()=>{const t=$('mp-text');if(t)t.focus()},50)})}
+function skey(i){const t=SLIDES[i].t==='Plan'?'Plan v2':SLIDES[i].t; /* v2: kotak plan tidak lagi ikut edit teks */let k=0;for(let j=0;j<i;j++)if(SLIDES[j].t===t)k++;return t+(k?'#'+k:'')}
 function txtChange(key,ek,v,commit,sl){
   const m=TXT[SCOPE]||(TXT[SCOPE]={});const x=m[key]||(m[key]={});
   if(v)x[ek]=v;else delete x[ek];if(!Object.keys(x).length)delete m[key];
@@ -470,7 +471,7 @@ function draw(quiet){
   const st=$('mp-stage');if(!st)return;
   if(LOADING||!D){st.innerHTML='<div class="slide"><div class="loading-s">Memuat data MTD…</div></div>';fit();return}
   if(!SLIDES.length)return;IDX=Math.max(0,Math.min(IDX,SLIDES.length-1));
-  st.innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);const sl=st.querySelector('.slide');if(window.DECK){DECK.decorate(sl);DECK.meta(sl,SLIDES[IDX].sec,IDX,SLIDES.length);DECK.ed.apply(sl,(TXT[SCOPE]||{})[skey(IDX)]);if(TEDIT){const k=skey(IDX);DECK.ed.on(sl,(ek,v,c)=>txtChange(k,ek,v,c,sl))}DECK.fit(sl,FS);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(sl.isConnected)DECK.fit(sl,FS)})}
+  st.innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);const sl=st.querySelector('.slide');if(window.DECK){DECK.decorate(sl);DECK.meta(sl,SLIDES[IDX].sec,IDX,SLIDES.length);DECK.ed.apply(sl,(TXT[SCOPE]||{})[skey(IDX)]);planClick(sl);if(TEDIT){const k=skey(IDX);DECK.ed.on(sl,(ek,v,c)=>txtChange(k,ek,v,c,sl))}DECK.fit(sl,FS);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(sl.isConnected)DECK.fit(sl,FS)})}
   if(ANIM&&!quiet&&!TEDIT){sl.classList.add('anim','enter');animate(sl);if(SLIDES[IDX].fx==='confetti')setTimeout(()=>confetti(sl),900)}
   $('mp-count').textContent=(IDX+1)+' / '+SLIDES.length;$('mp-prev').disabled=IDX===0;$('mp-next').disabled=IDX===SLIDES.length-1;
   $('mp-thumbs').innerHTML=SLIDES.map((s,i)=>'<button type="button" data-i="'+i+'" aria-current="'+(i===IDX)+'"><b>'+(i+1)+'. '+s.t+'</b>'+esc(s.sec||'')+'</button>').join('');

@@ -120,10 +120,10 @@ function meta(sl,sec,i,n){
 }
 // Edit teks langsung di slide (judul, subjudul, catatan, poin). Teks pengganti disimpan per slide: {ek: teks}.
 const ED_SEL='.s-title,.s-eyebrow,.c-title,.c-sub,.s-h3,.note-s,.spot-tag,.spot .h b,.spot p,.take > div > b,.take > div > span,.tile .l,.c-stat .l,.ib-h,.tbadge,li,h4,.c-in p';
-const ED_DECO='.sec-chip,.dk-ic,.h3-ic,.s-badge';
+const ED_DECO='.sec-chip,.dk-ic,.h3-ic,.s-badge,.draft';
 function edMark(sl){
   if(sl.dataset.edm)return [...sl.querySelectorAll('[data-ek]')];sl.dataset.edm='1';
-  const all=[...sl.querySelectorAll(ED_SEL)].filter(e=>!e.closest('table,svg,canvas,.plan-blank')&&!e.matches('[data-cnt]')&&!e.querySelector('[data-cnt]'));
+  const all=[...sl.querySelectorAll(ED_SEL)].filter(e=>!e.closest('table,svg,canvas,.plan-blank,.plan-col')&&!e.matches('[data-cnt]')&&!e.querySelector('[data-cnt]'));
   const leaf=all.filter(e=>!all.some(o=>o!==e&&e.contains(o)));
   leaf.forEach((e,k)=>e.dataset.ek=k);return leaf;
 }

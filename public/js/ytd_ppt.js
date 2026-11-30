@@ -190,7 +190,7 @@ function build(){
     const facts=keyFacts(sc,D);
     return frame('Langkah kita berikutnya · '+f.esc(sc.name),
       '<div class="cols" style="grid-template-columns:1fr 1.35fr"><div class="box"><div class="s-h3"><i></i>Yang kita lihat dari data</div><ul>'+facts.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'+
-      '<div class="box navy"><div class="s-h3"><i></i>Rencana kita'+(p&&p.text?'':'<span class="draft">Usulan awal</span>')+'</div><ul>'+lines.map(x=>'<li>'+f.esc(x)+'</li>').join('')+'</ul>'+
+      '<div class="box navy plan-col"><div class="s-h3"><i></i>Rencana kita · '+f.esc(sc.name)+(p&&p.text?'':'<span class="draft">Usulan awal</span>')+'</div><ul>'+lines.map(x=>'<li>'+f.esc(x)+'</li>').join('')+'</ul>'+
       (p&&p.text?'<div class="note-s" style="color:#a9b9d3;margin-top:10px">Disimpan oleh '+f.esc(p.by||'-')+(p.at?' · '+f.esc(String(p.at).slice(0,16).replace('T',' ')):'')+'</div>':'')+'</div></div>',i,n)}});
   // 7. Penutup
   S.push({t:'Penutup',fx:'confetti',h:(i,n)=>{const neg=D.cats.filter(c=>c.v[1]<c.v[0]);
@@ -294,6 +294,7 @@ async function savePlan(scArg){
 }
 /* ---------- edit teks langsung di slide (disimpan per zonasi: dataset 'txt:<zona>') ---------- */
 let TXT={},TEDIT=false,txtT=null;
+function planClick(sl){const pc=sl.querySelector('.plan-col');if(!pc||!Y().CAN_WRITE)return;pc.classList.add('plan-click');pc.title='Klik untuk menulis atau mengubah plan';pc.addEventListener('click',()=>{if(!EDIT){EDIT=true;openEditor()}setTimeout(()=>{const t=$('pp-text');if(t)t.focus()},50)})}
 function skey(i){const t=SLIDES[i].t;let k=0;for(let j=0;j<i;j++)if(SLIDES[j].t===t)k++;return t+(k?'#'+k:'')}
 function txtChange(key,ek,v,commit,sl){
   const m=TXT[SCOPE]||(TXT[SCOPE]={});const x=m[key]||(m[key]={});
@@ -320,7 +321,7 @@ function draw(){
   IDX=Math.max(0,Math.min(IDX,SLIDES.length-1));
   $('pp-stage').innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);
   const sl=$('pp-stage').querySelector('.slide');
-  if(window.DECK){DECK.decorate(sl);DECK.meta(sl,SLIDES[IDX].sec,IDX,SLIDES.length);DECK.ed.apply(sl,(TXT[SCOPE]||{})[skey(IDX)]);if(TEDIT){const k=skey(IDX);DECK.ed.on(sl,(ek,v,c)=>txtChange(k,ek,v,c,sl))}DECK.fit(sl,FS);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(sl.isConnected)DECK.fit(sl,FS)});if(ANIM&&!draw.quiet&&!TEDIT){sl.classList.add('anim','enter');DECK.tag(sl);const f=F();DECK.countUp(sl,{rp:f.rp,pct:f.pct,sg:v=>f.sg(v),fu:f.fu,bsz:f.bsz});if(SLIDES[IDX].fx==='confetti')setTimeout(()=>DECK.confetti(sl),900)}}
+  if(window.DECK){DECK.decorate(sl);DECK.meta(sl,SLIDES[IDX].sec,IDX,SLIDES.length);DECK.ed.apply(sl,(TXT[SCOPE]||{})[skey(IDX)]);planClick(sl);if(TEDIT){const k=skey(IDX);DECK.ed.on(sl,(ek,v,c)=>txtChange(k,ek,v,c,sl))}DECK.fit(sl,FS);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(sl.isConnected)DECK.fit(sl,FS)});if(ANIM&&!draw.quiet&&!TEDIT){sl.classList.add('anim','enter');DECK.tag(sl);const f=F();DECK.countUp(sl,{rp:f.rp,pct:f.pct,sg:v=>f.sg(v),fu:f.fu,bsz:f.bsz});if(SLIDES[IDX].fx==='confetti')setTimeout(()=>DECK.confetti(sl),900)}}
   $('pp-count').textContent=(IDX+1)+' / '+SLIDES.length;
   $('pp-prev').disabled=IDX===0;$('pp-next').disabled=IDX===SLIDES.length-1;
   $('pp-thumbs').innerHTML=SLIDES.map((s,i)=>'<button type="button" data-i="'+i+'" aria-current="'+(i===IDX)+'"><b>'+(i+1)+'. '+s.t+'</b>'+F().esc(s.sec||'')+'</button>').join('');

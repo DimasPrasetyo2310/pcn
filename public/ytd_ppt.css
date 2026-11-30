@@ -238,3 +238,5 @@
 .ppt .pbtn.on{background:#f5a800;color:#0f2547;border-color:#f5a800}
 .ppt .ppt-tedit .pbtn{background:#0f2547;color:#fff;border-color:#0f2547}
 .ppt .ppt-tedit .pbtn:hover{background:#1c3a6b}
+.ppt .plan-click{cursor:pointer;transition:box-shadow .2s}
+.ppt .plan-click:hover{box-shadow:0 0 0 3px #f5a800}
