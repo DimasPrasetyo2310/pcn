@@ -1407,7 +1407,7 @@ const shotName=()=>'print-screen-'+(lastM.from||'data')+(lastM.to&&lastM.to!==la
 const toBlob=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('gagal')),'image/png'));
 // ---- Gambar summary MPP
 function mppCanvas(){
-  const mem=P.filter(p=>p.hasSch && p.target>0), sets=[['Summary all salesperson, all staff (PB & eksternal)','#f5a800','#2a1d00',mem],['Summary all salesperson, Private Brand only','#2a9de0','#ffffff',mem.filter(p=>String(p.brand||'').toUpperCase()==='PRIVATE BRAND')]];
+  const MR=mppList(), mem=MR.list, sets=[['Summary all salesperson, all staff (PB & eksternal)','#f5a800','#2a1d00',mem],['Summary all salesperson, Private Brand only','#2a9de0','#ffffff',mem.filter(p=>String(p.brand||'').toUpperCase()==='PRIVATE BRAND')]];
   const FONT="'Public Sans',system-ui,-apple-system,'Segoe UI',sans-serif", DISP="'Schibsted Grotesk','Public Sans',system-ui,sans-serif";
   const W=1200, px=32, S2=2, cols=[['Zona',56,'c'],['Category',280,'l'],['Actual\nMPP',90,'r'],['Salper\n≥100%',96,'r'],['Cont',70,'r'],['Salper\n75–99%',96,'r'],['Cont',70,'r'],['Salper\n<75%',96,'r'],['Cont',70,'r'],['IPD',70,'r'],['BZ',138,'r']];
   const pc=v=>Math.round(v*100)+'%', ip=v=>v?v.toFixed(2).replace('.',','):'0', bz=v=>v?fmtN.format(Math.round(v)):'0';
@@ -1416,7 +1416,9 @@ function mppCanvas(){
   const c=document.createElement('canvas'); c.width=W*S2; c.height=H*S2; const g=c.getContext('2d'); g.scale(S2,S2);
   g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.textBaseline='middle';
   g.fillStyle='#0e1a2b'; g.font='700 22px '+DISP; g.textAlign='left'; g.fillText('Summary Pencapaian per MPP',px,30);
-  const per = M.days? (M.days===1? 'Daily · '+fd(M.from,{day:'numeric',month:'long',year:'numeric'}) : fd(M.from,{day:'numeric',month:'short'})+' sampai '+fd(M.to,{day:'numeric',month:'short',year:'numeric'})+' ('+M.days+' hari)') : '';
+  const per = !MR.last? '' : MPPM==='day'
+    ? 'Hari ini · '+fd(MR.last,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · MPP = masuk kerja (P/S/M)'
+    : 'MTD · '+fd(MR.sel[0],{day:'numeric',month:'short'})+' sampai '+fd(MR.last,{day:'numeric',month:'short',year:'numeric'})+' ('+MR.sel.length+' hari) · semua MPP';
   g.fillStyle='#4a576b'; g.font='400 13px '+FONT; g.fillText(D.store+' · '+per+' · berdasarkan achievement penjualan tanpa PPN',px,56);
   let y=76;
   sets.forEach((s,si)=>{
@@ -1525,7 +1527,9 @@ function mtdCanvas(){
   const c=document.createElement('canvas'); c.width=W*S2; c.height=H*S2; const g=c.getContext('2d'); g.scale(S2,S2);
   g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.textBaseline='middle';
   g.fillStyle='#0e1a2b'; g.font='700 24px '+DISP; g.textAlign='left'; g.fillText('Summary MTD Salesperson',px,30);
-  const per = M.days? (M.days===1? 'Daily · '+fd(M.from,{day:'numeric',month:'long',year:'numeric'}) : fd(M.from,{day:'numeric',month:'short'})+' sampai '+fd(M.to,{day:'numeric',month:'short',year:'numeric'})+' ('+M.days+' hari)') : '';
+  const per = !MR.last? '' : MPPM==='day'
+    ? 'Hari ini · '+fd(MR.last,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · MPP = masuk kerja (P/S/M)'
+    : 'MTD · '+fd(MR.sel[0],{day:'numeric',month:'short'})+' sampai '+fd(MR.last,{day:'numeric',month:'short',year:'numeric'})+' ('+MR.sel.length+' hari) · semua MPP';
   g.fillStyle='#4a576b'; g.font='400 14px '+FONT; g.fillText(MTD_STORE+' · '+per+' · achievement penjualan terhadap target',px,58);
   let y=78;
   const al=k=>k[2]==='l'?'left':'center', tx=(k,x)=>k[2]==='l'?x+12:x+k[1]/2;
@@ -1564,7 +1568,9 @@ function lstPages(ctx){
   const cols=[['#',54,'c'],['Sales ID',240,'l'],['Salesperson',262,'l'],['Zonasi',100,'l'],['Master brand',180,'l'],['Target (Rp)',140,'r'],['Penjualan (Rp)',150,'r'],['Achievement',136,'r'],['Kelompok',160,'l']];
   const px=28, S2=2, PER=30, W=px*2+cols.reduce((a,k)=>a+k[1],0), pages=Math.max(1,Math.ceil(ctx.rows.length/PER));
   const chipH=56, headY=96+chipH+14, th=46, rh=38, H=headY+th+rh*Math.min(PER,Math.max(ctx.rows.length,1))+54;
-  const per = M.days? (M.days===1? 'Daily · '+fd(M.from,{day:'numeric',month:'long',year:'numeric'}) : fd(M.from,{day:'numeric',month:'short'})+' sampai '+fd(M.to,{day:'numeric',month:'short',year:'numeric'})+' ('+M.days+' hari)') : '';
+  const per = !MR.last? '' : MPPM==='day'
+    ? 'Hari ini · '+fd(MR.last,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · MPP = masuk kerja (P/S/M)'
+    : 'MTD · '+fd(MR.sel[0],{day:'numeric',month:'short'})+' sampai '+fd(MR.last,{day:'numeric',month:'short',year:'numeric'})+' ('+MR.sel.length+' hari) · semua MPP';
   const out=[];
   for(let pg=0;pg<pages;pg++){
     const rows=ctx.rows.slice(pg*PER,pg*PER+PER), hh=headY+th+rh*rows.length+54;
