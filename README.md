@@ -4,7 +4,6 @@
 
 - Beranda: https://dimasprasetyo2310.github.io/pcn/
 - Dashboard Salesperson: https://dimasprasetyo2310.github.io/pcn/dashboard.html
-- Follow Up Customer: https://dimasprasetyo2310.github.io/pcn/followup.html
 - Setiap push ke `main` diterbitkan otomatis oleh `.github/workflows/pages.yml`.
 - Link tim sales (hanya baca, tanpa login): `dashboard.html?t=TOKEN`. Token dikelola di tabel `share_links` (lihat `supabase/tim_share_link.sql`); token tidak disimpan di repo.
 
@@ -61,17 +60,6 @@ Tombol "Mode presentasi" di `monitoring.html` (`js/mtd_ppt.js`, `ytd_ppt.css`, `
 - Data dari RPC `mtd_pack` dan `sp_mtd` (lihat `supabase/mtd_ppt.sql`), `dashboard_schedule` (zonasi & target salesperson), `store_budget_monthly` + `store_budget_phasing`.
 - Slide: judul, detail zonasi, kategori (+ spotlight minus & growth per minggu), master brand, item, spotlight item minus, salesperson per zonasi, salesperson < 60%, plan, penutup.
 - Animasi bisa dimatikan (tombol "Animasi"); mengikuti pengaturan "kurangi gerakan" perangkat. Plan per bulan per zonasi disimpan di `store_ytd_review` (dataset `mtdplan:YYYY-MM:<zona>`), dapat diedit admin/editor.
-
-## Follow up customer
-Halaman `followup.html` (`js/followup.js`) memakai login yang sama. Tabel: `fu_customers`, `fu_logs`, `fu_salespeople` (lihat `supabase/followup_customer.sql`).
-- Admin dan editor melihat semua customer, mengimpor Excel, dan menghapus customer.
-- Akun sales (peran viewer) hanya melihat customer dengan nama salesperson yang dipetakan ke email login-nya.
-- Sales masuk dengan ID Salesperson (atau angkanya saja) + PIN 6 angka; akunnya berupa email buatan `<id>@sales.mitra10pcn.id`. Sales bisa mengganti PIN sendiri (tombol "Ganti PIN").
-- Admin memetakan nama salesperson ke ID/email, membuat akun, atau mereset PIN lewat tombol "Akun Salesperson".
-- Tampilan utama: ringkasan per salesperson (ID, nama, total database, progres). Klik nama untuk popup daftar customer dengan tombol "Kirim WA" (membuka wa.me berisi pesan dari template, lalu dicatat ke fu_logs).
-- Template pesan WhatsApp disimpan di tabel `fu_templates` (lihat `supabase/followup_templates.sql`); mendukung kode {salam} {nama} {sales} {member} {toko} dan variasi kata {a|b|c}.
-- Kolom `member_no` (No Member) dipakai untuk mencegah data dobel saat impor.
-- Data customer (no. HP) hanya ada di Supabase, tidak disimpan di repo.
 
 ## Pemeriksaan otomatis
 
