@@ -1780,10 +1780,10 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') ['ck','ab'].forEac
 function renderDataBar(){
   const n=dates.length, f=o=>fd(o,{day:'numeric',month:'short',year:'numeric'});
   $('db-title').textContent = n? n+' hari data · '+f(dates[0])+(n>1?' sampai '+f(dates[n-1]):'') : 'Belum ada data';
-  $('db-sub').textContent = 'Unggah jadwal & target, Nota Penjualan NAV, atau Report Stock Movement (.xlsx, .xls, .csv), bisa lebih dari satu file. Data penjualan (Sales Detail) otomatis masuk dari unggahan di Monitoring Sales Bulanan. Jadwal per zona (format ABSENSI ZONA) diunggah TL zonasi lewat Checklist database. Tanggal penjualan yang sudah ada akan diganti.'+(dbReady?' Data tersimpan di Supabase dan langsung tampil di semua perangkat tim.':' Data belum tersambung ke penyimpanan.');
+  $('db-sub').textContent = '';
   if(canWrite===false) $('db-sub').textContent='Peran Anda viewer, jadi hanya bisa melihat data. Untuk memperbarui data, minta admin mengubah peran Anda menjadi editor.';
   const s=SCH;
-  $('sch-info').textContent = s.people.length? 'Jadwal & target: '+s.people.length+' orang · '+f(s.dates[0])+(s.dates.length>1?' sampai '+f(s.dates[s.dates.length-1]):'')+(s.source?' · '+s.source:'') : 'Belum ada jadwal & target. Unggah file jadwal untuk menampilkan kolom target.';
+  $('sch-info').textContent = '';
   $('mg-body').innerHTML = dates.slice().reverse().map(d=>{
     const x=days[d]; return '<tr><td>'+fd(d)+'</td><td class="num">'+rp(x.meta.total)+'</td><td class="num">'+x.people.length+'</td><td>'+esc(x.source||'File awal')+'</td><td><button type="button" class="btn sm" data-del="'+d+'">Hapus</button></td></tr>';
   }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--ink3)">Belum ada data. Unggah file untuk mulai.</td></tr>';
