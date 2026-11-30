@@ -186,7 +186,7 @@ function parseZona(XLSX, buf, storeCode, master){
   if(err.length) throw Object.assign(new Error(err.join('\n')),{list:err});
   // 3. baris data
   const seen = new Map(), people = [], zonas = new Map();
-  const idRe = /^S\d{5}-\d{10}$/;
+  const idRe = /^S\d{5}-(?!0{10})\d{10}$/;  // ID semua nol (S10005-0000000000) ditolak
   for(let i=1;i<rows.length;i++){
     const r = rows[i], rn = i+1;
     if(!r || r.slice(0,4+dim).every(c=>String(c).trim()==='')) continue;
@@ -932,9 +932,12 @@ function mpbCalc(mo){
   const idx=[]; (SCH.dates||[]).forEach((d,i)=>{ if(d.slice(0,7)===mo) idx.push(i); });
   const ppl=(SCH.people||[]).map(e=>({e, has:idx.some(i=>String((e.c||[])[i]||'').trim()!=='')}));
   const zs=[...new Set(ppl.map(x=>x.e.zona).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
-  const Z={}; zs.forEach(z=>{ const mpp=ppl.filter(x=>x.has&&x.e.zona===z).length, b=+MPB.bud[z]||0; Z[z]={mpp,b,pm:mpp&&b?b/mpp:0,pd:mpp&&b?b/mpp/30:0}; });
-  const rows=ppl.slice().sort((a,b)=>(b.has-a.has)||String(a.e.zona).localeCompare(String(b.e.zona),'id',{numeric:true})||String(a.e.name).localeCompare(String(b.e.name)));
-  return {zs,Z,rows,mpp:ppl.filter(x=>x.has).length};
+  const Z={}; zs.forEach(z=>{ const mpp=ppl.filter(x=>x.has&&x.e.zona===z).length, b=+MPB.bud[z]||0, zi=(SCH.zones&&SCH.zones[normZona(z)])||null;
+    Z[z]={mpp,b,pm:mpp&&b?b/mpp:0,pd:mpp&&b?b/mpp/30:0, up:!!(zi&&zi.month===mo)||mpp>0, at:zi&&zi.month===mo&&zi.uploadedAt? new Date(zi.uploadedAt).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}; });
+  // Status tiap orang: masuk jadwal TL / keluar (zona sudah diunggah tapi orang tidak ada) / zona belum diunggah
+  ppl.forEach(x=>{ const z=Z[x.e.zona]; x.st=x.has?'in':(z&&z.up?'out':'wait'); });
+  const rows=ppl.slice().sort((a,b)=>((a.st==='out')-(b.st==='out'))||String(a.e.zona).localeCompare(String(b.e.zona),'id',{numeric:true})||String(a.e.name).localeCompare(String(b.e.name)));
+  return {zs,Z,rows,mpp:ppl.filter(x=>x.has).length,idx};
 }
 async function mpbOpen(mo){
   const ms=mpbMonths(); if(!ms.length){ kShow('Daftar MPP & budget',[],'<p class="note" style="padding:14px 4px">Belum ada jadwal.</p>'); return; }
@@ -947,13 +950,14 @@ function mpbDraw(){
   const mo=MPB.mo, ms=mpbMonths(), C=mpbCalc(mo), mlab=m=>MONFULL[+m.slice(5,7)-1]+' '+m.slice(0,4);
   const tb=C.zs.reduce((a,z)=>a+C.Z[z].b,0);
   const head='<div class="mpb-top"><label>Bulan <select id="mpb-mo">'+ms.map(m=>'<option value="'+m+'"'+(m===mo?' selected':'')+'>'+mlab(m)+'</option>').join('')+'</select></label>'
-    +'<button type="button" class="btn sm" id="mpb-save">Simpan budget zona</button><button type="button" class="btn sm" id="mpb-xlsx">Unduh Excel</button><span class="note" id="mpb-msg"></span></div>'
+    +'<button type="button" class="btn sm" id="mpb-save">Simpan budget zona</button><button type="button" class="btn sm" id="mpb-tpl">Unduh template jadwal &amp; target</button><button type="button" class="btn sm" id="mpb-xlsx">Unduh daftar (Excel)</button><span class="note" id="mpb-msg"></span></div>'
+    +'<p class="note"><b>Template jadwal &amp; target</b> berisi jadwal dari unggahan terakhir TL tiap zona dan Target/Month + Target/Day hasil hitungan di bawah. Salesperson yang sudah tidak ada di jadwal TL tidak dimasukkan; salesperson baru dari TL ikut masuk. Setelah dicek, unggah lewat Checklist database bulan '+esc(mlab(mo))+' agar menjadi target resmi.</p>'
     +'<p class="note">Budget per salesperson = budget zona ÷ MPP zona ÷ 30 hari. MPP = salesperson yang sudah ada di jadwal '+esc(mlab(mo))+' (diunggah TL zonasi). Isi budget zona lalu tekan Simpan.</p>'
     +'<div class="sc"><table class="mpb-z"><thead><tr><th>Zonasi</th><th class="rt">Budget zona (Rp)</th><th class="rt">MPP</th><th class="rt">Budget/orang/bulan</th><th class="rt">Budget/orang/hari</th></tr></thead><tbody>'
-    +C.zs.map(z=>{ const x=C.Z[z]; return '<tr><td>'+esc(z)+(x.mpp?'':' <small style="color:#b4271c">jadwal belum diunggah</small>')+'</td><td class="rt"><input class="mpb-in" data-z="'+esc(z)+'" inputmode="numeric" value="'+(x.b?Math.round(x.b).toLocaleString('id-ID'):'')+'" placeholder="0"></td><td class="num rt">'+x.mpp+'</td><td class="num rt">'+(x.pm?rp(x.pm):'–')+'</td><td class="num rt"><b>'+(x.pd?rp(x.pd):'–')+'</b></td></tr>'; }).join('')
+    +C.zs.map(z=>{ const x=C.Z[z]; return '<tr><td>'+esc(z)+(x.mpp?(x.at?' <small class="mut">TL '+esc(x.at)+'</small>':''):' <small style="color:#b4271c">jadwal TL belum diunggah</small>')+'</td><td class="rt"><input class="mpb-in" data-z="'+esc(z)+'" inputmode="numeric" value="'+(x.b?Math.round(x.b).toLocaleString('id-ID'):'')+'" placeholder="0"></td><td class="num rt">'+x.mpp+'</td><td class="num rt">'+(x.pm?rp(x.pm):'–')+'</td><td class="num rt"><b>'+(x.pd?rp(x.pd):'–')+'</b></td></tr>'; }).join('')
     +'<tr class="tot"><td>Total</td><td class="num rt">'+rp(tb)+'</td><td class="num rt">'+C.mpp+'</td><td></td><td></td></tr></tbody></table></div>';
-  const rows=C.rows.map((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; return '<tr'+(x.has?'':' style="opacity:.5"')+'><td class="num mut">'+(i+1)+'</td><td>'+esc(e.id)+'</td><td>'+esc(e.name)+'</td><td>'+esc(e.zona||'–')+'</td><td>'+esc(e.brand?title(e.brand):'–')+'</td><td>'+esc(e.cat?title(e.cat):'–')+'</td>'
-    +'<td class="num rt">'+(x.has&&z.pm?rp(z.pm):x.has?'–':'<small>belum ada jadwal</small>')+'</td><td class="num rt"><b>'+(x.has&&z.pd?rp(z.pd):'–')+'</b></td><td class="num rt mut">'+(e.tpd?rp(e.tpd):'–')+'</td></tr>'; }).join('');
+  const rows=C.rows.map((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; return '<tr'+(x.has?'':' style="opacity:.55'+(x.st==='out'?';text-decoration:line-through':'')+'"')+'><td class="num mut">'+(i+1)+'</td><td>'+esc(e.id)+'</td><td>'+esc(e.name)+'</td><td>'+esc(e.zona||'–')+'</td><td>'+esc(e.brand?title(e.brand):'–')+'</td><td>'+esc(e.cat?title(e.cat):'–')+'</td>'
+    +'<td class="num rt">'+(x.has&&z.pm?rp(z.pm):x.has?'–':x.st==='out'?'<small style="text-decoration:none;display:inline-block">tidak ada di jadwal TL</small>':'<small>jadwal zona belum diunggah</small>')+'</td><td class="num rt"><b>'+(x.has&&z.pd?rp(z.pd):'–')+'</b></td><td class="num rt mut">'+(e.tpd?rp(e.tpd):'–')+'</td></tr>'; }).join('');
   kShow('Daftar MPP & budget · '+mlab(mo),[['MPP',String(C.mpp)],['Zona',String(C.zs.length)],['Total budget',rp(tb)]],
     head+'<div class="sc"><table class="mpb-t"><thead><tr><th>#</th><th>Salesperson ID</th><th>Salesperson Name</th><th>Zonasi</th><th>Master brand</th><th>Category</th><th class="rt">Budget/bulan</th><th class="rt">Budget/hari</th><th class="rt">Target/hari saat ini</th></tr></thead><tbody>'+rows+'</tbody></table></div>');
   $('kpop-per').textContent='Khusus admin · '+mlab(mo);
@@ -968,9 +972,19 @@ document.addEventListener('click',async e=>{ const t=e.target; if(!t||!t.closest
     const rows=Object.keys(MPB.bud).map(z=>({store_code:D.code,month:MPB.mo,zona:z,budget:+MPB.bud[z]||0,updated_at:new Date().toISOString()}));
     let err=null; try{ const r=await SB.from('zone_budget').upsert(rows,{onConflict:'store_code,month,zona'}); err=r.error; }catch(x){ err=x; }
     b.disabled=false; if(msg) msg.textContent=err?'Gagal menyimpan: '+(err.message||err):'✓ Budget zona tersimpan'; return; }
+  if(t.closest('#mpb-tpl')){ if(!window.XLSX) return; const C=mpbCalc(MPB.mo), mo=MPB.mo, y=+mo.slice(0,4), m=+mo.slice(5,7);
+    const z2=n=>String(n).padStart(2,'0'), dim=new Date(y,m,0).getDate(), ds=[...Array(dim)].map((_,i)=>y+'-'+z2(m)+'-'+z2(i+1)), at=new Map((SCH.dates||[]).map((d,i)=>[d,i]));
+    const keep=C.rows.filter(x=>x.st!=='out');  // hapus yang sudah tidak ada di jadwal TL, termasuk yang baru dari TL
+    const aoa=[['No','Sales ID','Nama','Master Brand','Category','Zonasi','Target/Month','Target/Day',...ds]];
+    keep.forEach((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; aoa.push([i+1,e.id,e.name,e.brand||'',e.cat||'',e.zona||'',x.has?Math.round(z.pm||0):0,x.has?Math.round(z.pd||0):0,...ds.map(d=>at.has(d)?String((e.c||[])[at.get(d)]||''):'')]); });
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Jadwal '+CKMON[m-1]+' '+y);
+    const out=XLSX.write(wb,{bookType:'xlsx',type:'array'}); await saveBlob(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'jadwal-target-'+mo+'.xlsx');
+    const wait=C.zs.filter(z=>!C.Z[z].mpp), nob=C.zs.filter(z=>C.Z[z].mpp&&!C.Z[z].b), out_=C.rows.filter(x=>x.st==='out').length, msg=$('mpb-msg');
+    if(msg) msg.textContent='Template diunduh: '+keep.length+' salesperson'+(out_?', '+out_+' yang keluar tidak dimasukkan':'')+(wait.length?'. Jadwal TL belum ada: '+wait.join(', '):'')+(nob.length?'. Budget zona belum diisi: '+nob.join(', '):'')+'.';
+    return; }
   if(t.closest('#mpb-xlsx')){ if(!window.XLSX) return; const C=mpbCalc(MPB.mo), mo=MPB.mo;
-    const aoa=[['Salesperson ID','Salesperson Name','Zonasi','Master brand','Category','Ada jadwal','Budget zona','MPP zona','Budget/bulan','Budget/hari','Target/hari saat ini']];
-    C.rows.forEach(x=>{ const e=x.e, z=C.Z[e.zona]||{}; aoa.push([e.id,e.name,e.zona||'',e.brand||'',e.cat||'',x.has?'Ya':'Belum',z.b||0,z.mpp||0,x.has?Math.round(z.pm||0):0,x.has?Math.round(z.pd||0):0,e.tpd||0]); });
+    const aoa=[['Salesperson ID','Salesperson Name','Zonasi','Master brand','Category','Status jadwal','Budget zona','MPP zona','Budget/bulan','Budget/hari','Target/hari saat ini']];
+    C.rows.forEach(x=>{ const e=x.e, z=C.Z[e.zona]||{}; aoa.push([e.id,e.name,e.zona||'',e.brand||'',e.cat||'',x.st==='in'?'Ada':x.st==='out'?'Tidak ada di jadwal TL':'Zona belum diunggah',z.b||0,z.mpp||0,x.has?Math.round(z.pm||0):0,x.has?Math.round(z.pd||0):0,e.tpd||0]); });
     const zs=[['Zonasi','Budget zona','MPP','Budget/orang/bulan','Budget/orang/hari']]; C.zs.forEach(z=>{ const x=C.Z[z]; zs.push([z,x.b,x.mpp,Math.round(x.pm),Math.round(x.pd)]); });
     const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Daftar MPP'); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(zs),'Budget zona');
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'}); await saveBlob(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'daftar-mpp-budget-'+mo+'.xlsx'); }
