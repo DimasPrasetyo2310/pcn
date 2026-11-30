@@ -944,6 +944,14 @@ async function mpbOpen(mo){
   if(!mo){ mo=ms.slice().reverse().find(m=>{ const c=(()=>{ const idx=[]; SCH.dates.forEach((d,i)=>{ if(d.slice(0,7)===m) idx.push(i); }); return SCH.people.some(e=>idx.some(i=>String((e.c||[])[i]||'').trim()!=='')); })(); return c; })||ms[ms.length-1]; }
   MPB.mo=mo; MPB.bud={};
   try{ const {data}=await SB.from('zone_budget').select('zona,budget').eq('store_code',D.code).eq('month',mo); (data||[]).forEach(r=>{ MPB.bud[r.zona]=+r.budget; }); }catch(e){}
+  // Zona yang belum diisi: ambil otomatis dari file budget tahunan (store_budget_monthly, per category)
+  MPB.auto=[];
+  if(['ZONA 1','ZONA 2','ZONA 3','ZONA 4','ZONA 5'].some(z=>!(MPB.bud[z]>0))){
+    const ZC={'FLOORING AND WALL':'ZONA 1','BATHROOM':'ZONA 2','PLUMBING':'ZONA 2','APPLIANCES':'ZONA 3','ELECTRICAL AND LIGHTING':'ZONA 3','HOUSEWARE & HOBBIES':'ZONA 3','KITCHEN':'ZONA 3','BUILDING MATERIAL':'ZONA 4','DOORS AND WINDOWS':'ZONA 4','HARDWARE':'ZONA 4','PAINT AND SUNDRIES':'ZONA 5','TOOLS':'ZONA 5'};
+    try{ const {data}=await SB.from('store_budget_monthly').select('category,budget').eq('store_code',D.code).eq('year',+mo.slice(0,4)).eq('month',+mo.slice(5,7));
+      const add={}; (data||[]).forEach(r=>{ const z=ZC[String(r.category||'').trim().toUpperCase()]; if(z) add[z]=(add[z]||0)+(+r.budget||0); });
+      Object.keys(add).forEach(z=>{ if(!(MPB.bud[z]>0)&&add[z]>0){ MPB.bud[z]=Math.round(add[z]); MPB.auto.push(z); } }); }catch(e){}
+  }
   mpbDraw();
 }
 function mpbDraw(){
@@ -952,7 +960,7 @@ function mpbDraw(){
   const head='<div class="mpb-top"><label>Bulan <select id="mpb-mo">'+ms.map(m=>'<option value="'+m+'"'+(m===mo?' selected':'')+'>'+mlab(m)+'</option>').join('')+'</select></label>'
     +'<button type="button" class="btn sm" id="mpb-save">Simpan budget zona</button><button type="button" class="btn sm" id="mpb-tpl">Unduh template jadwal &amp; target</button><button type="button" class="btn sm" id="mpb-xlsx">Unduh daftar (Excel)</button><span class="note" id="mpb-msg"></span></div>'
     +'<p class="note"><b>Template jadwal &amp; target</b> berisi jadwal dari unggahan terakhir TL tiap zona dan Target/Month + Target/Day hasil hitungan di bawah. Salesperson yang sudah tidak ada di jadwal TL tidak dimasukkan; salesperson baru dari TL ikut masuk. Setelah dicek, unggah lewat Checklist database bulan '+esc(mlab(mo))+' agar menjadi target resmi.</p>'
-    +'<p class="note">Budget per salesperson = budget zona ÷ MPP zona ÷ 30 hari. MPP = salesperson yang sudah ada di jadwal '+esc(mlab(mo))+' (diunggah TL zonasi). Isi budget zona lalu tekan Simpan.</p>'
+    +'<p class="note">Budget per salesperson = budget zona ÷ MPP zona ÷ 30 hari. MPP = salesperson yang sudah ada di jadwal '+esc(mlab(mo))+' (diunggah TL zonasi). Isi budget zona lalu tekan Simpan.</p>'+((MPB.auto&&MPB.auto.length)?'<p class="note" style="color:#a86a00">Budget '+esc(MPB.auto.join(', '))+' diambil otomatis dari file budget tahunan (per category). Tekan Simpan budget zona untuk menyimpannya.</p>':'')
     +'<div class="sc"><table class="mpb-z"><thead><tr><th>Zonasi</th><th class="rt">Budget zona (Rp)</th><th class="rt">MPP</th><th class="rt">Budget/orang/bulan</th><th class="rt">Budget/orang/hari</th></tr></thead><tbody>'
     +C.zs.map(z=>{ const x=C.Z[z]; return '<tr><td>'+esc(z)+(x.mpp?(x.at?' <small class="mut">TL '+esc(x.at)+'</small>':''):' <small style="color:#b4271c">jadwal TL belum diunggah</small>')+'</td><td class="rt"><input class="mpb-in" data-z="'+esc(z)+'" inputmode="numeric" value="'+(x.b?Math.round(x.b).toLocaleString('id-ID'):'')+'" placeholder="0"></td><td class="num rt">'+x.mpp+'</td><td class="num rt">'+(x.pm?rp(x.pm):'–')+'</td><td class="num rt"><b>'+(x.pd?rp(x.pd):'–')+'</b></td></tr>'; }).join('')
     +'<tr class="tot"><td>Total</td><td class="num rt">'+rp(tb)+'</td><td class="num rt">'+C.mpp+'</td><td></td><td></td></tr></tbody></table></div>';
