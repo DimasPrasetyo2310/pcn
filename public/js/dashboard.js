@@ -873,7 +873,7 @@ async function spLoadRole(email){
   spMgr=!!m; spJab=m?(m.jabatan||'Manager'):'';
   if(m&&$('who-role')) $('who-role').textContent=spJab; else if(canWrite===true&&$('who-role')) $('who-role').textContent='Team Leader';
   try{ const { data:st } = await SB.rpc('sp_pin_status'); pinInfo=st||null; }catch(e){ pinInfo=null; }
-  if(pinInfo&&pinInfo.role==='admin'){ pinLinkBadge(); pwAdmBadge(); const pa=$('pw-adm'); if(pa) pa.hidden=false;
+  if(pinInfo&&pinInfo.role==='admin'){ pinLinkBadge(); pwAdmBadge(); const pa=$('pw-adm'); if(pa) pa.hidden=false; const mb=$('mpb-adm'); if(mb) mb.hidden=false;
     // Dibuka dari link WhatsApp: langsung tampilkan daftar persetujuan
     let op=location.hash; try{ if(!/^#reset-/.test(op)) op=sessionStorage.getItem('mitra10_open')||''; sessionStorage.removeItem('mitra10_open'); }catch(e){}
     if(op==='#reset-pin') pinLinkAdmin(); else if(op==='#reset-akun') pwAdmin();
@@ -923,6 +923,58 @@ async function pinLinkBadge(){ const b=$('pin-sl'); if(!b||!SB) return; let n=0;
   try{ const r=await SB.rpc('sp_link_pin_list',{p_store:D.code}); if(r.data&&r.data.ok&&r.data.admin) n=Object.keys(r.data.req||{}).length; }catch(e){}
   b.textContent='PIN link salesperson'+(n?' · '+n+' minta reset':''); b.style.background=n?'#fdeae8':''; b.style.borderColor=n?'#ee9d96':''; b.style.color=n?'#b4271c':''; }
 // Akun & password tim (khusus admin): status akun, permintaan lupa password, password sementara
+// ---- Daftar MPP & budget (khusus admin) ----
+// Budget per salesperson = budget zona ÷ MPP zona ÷ 30 hari. MPP = salesperson yang punya jadwal di bulan itu
+// (jadwal per zona yang sudah diunggah TL). Budget zona per bulan disimpan di tabel zone_budget.
+let MPB={mo:'',bud:{}};
+function mpbMonths(){ return [...new Set((SCH.dates||[]).map(d=>d.slice(0,7)))].sort(); }
+function mpbCalc(mo){
+  const idx=[]; (SCH.dates||[]).forEach((d,i)=>{ if(d.slice(0,7)===mo) idx.push(i); });
+  const ppl=(SCH.people||[]).map(e=>({e, has:idx.some(i=>String((e.c||[])[i]||'').trim()!=='')}));
+  const zs=[...new Set(ppl.map(x=>x.e.zona).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
+  const Z={}; zs.forEach(z=>{ const mpp=ppl.filter(x=>x.has&&x.e.zona===z).length, b=+MPB.bud[z]||0; Z[z]={mpp,b,pm:mpp&&b?b/mpp:0,pd:mpp&&b?b/mpp/30:0}; });
+  const rows=ppl.slice().sort((a,b)=>(b.has-a.has)||String(a.e.zona).localeCompare(String(b.e.zona),'id',{numeric:true})||String(a.e.name).localeCompare(String(b.e.name)));
+  return {zs,Z,rows,mpp:ppl.filter(x=>x.has).length};
+}
+async function mpbOpen(mo){
+  const ms=mpbMonths(); if(!ms.length){ kShow('Daftar MPP & budget',[],'<p class="note" style="padding:14px 4px">Belum ada jadwal.</p>'); return; }
+  if(!mo){ mo=ms.slice().reverse().find(m=>{ const c=(()=>{ const idx=[]; SCH.dates.forEach((d,i)=>{ if(d.slice(0,7)===m) idx.push(i); }); return SCH.people.some(e=>idx.some(i=>String((e.c||[])[i]||'').trim()!=='')); })(); return c; })||ms[ms.length-1]; }
+  MPB.mo=mo; MPB.bud={};
+  try{ const {data}=await SB.from('zone_budget').select('zona,budget').eq('store_code',D.code).eq('month',mo); (data||[]).forEach(r=>{ MPB.bud[r.zona]=+r.budget; }); }catch(e){}
+  mpbDraw();
+}
+function mpbDraw(){
+  const mo=MPB.mo, ms=mpbMonths(), C=mpbCalc(mo), mlab=m=>MONFULL[+m.slice(5,7)-1]+' '+m.slice(0,4);
+  const tb=C.zs.reduce((a,z)=>a+C.Z[z].b,0);
+  const head='<div class="mpb-top"><label>Bulan <select id="mpb-mo">'+ms.map(m=>'<option value="'+m+'"'+(m===mo?' selected':'')+'>'+mlab(m)+'</option>').join('')+'</select></label>'
+    +'<button type="button" class="btn sm" id="mpb-save">Simpan budget zona</button><button type="button" class="btn sm" id="mpb-xlsx">Unduh Excel</button><span class="note" id="mpb-msg"></span></div>'
+    +'<p class="note">Budget per salesperson = budget zona ÷ MPP zona ÷ 30 hari. MPP = salesperson yang sudah ada di jadwal '+esc(mlab(mo))+' (diunggah TL zonasi). Isi budget zona lalu tekan Simpan.</p>'
+    +'<div class="sc"><table class="mpb-z"><thead><tr><th>Zonasi</th><th class="rt">Budget zona (Rp)</th><th class="rt">MPP</th><th class="rt">Budget/orang/bulan</th><th class="rt">Budget/orang/hari</th></tr></thead><tbody>'
+    +C.zs.map(z=>{ const x=C.Z[z]; return '<tr><td>'+esc(z)+(x.mpp?'':' <small style="color:#b4271c">jadwal belum diunggah</small>')+'</td><td class="rt"><input class="mpb-in" data-z="'+esc(z)+'" inputmode="numeric" value="'+(x.b?Math.round(x.b).toLocaleString('id-ID'):'')+'" placeholder="0"></td><td class="num rt">'+x.mpp+'</td><td class="num rt">'+(x.pm?rp(x.pm):'–')+'</td><td class="num rt"><b>'+(x.pd?rp(x.pd):'–')+'</b></td></tr>'; }).join('')
+    +'<tr class="tot"><td>Total</td><td class="num rt">'+rp(tb)+'</td><td class="num rt">'+C.mpp+'</td><td></td><td></td></tr></tbody></table></div>';
+  const rows=C.rows.map((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; return '<tr'+(x.has?'':' style="opacity:.5"')+'><td class="num mut">'+(i+1)+'</td><td>'+esc(e.id)+'</td><td>'+esc(e.name)+'</td><td>'+esc(e.zona||'–')+'</td><td>'+esc(e.brand?title(e.brand):'–')+'</td><td>'+esc(e.cat?title(e.cat):'–')+'</td>'
+    +'<td class="num rt">'+(x.has&&z.pm?rp(z.pm):x.has?'–':'<small>belum ada jadwal</small>')+'</td><td class="num rt"><b>'+(x.has&&z.pd?rp(z.pd):'–')+'</b></td><td class="num rt mut">'+(e.tpd?rp(e.tpd):'–')+'</td></tr>'; }).join('');
+  kShow('Daftar MPP & budget · '+mlab(mo),[['MPP',String(C.mpp)],['Zona',String(C.zs.length)],['Total budget',rp(tb)]],
+    head+'<div class="sc"><table class="mpb-t"><thead><tr><th>#</th><th>Salesperson ID</th><th>Salesperson Name</th><th>Zonasi</th><th>Master brand</th><th>Category</th><th class="rt">Budget/bulan</th><th class="rt">Budget/hari</th><th class="rt">Target/hari saat ini</th></tr></thead><tbody>'+rows+'</tbody></table></div>');
+  $('kpop-per').textContent='Khusus admin · '+mlab(mo);
+}
+document.addEventListener('input',e=>{ const t=e.target; if(!t.classList||!t.classList.contains('mpb-in')) return;
+  const v=+(t.value.replace(/[^0-9]/g,''))||0; MPB.bud[t.dataset.z]=v; const pos=t.selectionStart, len=t.value.length;
+  clearTimeout(MPB._t); MPB._t=setTimeout(()=>{ const z=t.dataset.z; mpbDraw(); const n=document.querySelector('.mpb-in[data-z="'+CSS.escape(z)+'"]'); if(n){ n.focus(); const p=Math.max(0,n.value.length-(len-pos)); try{ n.setSelectionRange(p,p); }catch(x){} } },700); });
+document.addEventListener('change',e=>{ if(e.target&&e.target.id==='mpb-mo') mpbOpen(e.target.value); });
+document.addEventListener('click',async e=>{ const t=e.target; if(!t||!t.closest) return;
+  if(t.closest('#mpb-adm')) return mpbOpen();
+  if(t.closest('#mpb-save')){ const b=t.closest('#mpb-save'), msg=$('mpb-msg'); b.disabled=true;
+    const rows=Object.keys(MPB.bud).map(z=>({store_code:D.code,month:MPB.mo,zona:z,budget:+MPB.bud[z]||0,updated_at:new Date().toISOString()}));
+    let err=null; try{ const r=await SB.from('zone_budget').upsert(rows,{onConflict:'store_code,month,zona'}); err=r.error; }catch(x){ err=x; }
+    b.disabled=false; if(msg) msg.textContent=err?'Gagal menyimpan: '+(err.message||err):'✓ Budget zona tersimpan'; return; }
+  if(t.closest('#mpb-xlsx')){ if(!window.XLSX) return; const C=mpbCalc(MPB.mo), mo=MPB.mo;
+    const aoa=[['Salesperson ID','Salesperson Name','Zonasi','Master brand','Category','Ada jadwal','Budget zona','MPP zona','Budget/bulan','Budget/hari','Target/hari saat ini']];
+    C.rows.forEach(x=>{ const e=x.e, z=C.Z[e.zona]||{}; aoa.push([e.id,e.name,e.zona||'',e.brand||'',e.cat||'',x.has?'Ya':'Belum',z.b||0,z.mpp||0,x.has?Math.round(z.pm||0):0,x.has?Math.round(z.pd||0):0,e.tpd||0]); });
+    const zs=[['Zonasi','Budget zona','MPP','Budget/orang/bulan','Budget/orang/hari']]; C.zs.forEach(z=>{ const x=C.Z[z]; zs.push([z,x.b,x.mpp,Math.round(x.pm),Math.round(x.pd)]); });
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Daftar MPP'); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(zs),'Budget zona');
+    const out=XLSX.write(wb,{bookType:'xlsx',type:'array'}); await saveBlob(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'daftar-mpp-budget-'+mo+'.xlsx'); }
+});
 async function pwAdmBadge(){ const b=$('pw-adm'); if(!b||!SB) return; let n=0;
   try{ const r=await SB.rpc('pw_admin_list'); if(r.data&&r.data.ok) n=(r.data.rows||[]).filter(x=>x.req_at).length; }catch(e){}
   b.textContent='Akun & password tim'+(n?' · '+n+' lupa password':''); b.style.background=n?'#fdeae8':''; b.style.borderColor=n?'#ee9d96':''; b.style.color=n?'#b4271c':''; }

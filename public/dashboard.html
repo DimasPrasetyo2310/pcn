@@ -285,7 +285,8 @@ body{background:#e8edf5}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100%}}
 </style>
 <style>.lchip{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:600;margin:1px 2px 1px 0;white-space:nowrap}.lchip.sel{background:#e4eefc;color:#1f5fbf}.lchip.wh{background:#ffefd9;color:#a45a00}.lchip.nil{background:#fde3e0;color:#b4271c}.lchip.oth{background:#eceff5;color:#4a5a78}</style>
-<style>.pinreq{border:1.5px solid #ee9d96;background:#fdf3f2;border-radius:10px;padding:8px 10px;margin:8px 0}.pinreq>b{color:#b4271c;font-size:13.5px}</style>
+<style>.mpb-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px}.mpb-top select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px}.mpb-in{width:150px;text-align:right;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:7px}table.mpb-z,table.mpb-t{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 12px}table.mpb-z th,table.mpb-z td,table.mpb-t th,table.mpb-t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}table.mpb-z .rt,table.mpb-t .rt{text-align:right}table.mpb-z tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+.pinreq{border:1.5px solid #ee9d96;background:#fdf3f2;border-radius:10px;padding:8px 10px;margin:8px 0}.pinreq>b{color:#b4271c;font-size:13.5px}</style>
 </head>
 <body>
 
@@ -406,7 +407,7 @@ body{background:#e8edf5}
   </section>
 
     <section class="card" id="sp-card">
-      <div class="hd"><div><h2>Tampilan salesperson (validasi)</h2><p class="hint">Daftar salesperson per tanggal: budget, actual, dan approval TL / MOD.</p><div id="sp-pinbtns" data-noshot style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" hidden><button class="btn sm" id="pin-chg" type="button">Ganti PIN saya</button><button class="btn sm" id="pin-adm" type="button" hidden>Atur PIN tim</button><button class="btn sm" id="pin-sl" type="button">PIN link salesperson</button><button class="btn sm" id="pw-adm" type="button" hidden>Akun &amp; password tim</button><span class="note" id="pin-note" style="color:#b4271c"></span></div></div>
+      <div class="hd"><div><h2>Tampilan salesperson (validasi)</h2><p class="hint">Daftar salesperson per tanggal: budget, actual, dan approval TL / MOD.</p><div id="sp-pinbtns" data-noshot style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" hidden><button class="btn sm" id="pin-chg" type="button">Ganti PIN saya</button><button class="btn sm" id="pin-adm" type="button" hidden>Atur PIN tim</button><button class="btn sm" id="pin-sl" type="button">PIN link salesperson</button><button class="btn sm" id="pw-adm" type="button" hidden>Akun &amp; password tim</button><button class="btn sm" id="mpb-adm" type="button" hidden>Daftar MPP &amp; budget</button><span class="note" id="pin-note" style="color:#b4271c"></span></div></div>
         <div class="ctl"><button type="button" class="btn" id="sp-shot" data-noshot title="Salin gambar HD ke clipboard, lalu tempel di WhatsApp">📷 Print screen</button><select id="sp-zona" aria-label="Filter zonasi"></select><details class="spms" id="sp-shiftbox"><summary id="sp-shifts" aria-label="Filter shift (boleh pilih lebih dari satu)">Semua shift</summary><div class="spml" id="sp-shiftl"></div></details><input type="date" id="sp-date" aria-label="Pilih tanggal (kalender)"><button type="button" class="btn" id="sp-dnow" data-noshot title="Kembali ke tanggal data terbaru">Terbaru</button><select id="sp-sel" aria-label="Pilih salesperson" hidden></select></div></div>
       <div id="sp-list" style="margin-bottom:14px"></div>
       <div id="sp-body" hidden></div>
