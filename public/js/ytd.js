@@ -376,6 +376,7 @@ $('upfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
     CAN_WRITE=roleRow.role==='admin'||roleRow.role==='editor';
     ME=session.user.email||'';$('who-name').textContent=ME;$('who-role').textContent=roleRow.role;$('btn-up').hidden=!CAN_WRITE;
     if(window.startPresence) try{startPresence(SB,ME,roleRow.role,'Penjualan YTD')}catch(e){}
+    if(!(await ytdAkses(SB))){ try{indexedDB.deleteDatabase('pcn-ytd')}catch(e){} bootMsg('Halaman YTD hanya untuk Store Manager, Asst Manager, dan admin.',true); return; }
     $('boot-msg').textContent='Memuat data YTD…';
     const txt=await readPack('main');
     if(!txt){bootMsg(CAN_WRITE?'Data YTD belum diunggah. Klik "Unggah data YTD" lalu pilih file data YTD (.json.gz).':'Data YTD belum diunggah. Minta admin atau editor mengunggahnya.',true);$('boot-up').hidden=!CAN_WRITE;return}

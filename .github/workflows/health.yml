@@ -33,5 +33,7 @@ jobs:
         run: node tests/bulan.js
       - name: Tes jeda Order Movement
         run: node tests/movement.js
+      - name: Tes akses halaman YTD
+        run: node tests/akses.js
       - name: Smoke test semua halaman
         run: node tests/smoke.js
