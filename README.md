@@ -67,6 +67,7 @@ Tombol "Mode presentasi" di `monitoring.html` (`js/mtd_ppt.js`, `ytd_ppt.css`, `
 - `node tests/smoke.js` memuat semua halaman di Chromium dengan Supabase palsu dan gagal bila ada error JS.
 - `node tests/hemat.js` memastikan data hanya diunduh ulang bila berubah (`public/js/hemat.js`).
 - `node tests/bulan.js` memastikan pergantian bulan: histori yang sudah dihapus tidak tampil dan MTD hanya menghitung bulan berjalan (halaman salesperson dan link tim).
+- Halaman YTD hanya tampil untuk admin, Store Manager, dan Asst Manager (`public/js/akses.js`, diuji `node tests/akses.js`). Ini penyaring tampilan; hak baca database tidak berubah.
 - Workflow `Pemeriksaan kesehatan dashboard` menjalankan keduanya di setiap push, PR, dan setiap hari.
 
 ### Edit teks presentasi (YTD & MTD)
