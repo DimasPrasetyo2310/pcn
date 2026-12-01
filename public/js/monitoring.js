@@ -1041,7 +1041,7 @@ async function kcSalper(days){
   if(KCSP.has(key)) return KCSP.get(key);
   const p=(async()=>{
     if(!SB) return null;
-    if(!KCSCH){const {data}=await SB.from('dashboard_schedule').select('doc').eq('store_code',STORE).maybeSingle();KCSCH=data&&data.doc||{}}
+    if(!KCSCH){const {data}=await jadwal(SB,STORE);KCSCH=data&&data.doc||{}}
     const {data:ps,error:pe}=await SB.rpc('person_sales',{p_store:STORE,p_days:days});
     if(pe) throw pe;
     const SPS=new Map((ps||[]).map(r=>[r.id,+r.sales||0]));
@@ -1378,7 +1378,7 @@ async function renderWa(){
     if(SB){try{const {data:sp}=await SB.rpc('salper_day_counts',{p_store:STORE,p_date:d});const x=Array.isArray(sp)?sp[0]:sp;
       if(x&&x.all_salper>0){x.src='penjualan';
         // total salper = salesperson yang terjadwal masuk (S/P/M) di jadwal project salesperson
-        try{const {data:sc}=await SB.from('dashboard_schedule').select('doc').eq('store_code',STORE).maybeSingle();const doc=sc&&sc.doc,i=doc&&Array.isArray(doc.dates)?doc.dates.indexOf(d):-1;
+        try{const {data:sc}=await jadwal(SB,STORE);const doc=sc&&sc.doc,i=doc&&Array.isArray(doc.dates)?doc.dates.indexOf(d):-1;
           if(i>=0&&Array.isArray(doc.people)){const RS=['S10005-0000000706','S10005-0000000517','S10005-0000000704'];const c=doc.people.filter(e=>!RS.includes(e.id)&&/^[SPM](?:[\/.].*)?$/.test(String((e.c||[])[i]||''))).length;if(c>0){x.all_salper=c;x.src='jadwal'}}}catch(e2){}
         if(WAD===d)WSP=x}}catch(e){}}
     if(SB){try{const {data}=await SB.from('store_report_manual').select('*').eq('store_code',STORE).eq('report_date',d).maybeSingle();

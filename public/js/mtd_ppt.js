@@ -65,7 +65,7 @@ async function load(){
   const [pk,sp,sch,bud,ph,pln]=await Promise.all([
     S.rpc('mtd_pack',{p_store:STORE,p_from:from,p_to:to}),
     S.rpc('sp_mtd',{p_store:STORE,p_from:from,p_to:to}),
-    S.from('dashboard_schedule').select('doc').eq('store_code',STORE).maybeSingle(),
+    jadwal(S,STORE),
     S.from('store_budget_monthly').select('category,budget').eq('store_code',STORE).eq('year',y).eq('month',m),
     S.from('store_budget_phasing').select('phase_date,pct').eq('store_code',STORE).gte('phase_date',from).lte('phase_date',MONTH+'-'+pad(lastDay(y,m))),
     S.from('store_ytd_review').select('dataset,rows').eq('store_code',STORE).like('dataset','mtd%:'+MONTH+':%')]);

@@ -24,7 +24,7 @@
 
   let SCH=null;
   async function names(){ if(SCH) return SCH; SCH={};
-    try{ const {data}=await SB.from('dashboard_schedule').select('doc').eq('store_code',STORE).maybeSingle();
+    try{ const {data}=await jadwal(SB,STORE);
       ((data&&data.doc&&data.doc.people)||[]).forEach(p=>{ SCH[String(p.id||'').toUpperCase()]={name:p.name||p.id,zona:p.zona||''}; }); }catch(e){}
     return SCH; }
 

@@ -1,6 +1,6 @@
 // Tes hemat egress: data hanya diunduh bila berubah (public/js/hemat.js).
 const assert=require('assert');
-const {daysSync,docSync,packRead}=require('../public/js/hemat.js');
+const {daysSync,docSync,packRead,jadwal}=require('../public/js/hemat.js');
 
 function server(rows){
   const log=[];
@@ -11,6 +11,16 @@ function server(rows){
 const row=(d,u,v)=>({sale_date:d,uploaded_at:u,doc:{v}});
 
 const tests={
+ async 'jadwal bersama: bentuk sama dengan maybeSingle, dokumen diunduh sekali selama tak berubah'(){
+  const log=[]; let u='a';
+  const SB={from:()=>({select:c=>({eq:()=>({maybeSingle:async()=>{log.push(c);return {data:c==='uploaded_at'?{uploaded_at:u}:{uploaded_at:u,doc:{v:u}},error:null}}})})})};
+  assert.deepStrictEqual(await jadwal(SB,'10005'),{data:{doc:{v:'a'}},error:null});
+  assert.deepStrictEqual(await jadwal(SB,'10005'),{data:{doc:{v:'a'}},error:null});
+  assert.strictEqual(log.filter(c=>c!=='uploaded_at').length,1);
+  u='b';
+  assert.deepStrictEqual((await jadwal(SB,'10005')).data,{doc:{v:'b'}});
+  assert.strictEqual(log.filter(c=>c!=='uploaded_at').length,2);
+ },
  async 'dashboard_days: pertama unduh semua, lalu tidak mengunduh bila tak berubah'(){
   const s=server([row('2026-12-01','a',1),row('2026-12-02','a',2)]), sync=daysSync(s.stamps,s.docs);
   assert.deepStrictEqual((await sync()).days,{'2026-12-01':{v:1},'2026-12-02':{v:2}});

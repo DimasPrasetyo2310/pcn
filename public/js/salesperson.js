@@ -252,7 +252,7 @@ function apPin(on,k){
 let MVD=null, MVSEL='', MVF='all', mvAt=0, mvBusy=false;
 const mvq=v=>nf.format(Math.round((Number(v)||0)*100)/100);
 async function mvLoad(force){
-  if(!SB||!CODE||mvBusy) return; if(!force&&Date.now()-mvAt<120000) return;
+  if(!SB||!CODE||mvBusy) return; if(!force&&Date.now()-mvAt<600000) return;
   mvBusy=true; mvAt=Date.now();
   try{ const {data}=await SB.rpc('sp_mv_view',{p_key:KEY,p_code:CODE}); if(data&&data.ok){ MVD=data.days||[]; } }catch(e){}
   mvBusy=false; mvRender();
@@ -399,7 +399,7 @@ function init(){
       t.textContent=ok?'Kode '+id+' disalin. Tempel di kolom Username Ots, lalu isi password.':'Username Ots Anda: '+id; t.hidden=false; clearTimeout(t._h); t._h=setTimeout(()=>{t.hidden=true},6000); };
     try{ navigator.clipboard.writeText(id).then(()=>done(true),()=>done(false)); }catch(e){ done(false); } });
   $('switch').addEventListener('click',()=>{ if(CODE){ SB.rpc('sp_pin_logout',{p_key:KEY,p_token:CODE}).then(()=>{},()=>{}); } lsSet(TKEY,''); lsSet(SKEY,''); try{sessionStorage.removeItem(SKEY)}catch(e){} CODE='';TYPED='';pinReset();$('code').value='';showErr('');showLogin()});
-  $('reload').addEventListener('click',()=>load(CODE,false));
+  $('reload').addEventListener('click',()=>{mvAt=0;load(CODE,false)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CODE&&!$('view').hidden)load(CODE,false)});
   const tok=lsGet(TKEY), typed=lsGet(SKEY); TYPED=typed; if(typed) $('code').value=typed;
   if(tok) load(tok,true); else if(typed) pinStart(typed); else $('code').focus();
