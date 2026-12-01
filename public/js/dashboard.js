@@ -2004,6 +2004,11 @@ async function licCheck(){
 }
 const bootMsg=(t,showOut)=>{ $('boot-msg').textContent=t; $('boot-out').hidden=!showOut; bootEl.hidden=false; appEl.hidden=true; $('psdock').hidden=true; };
 const toLogin=()=>{ try{sessionStorage.setItem('mitra10_next','dashboard.html'); if(/^#reset-(pin|akun)$/.test(location.hash)) sessionStorage.setItem('mitra10_open',location.hash);}catch(e){} location.replace('login.html?next=dashboard.html'); };
+// Hemat egress: yang diunduh hanya tanggal / jadwal yang uploaded_at-nya berubah (lihat js/hemat.js).
+const qDays=cols=>SB.from('dashboard_days').select(cols).eq('store_code',D.code).order('sale_date');
+const qSched=cols=>SB.from('dashboard_schedule').select(cols).eq('store_code',D.code).maybeSingle();
+const syncDays=daysSync(()=>qDays('sale_date,uploaded_at'), need=>need.length>100?qDays('sale_date,uploaded_at,doc'):qDays('sale_date,uploaded_at,doc').in('sale_date',need));
+const syncSched=docSync(()=>qSched('uploaded_at'), ()=>qSched('uploaded_at,doc'));
 async function loadAll(){
   if(!SB) return;
   if(TIM){
@@ -2013,13 +2018,9 @@ async function loadAll(){
     const o={}; (data.days||[]).forEach(r=>{ if(r.doc) o[r.sale_date]=r.doc; });
     dbOverlay=o; dbSchedDoc=data.sched||null; dbReady=true; rebuild(false); return;
   }
-  const [d,s]=await Promise.all([
-    SB.from('dashboard_days').select('sale_date,doc').eq('store_code',D.code).order('sale_date'),
-    SB.from('dashboard_schedule').select('doc').eq('store_code',D.code).maybeSingle()
-  ]);
+  const [d,s]=await Promise.all([syncDays(), syncSched()]);
   if(d.error||s.error){ dbReady=false; setStatus('Data tidak bisa dibaca. '+dbErr(d.error||s.error),'warn'); renderDataBar(); return; }
-  const o={}; (d.data||[]).forEach(r=>{ if(r.doc) o[r.sale_date]=r.doc; });
-  dbOverlay=o; dbSchedDoc=(s.data&&s.data.doc)||null; dbReady=true; rebuild(false);
+  dbOverlay=d.days; dbSchedDoc=s.doc; dbReady=true; rebuild(false);
 }
 let reloadT=0; const reloadSoon=()=>{ clearTimeout(reloadT); reloadT=setTimeout(()=>{ if(!busy) loadAll(); },500); };
 function applyWrite(){ $('upload').hidden=!canWrite; $('manage').hidden=!canWrite; renderDataBar(); }
@@ -2032,7 +2033,7 @@ async function boot(){
     canWrite=false; await loadAll();
     if(dbReady){ bootEl.hidden=true; appEl.hidden=false; $('psdock').hidden=false; applyWrite(); }
     const refreshT=()=>{ if(!busy && !document.hidden) loadAll(); };
-    setInterval(refreshT,45000); document.addEventListener('visibilitychange',refreshT); addEventListener('focus',refreshT);
+    setInterval(refreshT,120000); document.addEventListener('visibilitychange',refreshT); addEventListener('focus',refreshT);
     return;
   }
   const { data:{ session } } = await SB.auth.getSession();
@@ -2060,7 +2061,7 @@ async function boot(){
   document.addEventListener('visibilitychange',refresh);
   addEventListener('focus',refresh);
 }
-const signOut=async()=>{ try{ if(SB) await SB.auth.signOut(); }catch(e){} try{sessionStorage.clear()}catch(e){} location.replace('index.html'); };
+const signOut=async()=>{ try{ if(SB) await SB.auth.signOut(); }catch(e){} try{sessionStorage.clear()}catch(e){} try{indexedDB.deleteDatabase('pcn-ytd')}catch(e){} location.replace('index.html'); };
 $('logout').addEventListener('click',signOut); $('boot-out').addEventListener('click',signOut);
 boot().catch(e=>bootMsg('Gagal memulai: '+(e&&e.message||e),true));
 

@@ -27,5 +27,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Pemeriksa sintaks dan identifier
         run: node tests/undef.js public
+      - name: Tes hemat egress
+        run: node tests/hemat.js
       - name: Smoke test semua halaman
         run: node tests/smoke.js

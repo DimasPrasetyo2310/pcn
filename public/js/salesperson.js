@@ -184,7 +184,7 @@ async function load(code,fromForm){
     render(r);
     mvLoad(fromForm);
     clearInterval(timer);
-    timer=setInterval(()=>{if(!document.hidden)load(CODE,false)},30000);
+    timer=setInterval(()=>{if(!document.hidden)load(CODE,false)},120000);
   }catch(e){
     try{console.error('sp',e)}catch(_){}
     if(fromForm||$('view').hidden){showLogin();showErr('Gagal terhubung. Periksa internet Anda lalu coba lagi.')}
