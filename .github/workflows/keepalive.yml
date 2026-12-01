@@ -16,6 +16,7 @@ jobs:
         run: |
           URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' public/config.js | head -1)
           KEY=$(grep -o 'sb_publishable_[A-Za-z0-9_-]*' public/config.js | head -1)
-          CODE=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/store_daily?select=sale_date&limit=1" -H "apikey: $KEY")
+          # Tanpa login, tabel tidak bisa dibaca (lihat supabase/keamanan_anon.sql). Pakai fungsi baca-saja yang memang publik.
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$URL/rest/v1/rpc/license_status" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{"p_store":"10005"}')
           echo "Status: $CODE"
           test "$CODE" = "200"
