@@ -173,7 +173,7 @@ function initMon(){
 
 /* ---------- halaman Salesperson ---------- */
 let SCHP=null;
-async function schedPeople(){if(SCHP)return SCHP;const {data}=await sb().from('dashboard_schedule').select('doc').eq('store_code',STORE).maybeSingle();SCHP=(data&&data.doc&&data.doc.people)||[];return SCHP}
+async function schedPeople(){if(SCHP)return SCHP;const {data}=await jadwal(sb(),STORE);SCHP=(data&&data.doc&&data.doc.people)||[];return SCHP}
 function spPeriod(){
   const R=RANGE;const to=($('d-to')&&$('d-to').value)||(R&&R.hi);if(!to)return null;
   const day=document.querySelector('#mpp-mode button[data-m="day"][aria-pressed="true"]');

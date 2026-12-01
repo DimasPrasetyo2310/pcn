@@ -31,5 +31,7 @@ jobs:
         run: node tests/hemat.js
       - name: Tes pergantian bulan
         run: node tests/bulan.js
+      - name: Tes jeda Order Movement
+        run: node tests/movement.js
       - name: Smoke test semua halaman
         run: node tests/smoke.js

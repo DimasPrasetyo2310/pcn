@@ -35,6 +35,17 @@ function docSync(stamp, full){
   });
 }
 
+// Jadwal yang dipakai bersama bagian lain di satu halaman. Hasil berbentuk sama dengan select('doc')...maybeSingle().
+const jadwalCache=new Map();
+async function jadwal(SB, store){
+  if(!jadwalCache.has(store)){
+    const q=cols=>SB.from('dashboard_schedule').select(cols).eq('store_code',store).maybeSingle();
+    jadwalCache.set(store,docSync(()=>q('uploaded_at'), ()=>q('uploaded_at,doc')));
+  }
+  const r=await jadwalCache.get(store)();
+  return r.error?{data:null,error:r.error}:{data:r.doc?{doc:r.doc}:null,error:null};
+}
+
 // Paket besar (store_ytd_pack) disimpan di browser. stamp() -> string|null, full() -> string|null
 async function packRead(key, stamp, full, store){
   const s=await stamp(); if(!s) return null;
@@ -62,4 +73,4 @@ const idbStore=(()=>{
   return { get:k=>run('readonly',s=>s.get(k)), set:(k,v)=>run('readwrite',s=>s.put(v,k)) };
 })();
 
-if(typeof module!=='undefined') module.exports={daysSync,docSync,packRead,idbStore};
+if(typeof module!=='undefined') module.exports={daysSync,docSync,packRead,idbStore,jadwal};

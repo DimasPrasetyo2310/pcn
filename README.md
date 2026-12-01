@@ -66,6 +66,7 @@ Tombol "Mode presentasi" di `monitoring.html` (`js/mtd_ppt.js`, `ytd_ppt.css`, `
 - `node tests/undef.js public` memeriksa sintaks dan identifier yang tidak dikenal.
 - `node tests/smoke.js` memuat semua halaman di Chromium dengan Supabase palsu dan gagal bila ada error JS.
 - `node tests/hemat.js` memastikan data hanya diunduh ulang bila berubah (`public/js/hemat.js`).
+- Order Movement di halaman salesperson diambil paling sering tiap 10 menit (tombol muat ulang mengambil saat itu juga; `node tests/movement.js`). Bagian lain mengambil jadwal lewat `jadwal()` di `hemat.js`.
 - `node tests/bulan.js` memastikan pergantian bulan: histori yang sudah dihapus tidak tampil dan MTD hanya menghitung bulan berjalan (halaman salesperson dan link tim).
 - Workflow `Pemeriksaan kesehatan dashboard` menjalankan keduanya di setiap push, PR, dan setiap hari.
 
