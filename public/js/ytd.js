@@ -88,11 +88,14 @@ function itemSum(pred){
 const CFG=window.APP_CONFIG||{};
 const SB=(window.supabase&&CFG.SUPABASE_URL&&CFG.SUPABASE_PUBLISHABLE_KEY&&!/YOUR-/.test(CFG.SUPABASE_URL))?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_PUBLISHABLE_KEY):null;
 let CAN_WRITE=false, ME='';
+// Paket disimpan di browser; diunduh ulang hanya bila ada unggahan baru (lihat js/hemat.js).
 async function readPack(kind){
-  const {data,error}=await SB.from('store_ytd_pack').select('idx,data').eq('store_code',STORE).eq('kind',kind).order('idx');
-  if(error) throw error;
-  if(!data||!data.length) return null;
-  return data.map(r=>r.data).join('');
+  const q=cols=>SB.from('store_ytd_pack').select(cols).eq('store_code',STORE).eq('kind',kind).order('idx');
+  const rows=async cols=>{const {data,error}=await q(cols);if(error) throw error;return data&&data.length?data:null};
+  return packRead(STORE+':'+kind,
+    async()=>{const r=await rows('idx,made,updated_at');return r?JSON.stringify(r):null},
+    async()=>{const r=await rows('idx,data');return r?r.map(x=>x.data).join(''):null},
+    idbStore);
 }
 async function gunzipText(buf){
   const u=new Uint8Array(buf);
@@ -359,7 +362,7 @@ window.YTD={
 /* ---------------- boot ---------------- */
 const bootMsg=(t,showOut)=>{$('boot-msg').textContent=t;$('boot-out').hidden=!showOut;$('boot').hidden=false;$('app').hidden=true};
 const toLogin=()=>{try{sessionStorage.setItem('mitra10_next','ytd.html')}catch(e){}location.replace('login.html?next=ytd.html')};
-const signOut=async()=>{try{if(SB)await SB.auth.signOut()}catch(e){}try{sessionStorage.clear()}catch(e){} location.replace('index.html')};
+const signOut=async()=>{try{if(SB)await SB.auth.signOut()}catch(e){}try{sessionStorage.clear()}catch(e){} try{indexedDB.deleteDatabase('pcn-ytd')}catch(e){} location.replace('index.html')};
 $('logout').addEventListener('click',signOut);$('boot-out').addEventListener('click',signOut);
 $('btn-up').addEventListener('click',()=>$('upfile').click());$('boot-up').addEventListener('click',()=>$('upfile').click());
 $('upfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('boot').hidden=true;$('app').hidden=false;upload(f)});

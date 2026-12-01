@@ -1487,7 +1487,7 @@ async function loadData(){
   try{renderQc()}catch(e2){}
   try{kcInit()}catch(e3){}
 }
-const signOut=async()=>{try{if(SB)await SB.auth.signOut()}catch(e){}try{sessionStorage.clear()}catch(e){} location.replace('index.html')};
+const signOut=async()=>{try{if(SB)await SB.auth.signOut()}catch(e){}try{sessionStorage.clear()}catch(e){} try{indexedDB.deleteDatabase('pcn-ytd')}catch(e){} location.replace('index.html')};
 $('logout').addEventListener('click',signOut);$('boot-out').addEventListener('click',signOut);
 (async function boot(){
   if(!SB){bootMsg('Konfigurasi belum lengkap: isi SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY di public/config.js.',false);return}
