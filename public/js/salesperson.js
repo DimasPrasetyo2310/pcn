@@ -64,7 +64,9 @@ function render(r){
   const ck=(on,at,by)=>on?'<span class="ok" title="'+esc((by?'Disetujui oleh '+by:'Disetujui')+(at?' · '+fdl(String(at).slice(0,10)):''))+'">✓</span>'+(by?'<div class="by">'+esc(by)+'</div>':''):'<span class="na">–</span>';
   // Penjualan dan budget dihitung di semua hari yang punya kode jadwal (budget harian = budget bulan / 30)
   // Kartu (Daily/MTD/master brand) = bulan berjalan; tabel = bulan yang dipilih (bulan lalu sebagai rekap)
-  const months=[...new Set(dates.map(d=>d.slice(0,7)))].sort();
+  // Bulan sebelum data penjualan pertama tidak ditampilkan (histori yang sudah dihapus tidak muncul sebagai tab kosong)
+  const first=(r.sales||[]).map(x=>x.d).sort()[0], m1=first?first.slice(0,7):'';
+  const months=[...new Set(dates.map(d=>d.slice(0,7)))].filter(m=>m>=m1).sort();
   const CM=last?last.slice(0,7):(months[months.length-1]||'');
   if(!SPMON||months.indexOf(SPMON)<0) SPMON=months[months.length-1]||CM;
   const SM=SPMON;
