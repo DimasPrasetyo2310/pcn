@@ -1073,8 +1073,8 @@ function spOpen(k){
   const e=SCHM[spSel], last=dates[dates.length-1]; if(!e||!last) return;
   let dts,ttl,per,mode='',kind=''; const BRQ=String(e.brand||'').trim().toUpperCase(); const lf=d=>fd(d,{day:'numeric',month:'short',year:'numeric'});
   if(k==='D'){ dts=[last]; ttl='Item terjual · Daily'; per=lf(last); }
-  else if(k==='M'){ dts=SCH.dates.filter(d=>d<=last); ttl='Item terjual · MTD'; per='1 s.d. '+lf(last)+' (semua hari)'; }
-  else if(/^K:/.test(k)){ kind=k.slice(2); dts=SCH.dates.filter(d=>d<=last); ttl=(kind==='mb'?(SPCTX.isPB?'Private Brand (category zonasi)':'Master brand '+(e.brand||'')):kind==='non'?(SPCTX.isPB?'Non Private Brand':'Non master brand'):'Total penjualan')+' · MTD'; per='1 s.d. '+lf(last); }
+  else if(k==='M'){ dts=SCH.dates.filter(d=>d<=last&&d.slice(0,7)===last.slice(0,7)); ttl='Item terjual · MTD'; per='1 s.d. '+lf(last)+' (semua hari)'; }
+  else if(/^K:/.test(k)){ kind=k.slice(2); dts=SCH.dates.filter(d=>d<=last&&d.slice(0,7)===last.slice(0,7)); ttl=(kind==='mb'?(SPCTX.isPB?'Private Brand (category zonasi)':'Master brand '+(e.brand||'')):kind==='non'?(SPCTX.isPB?'Non Private Brand':'Non master brand'):'Total penjualan')+' · MTD'; per='1 s.d. '+lf(last); }
   else { const pr=String(k).split('|'); mode=pr[1]||''; k=pr[0]; dts=[k]; ttl='Item terjual · '+fd(k,{weekday:'short',day:'numeric',month:'short'}); per=lf(k); }
   const m={}; dts.forEach(d=>{ const q=days[d]&&(days[d].people||[]).find(x=>x.id===spSel); if(q&&Array.isArray(q.it)) q.it.forEach(r=>{ if(kind){ const isMb=SPCTX.isPB?(r[6]===1&&SPCTX.ZCs.has(String(r[0]==null?'':r[0]).trim().toUpperCase())):(SPCTX.BR&&String(r[1]||'').trim().toUpperCase()===SPCTX.BR); if(kind==='mb'&&!isMb) return; if(kind==='non'&&isMb) return; } const key=r[2]||r[3]; const t=m[key]||(m[key]=[r[0],r[1],r[2],r[3],0,0]); t[4]+=r[4]; t[5]+=r[5]; }); });
   const it=Object.values(m).sort((a,b)=>b[5]-a[5]), tq=it.reduce((s,r)=>s+r[4],0), ts=it.reduce((s,r)=>s+r[5],0);
@@ -1196,8 +1196,11 @@ function renderSP(noFetch){
     return '<td class="c" title="'+esc(who)+'">'+(ok?'<span class="spg">✓</span>':'–')+'</td>'; };
   const canAp=canWrite===true&&!noAp;
   let mB=0,mA=0,mMB=0,mCat=0,tInv=0,tBca=0,monthB=0,rows='';
-  SCH.dates.forEach((d,i)=>{ const c=e.c[i], w=isWork(c), bd=isBud(c), fut=!last||d>last, b=bd?e.tpe:0, a=sales[d]||0, m=dq(d);
-    if(bd) monthB+=b; if(!fut){ tInv+=m.inv; tBca+=m.bca; mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=b; }
+  // MTD dan target sebulan hanya bulan data terakhir; bulan sebelum data pertama (histori yang sudah dihapus) tidak ditampilkan
+  const CM=(last||SCH.dates[0]||'').slice(0,7), m1=(dates[0]||'').slice(0,7);
+  SCH.dates.forEach((d,i)=>{ const c=e.c[i], w=isWork(c), bd=isBud(c), fut=!last||d>last, b=bd?e.tpe:0, a=sales[d]||0, m=dq(d), mo=d.slice(0,7);
+    if(mo<m1) return;
+    if(mo===CM){ if(bd) monthB+=b; if(!fut){ tInv+=m.inv; tBca+=m.bca; mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=b; } }
     if((spShift.length&&!spShift.includes(c))||(spDate&&d!==spDate)) return;
     const pp=(bd&&b>0&&!fut)?a/b*100:null;
     const ap=apr[d]||{};

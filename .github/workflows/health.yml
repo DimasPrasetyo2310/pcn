@@ -29,5 +29,7 @@ jobs:
         run: node tests/undef.js public
       - name: Tes hemat egress
         run: node tests/hemat.js
+      - name: Tes pergantian bulan
+        run: node tests/bulan.js
       - name: Smoke test semua halaman
         run: node tests/smoke.js
