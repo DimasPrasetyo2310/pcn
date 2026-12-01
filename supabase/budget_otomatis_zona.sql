@@ -1,0 +1,7 @@
+-- Budget per salesperson otomatis (migrasi `budget_otomatis_dari_zona`, 1 Des 2026)
+-- Budget harian = budget zona bulan itu ÷ MPP zona bulan itu ÷ 30.
+-- MPP = salesperson di zona itu yang punya kode jadwal di bulan itu.
+-- Dihitung ulang otomatis (trigger) setiap jadwal diunggah (dashboard_schedule) atau budget zona disimpan (zone_budget).
+-- Hasil: doc.th[bulan][id] = [budget harian, budget bulanan]; tiap orang mendapat tb = {bulan: budget harian}
+-- dan tpd/tpm = bulan berjalan. Bulan yang sudah lewat dibekukan (November 2026 = angka template November).
+-- Definisi lengkap fungsi: public._sched_budget, public._sched_budget_trg, public._zone_budget_trg (lihat Supabase).

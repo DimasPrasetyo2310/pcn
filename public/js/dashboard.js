@@ -327,6 +327,8 @@ function setSched(s){
   sel.innerHTML='<option value="">Semua zonasi</option>'+zs.map(z=>'<option value="'+esc(z)+'"'+(z===S.zona?' selected':'')+'>'+esc(z)+'</option>').join('');
   $('zona-wrap').hidden = !zs.length;
 }
+// budget harian orang e pada tanggal d (per bulan dari doc.th; otomatis budget zona ÷ MPP ÷ 30)
+function tpeOn(e,d){ const t=e&&e.tpeM&&e.tpeM[String(d||'').slice(0,7)]; return t!=null?t:((e&&e.tpe)||0); }
 function targetOf(e,sel){
   let target=0, wd=0, cov=0;
   sel.forEach(d=>{ const c=e.by[d]; if(!c) return; cov++; if(isBud(c)){ const tm=e.tpeM&&e.tpeM[d.slice(0,7)]; target+=(tm!=null?tm:e.tpe); } if(isWork(c)) wd++; });
@@ -985,7 +987,7 @@ document.addEventListener('click',async e=>{ const t=e.target; if(!t||!t.closest
   if(t.closest('#mpb-save')){ const b=t.closest('#mpb-save'), msg=$('mpb-msg'); b.disabled=true;
     const rows=Object.keys(MPB.bud).map(z=>({store_code:D.code,month:MPB.mo,zona:z,budget:+MPB.bud[z]||0,updated_at:new Date().toISOString()}));
     let err=null; try{ const r=await SB.from('zone_budget').upsert(rows,{onConflict:'store_code,month,zona'}); err=r.error; }catch(x){ err=x; }
-    b.disabled=false; if(msg) msg.textContent=err?'Gagal menyimpan: '+(err.message||err):'✓ Budget zona tersimpan'; return; }
+    b.disabled=false; if(msg) msg.textContent=err?'Gagal menyimpan: '+(err.message||err):'✓ Budget zona tersimpan · budget semua salesperson di zona ini ikut diperbarui'; if(!err){ try{ await loadAll(); }catch(x){} } return; }
   if(t.closest('#mpb-tpl')){ if(!window.XLSX) return; const C=mpbCalc(MPB.mo), mo=MPB.mo, y=+mo.slice(0,4), m=+mo.slice(5,7);
     const z2=n=>String(n).padStart(2,'0'), dim=new Date(y,m,0).getDate(), ds=[...Array(dim)].map((_,i)=>y+'-'+z2(m)+'-'+z2(i+1)), at=new Map((SCH.dates||[]).map((d,i)=>[d,i]));
     const keep=C.rows.filter(x=>x.st!=='out');  // hapus yang sudah tidak ada di jadwal TL, termasuk yang baru dari TL
@@ -1104,7 +1106,7 @@ function spList(all0,last,noFetch){
   const dayStat=(d,shifts)=>{ const i=SCH.dates.indexOf(d), dd=days[d], idx={}; if(dd) (dd.people||[]).forEach(q=>{ idx[q.id]=q; });
     let n=0,tl=0,md=0,b=0,a=0;
     scope.forEach(e=>{ const c=e.c[i]; if(!isWork(c)) return; if(shifts&&shifts.length&&!shifts.includes(c)) return;
-      const bb=e.tpe||0, q=idx[e.id], aa=q?(+q.sales||0):0, ap=((spAppr[e.id]||{})[d])||{};
+      const bb=tpeOn(e,d), q=idx[e.id], aa=q?(+q.sales||0):0, ap=((spAppr[e.id]||{})[d])||{};
       n++; b+=bb; a+=aa; if(ap.tl_ok) tl++; const auto=ap.tl_ok&&bb>0&&aa/bb*100>=100; if(ap.mod_ok||auto) md++; });
     return {n,tl,md,b,a,has:!!dd}; };
   const st=dayStat(ld,spShift);
@@ -1114,7 +1116,7 @@ function spList(all0,last,noFetch){
   if(noAp){ tblz=''; } else {
     const Zr={}; const i=SCH.dates.indexOf(ld), dd=days[ld], idx={}; if(dd) (dd.people||[]).forEach(q=>{ idx[q.id]=q; });
     scope.forEach(e=>{ const c=e.c[i]; if(!isWork(c)) return; if(spShift&&spShift.length&&!spShift.includes(c)) return;
-      const z=(e.zona&&normZona(e.zona))||'Tanpa zonasi', o=Zr[z]||(Zr[z]={z,n:0,tl:0,md:0,bad:0}); const bb=e.tpe||0, q=idx[e.id], aa=q?(+q.sales||0):0, ap=((spAppr[e.id]||{})[ld])||{}, t=!!ap.tl_ok, m=!!ap.mod_ok||(t&&bb>0&&aa/bb*100>=100);
+      const z=(e.zona&&normZona(e.zona))||'Tanpa zonasi', o=Zr[z]||(Zr[z]={z,n:0,tl:0,md:0,bad:0}); const bb=tpeOn(e,ld), q=idx[e.id], aa=q?(+q.sales||0):0, ap=((spAppr[e.id]||{})[ld])||{}, t=!!ap.tl_ok, m=!!ap.mod_ok||(t&&bb>0&&aa/bb*100>=100);
       o.n++; if(t) o.tl++; if(m) o.md++; if(!t||!m) o.bad++; });
     const zr=Object.values(Zr).sort((a,b)=>mvZcmp(a.z,b.z)), T=zr.reduce((a,o)=>{ a.n+=o.n; a.tl+=o.tl; a.md+=o.md; a.bad+=o.bad; return a; },{n:0,tl:0,md:0,bad:0});
     tblz=!ready?'<p class="note">Memuat data approval…</p>':zr.length?'<div class="spw"><table class="mvtb mvz"><thead><tr><th>Zonasi</th><th class="rt">Total sales perhari</th><th class="rt">Done approve TL</th><th class="rt">Done approve MOD</th><th class="rt">Belum lengkap</th></tr></thead><tbody>'+zr.map(o=>'<tr data-spz="'+esc(o.z)+'" tabindex="0" title="Klik untuk melihat detail salesperson"><td><b>'+esc(o.z)+'</b></td><td class="num rt">'+o.n+'</td><td class="num rt'+(o.tl===o.n?' mvok':'')+'">'+o.tl+'</td><td class="num rt'+(o.md===o.n?' mvok':'')+'">'+o.md+'</td><td class="num rt '+(o.bad?'mvno':'mvok')+'">'+o.bad+'</td></tr>').join('')+'<tr class="tot"><td><b>TOTAL ('+zr.length+' zonasi)</b></td><td class="num rt"><b>'+T.n+'</b></td><td class="num rt"><b>'+T.tl+'</b></td><td class="num rt"><b>'+T.md+'</b></td><td class="num rt"><b>'+T.bad+'</b></td></tr></tbody></table></div>':'<p class="note">Tidak ada salesperson kerja pada tanggal ini.</p>';
@@ -1126,14 +1128,14 @@ const spTodayWIB=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',ye
 function spMissAll(list,last){
   const today=spTodayWIB(), out={}; list.forEach(e=>{ out[e.id]=[]; });
   SCH.dates.forEach((d,i)=>{ if(d>last||d>=today||!days[d]) return; const idx={}; (days[d].people||[]).forEach(q=>{ idx[q.id]=q; });
-    list.forEach(e=>{ if(!isWork(e.c[i])) return; const bb=e.tpe||0, q=idx[e.id], aa=q?(+q.sales||0):0, ap=((spAppr[e.id]||{})[d])||{}, t=!!ap.tl_ok, m=!!ap.mod_ok||(t&&bb>0&&aa/bb*100>=100); if(!t||!m) out[e.id].push(d); }); });
+    list.forEach(e=>{ if(!isWork(e.c[i])) return; const bb=tpeOn(e,d), q=idx[e.id], aa=q?(+q.sales||0):0, ap=((spAppr[e.id]||{})[d])||{}, t=!!ap.tl_ok, m=!!ap.mod_ok||(t&&bb>0&&aa/bb*100>=100); if(!t||!m) out[e.id].push(d); }); });
   return out;
 }
 let SPV=null, SPPOP=null;
 const spTime=iso=>{ if(!iso) return ''; try{ return new Date(iso).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'}).replace('.',':'); }catch(e){ return ''; } };
 function spValRows(d,z){ const c=SPV, i=SCH.dates.indexOf(d), dd=days[d], idx={}; if(dd) (dd.people||[]).forEach(q=>{ idx[q.id]=q; }); const out=[];
   c.scope.forEach(e=>{ const sh=e.c[i]; if(!isWork(sh)) return; if(z&&((e.zona&&normZona(e.zona))||'Tanpa zonasi')!==z) return; if(c.shifts&&c.shifts.length&&!c.shifts.includes(sh)) return;
-    const bb=e.tpe||0, q=idx[e.id], aa=q?(+q.sales||0):0, ap=((spAppr[e.id]||{})[d])||{}, auto=!ap.mod_ok&&!!ap.tl_ok&&bb>0&&aa/bb*100>=100;
+    const bb=tpeOn(e,d), q=idx[e.id], aa=q?(+q.sales||0):0, ap=((spAppr[e.id]||{})[d])||{}, auto=!ap.mod_ok&&!!ap.tl_ok&&bb>0&&aa/bb*100>=100;
     out.push({e,sh,bb,aa,pct:bb>0?aa/bb*100:null,tl:!!ap.tl_ok,tlb:ap.tl_by,tla:ap.tl_at,md:!!ap.mod_ok||auto,auto,mdb:ap.mod_by,mda:ap.mod_at}); });
   return out; }
 function spValShow(d,f,so,open,z){
@@ -1198,7 +1200,7 @@ function renderSP(noFetch){
   let mB=0,mA=0,mMB=0,mCat=0,tInv=0,tBca=0,monthB=0,rows='';
   // MTD dan target sebulan hanya bulan data terakhir; bulan sebelum data pertama (histori yang sudah dihapus) tidak ditampilkan
   const CM=(last||SCH.dates[0]||'').slice(0,7), m1=(dates[0]||'').slice(0,7);
-  SCH.dates.forEach((d,i)=>{ const c=e.c[i], w=isWork(c), bd=isBud(c), fut=!last||d>last, b=bd?e.tpe:0, a=sales[d]||0, m=dq(d), mo=d.slice(0,7);
+  SCH.dates.forEach((d,i)=>{ const c=e.c[i], w=isWork(c), bd=isBud(c), fut=!last||d>last, b=bd?tpeOn(e,d):0, a=sales[d]||0, m=dq(d), mo=d.slice(0,7);
     if(mo<m1) return;
     if(mo===CM){ if(bd) monthB+=b; if(!fut){ tInv+=m.inv; tBca+=m.bca; mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=b; } }
     if((spShift.length&&!spShift.includes(c))||(spDate&&d!==spDate)) return;
@@ -1207,7 +1209,7 @@ function renderSP(noFetch){
     rows+='<tr class="'+(!w?'off':'')+'"><td>'+esc(fd(d,{weekday:'short',day:'numeric',month:'short'}))+'</td><td style="text-align:center">'+esc(c||'–')+'</td><td>'+(bd?nn(b):'–')+'</td>'+(fut?'<td></td>':'<td'+(a?' class="spk" data-spd="'+d+'" title="Lihat item"':'')+'>'+nn(a)+'</td>')+'<td class="'+cls(pp)+'"><b>'+(pp==null?'':pc(pp))+'</b></td><td>'+(fut?'':m.inv)+'</td><td>'+(fut?'':m.bca)+'</td>'+(noAp?'':(fut?'<td></td><td></td>':ab('tl',d,ap,canAp&&!spMgr)+ab('mod',d,ap,canAp&&spMgr)))+'</tr>'; });
   const mp=mB>0?mA/mB*100:null;
   rows+='<tr class="tt"><td>TOTAL s.d. '+esc(last?fd(last,{day:'numeric',month:'short'}):'-')+'</td><td></td><td>'+nn(mB)+'</td><td>'+nn(mA)+'</td><td>'+pc(mp)+'</td><td>'+tInv+'</td><td>'+tBca+'</td>'+(noAp?'':'<td></td><td></td>')+'</tr>';
-  const li=SCH.dates.indexOf(last), lw=li>=0&&isBud(e.c[li]), da=last?(sales[last]||0):0, dp=(lw&&e.tpe>0)?da/e.tpe*100:null;
+  const li=SCH.dates.indexOf(last), lw=li>=0&&isBud(e.c[li]), da=last?(sales[last]||0):0, dp=(lw&&tpeOn(e,last)>0)?da/tpeOn(e,last)*100:null;
   const nonv=Math.max(0,mA-mMB), sh=v=>mA>0?pc(v/mA*100):'–', cn=String(e.cat||'–');
   let cmp=''; if(isPB){ const pc2=mCat>0?mMB/mCat*100:null, zl=[...ZCs].map(title).join(', '); cmp='<div class="spcmp"><b>Perbandingan Private Brand dengan Category zonasi</b> <span class="note">'+esc(e.zona||'–')+': '+esc(zl)+'</span><div class="cbar"><i style="width:'+(mCat>0?Math.min(100,mMB/mCat*100):0)+'%"></i></div><div class="note">Private Brand (Master type, hanya category zonasi) Rp '+nn(mMB)+' · Total penjualan category zonasi Rp '+nn(mCat)+' → <b>'+(pc2==null?'–':pc(pc2))+'</b> dari penjualan category zonasi.</div>'+(pbFb?'<div class="note" style="color:#a86a00">Sebagian data lama belum memuat rincian Private Brand per category, hari itu dihitung dari semua category. Upload ulang file penjualan.</div>':'')+'</div>'; }
   const mbc='<div class="spmb"><b>Total penjualan master brand</b> <span class="note">'+(last?'1 s.d. '+esc(fd(last,{day:'numeric',month:'short'})):'Belum ada data')+' · semua hari ber-penjualan dihitung, termasuk OFF/CT/RO'+(isPB?' · Private Brand = Master type brand, hanya category zonasi':'')+' · klik kartu untuk melihat item</span><div class="spmbs"><div class="spk" data-spd="K:mb" tabindex="0" role="button"><small>'+(isPB?'Private Brand (category zonasi)':'Master brand '+esc(e.brand||''))+'</small><b>Rp '+nn(mMB)+'</b><span>'+sh(mMB)+' dari total</span></div><div class="spk" data-spd="K:non" tabindex="0" role="button"><small>'+(isPB?'Non Private Brand':'Non master brand')+'</small><b>Rp '+nn(nonv)+'</b><span>'+sh(nonv)+' dari total</span></div><div class="tot spk" data-spd="K:all" tabindex="0" role="button"><small>Total penjualan</small><b>Rp '+nn(mA)+'</b><span>'+(mp==null?'':'Pencapaian '+pc(mp)+' dari budget')+'</span></div></div>'+cmp+'</div>';

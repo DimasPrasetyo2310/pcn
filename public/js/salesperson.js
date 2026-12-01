@@ -41,7 +41,10 @@ function render(r){
   const p=r.p,dates=r.dates||[],sales={};
   (r.sales||[]).forEach(x=>{sales[x.d]=Number(x.s)||0});
   const last=r.last||null;
-  const tpe=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0);
+  const tpe0=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0);
+  // budget harian per bulan (otomatis: budget zona ÷ MPP ÷ 30); bulan tanpa data pakai target jadwal
+  const tpeAt=d=>{ const v=p.tb&&+p.tb[String(d||'').slice(0,7)]; return v>0?v:tpe0; };
+  const tpe=tpeAt(last);
   $('v-name').textContent=p.name||'';
   $('v-code').textContent=p.id||'';
   { const oc=$('ots-code'); if(oc) oc.textContent=p.id||''; const ou=$('ots-uid'); if(ou) ou.textContent=p.id||''; const oa=$('ots'); if(oa&&p.id) oa.href='https://dhameproject.github.io/Outstandingpenjualan/?u='+encodeURIComponent(p.id); }
@@ -77,7 +80,7 @@ function render(r){
     const c=p.c?p.c[i]:'';
     const w=isWork(c), bd=isBud(c);
     const fut=!last||d>last;
-    const b=bd?tpe:0;
+    const b=bd?tpeAt(d):0;
     const x=byD[d]||{},a=sales[d]||0,m=dm(x),inv=Number(x.r)||0;
     if(mo===CM&&!fut){ mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=b; }
     if(mo!==SM) return;
@@ -202,7 +205,7 @@ async function initApprover(){
   try{ const {data}=await SB.rpc('sp_approvers',{p_key:KEY}); if(data&&data.ok){ APR={tl:data.tl||[],mod:data.mod||[]}; renderApprover(); } }catch(e){}
 }
 const AUTO_MOD=100; // MOD otomatis disetujui bila pencapaian harian >= 100%
-function dayPct(d){ if(!RD||!RD.p) return null; const p=RD.p, i=(RD.dates||[]).indexOf(d); if(i<0) return null; if(!isBud(p.c?p.c[i]:'')) return null; const t=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0); if(!(t>0)) return null; const x=(RD.sales||[]).find(y=>y.d===d); return (x?Number(x.s)||0:0)/t*100; }
+function dayPct(d){ if(!RD||!RD.p) return null; const p=RD.p, i=(RD.dates||[]).indexOf(d); if(i<0) return null; if(!isBud(p.c?p.c[i]:'')) return null; const t0=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0), tv=p.tb&&+p.tb[String(d).slice(0,7)], t=tv>0?tv:t0; if(!(t>0)) return null; const x=(RD.sales||[]).find(y=>y.d===d); return (x?Number(x.s)||0:0)/t*100; }
 function todayWIB(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
 function apDay(){ return (RD&&RD.today)||todayWIB(); } // hari H
 function renderApprover(){
