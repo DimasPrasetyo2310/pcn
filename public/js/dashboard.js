@@ -875,7 +875,7 @@ async function spLoadRole(email){
   spMgr=!!m; spJab=m?(m.jabatan||'Manager'):'';
   if(m&&$('who-role')) $('who-role').textContent=spJab; else if(canWrite===true&&$('who-role')) $('who-role').textContent='Team Leader';
   try{ const { data:st } = await SB.rpc('sp_pin_status'); pinInfo=st||null; }catch(e){ pinInfo=null; }
-  if(pinInfo&&pinInfo.role==='admin'){ pinLinkBadge(); pwAdmBadge(); const pa=$('pw-adm'); if(pa) pa.hidden=false; const mb=$('mpb-adm'); if(mb) mb.hidden=false;
+  if(pinInfo&&pinInfo.role==='admin'){ pinLinkBadge(); pwAdmBadge(); const pa=$('pw-adm'); if(pa) pa.hidden=false; const mb=$('mpb-adm'); if(mb) mb.hidden=false; const pm=$('promo-adm'); if(pm) pm.hidden=false;
     // Dibuka dari link WhatsApp: langsung tampilkan daftar persetujuan
     let op=location.hash; try{ if(!/^#reset-/.test(op)) op=sessionStorage.getItem('mitra10_open')||''; sessionStorage.removeItem('mitra10_open'); }catch(e){}
     if(op==='#reset-pin') pinLinkAdmin(); else if(op==='#reset-akun') pwAdmin();
@@ -941,6 +941,48 @@ function mpbCalc(mo){
   const rows=ppl.slice().sort((a,b)=>((a.st==='out')-(b.st==='out'))||String(a.e.zona).localeCompare(String(b.e.zona),'id',{numeric:true})||String(a.e.name).localeCompare(String(b.e.name)));
   return {zs,Z,rows,mpp:ppl.filter(x=>x.has).length,idx};
 }
+// ===== Materi promo (khusus admin): tampil di link semua salesperson =====
+const PROMO={rows:[]};
+const promoUrl=p=>SB.storage.from('promo').getPublicUrl(p).data.publicUrl;
+async function promoOpen(){
+  const {data,error}=await SB.from('promo_items').select('*').eq('store_code',D.code).order('created_at',{ascending:false});
+  PROMO.rows=error?[]:(data||[]); PROMO.err=error?error.message:''; promoDraw();
+}
+function promoDraw(){
+  const today=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+  const act=PROMO.rows.filter(r=>!r.valid_until||r.valid_until>=today).length;
+  const form='<form class="pro-form" id="pro-form" data-noshot><label>Judul promo<input id="pro-t" maxlength="80" required placeholder="Contoh: Promo Cat Akhir Tahun"></label>'
+    +'<label>File (JPG, PNG, atau PDF · maks 10 MB)<input id="pro-f" type="file" accept="image/jpeg,image/png,application/pdf" required></label>'
+    +'<label>Berlaku sampai (opsional)<input id="pro-u" type="date"></label><button class="btn" type="submit" id="pro-go">Unggah</button></form><p class="note" id="pro-msg" data-noshot>'+(PROMO.err?esc('Gagal memuat: '+PROMO.err):'Promo tampil di link semua salesperson. Promo yang lewat tanggal berlaku otomatis disembunyikan.')+'</p>';
+  const list=PROMO.rows.length?'<div class="pro-list">'+PROMO.rows.map(r=>{ const u=promoUrl(r.file_path), img=/^image\//.test(r.mime), exp=r.valid_until&&r.valid_until<today;
+      return '<div class="pro-it"'+(exp?' style="opacity:.55"':'')+'><div class="th">'+(img?'<img src="'+esc(u)+'" alt="" loading="lazy">':'<b>PDF</b>')+'</div><div class="bd"><strong>'+esc(r.title)+'</strong>'
+        +'<span class="mut">'+(r.valid_until?(exp?'Sudah berakhir ':'Berlaku s.d. ')+esc(fd(r.valid_until,{day:'numeric',month:'short',year:'numeric'})):'Tanpa batas waktu')+'</span>'
+        +'<div class="act" data-noshot><a class="btn sm" href="'+esc(u)+'" target="_blank" rel="noopener">Buka</a><button type="button" class="btn sm" data-pro-del="'+r.id+'">Hapus</button></div></div></div>'; }).join('')+'</div>'
+    :'<p class="note" style="padding:8px 2px">Belum ada materi promo.</p>';
+  kShow('Materi promo',[['Promo aktif',String(act)],['Total file',String(PROMO.rows.length)]],form+list);
+  $('kpop-per').textContent='Khusus admin · tampil di link semua salesperson';
+}
+document.addEventListener('submit',async e=>{ if(!e.target||e.target.id!=='pro-form') return; e.preventDefault();
+  const f=$('pro-f').files[0], t=$('pro-t').value.trim(), u=$('pro-u').value||null, msg=$('pro-msg'), go=$('pro-go');
+  if(!f||!t) return; if(!/^(image\/(jpeg|png)|application\/pdf)$/.test(f.type)){ msg.textContent='Format harus JPG, PNG, atau PDF.'; return; }
+  if(f.size>10*1024*1024){ msg.textContent='Ukuran file maksimal 10 MB.'; return; }
+  go.disabled=true; msg.textContent='Mengunggah…';
+  const ext=f.type==='application/pdf'?'pdf':f.type==='image/png'?'png':'jpg', path=D.code+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+  let err=null; try{ const up=await SB.storage.from('promo').upload(path,f,{contentType:f.type,upsert:false}); err=up.error;
+    if(!err){ const ins=await SB.from('promo_items').insert({store_code:D.code,title:t,file_path:path,mime:f.type,size_bytes:f.size,valid_until:u,created_by:(pinInfo&&pinInfo.email)||null}); err=ins.error; if(err) await SB.storage.from('promo').remove([path]); } }catch(x){ err=x; }
+  go.disabled=false; if(err){ msg.textContent='Gagal mengunggah: '+(err.message||err); return; }
+  await promoOpen(); const m2=$('pro-msg'); if(m2) m2.textContent='✓ Promo terunggah dan tampil di link salesperson.';
+});
+document.addEventListener('click',async e=>{ const t=e.target; if(!t||!t.closest) return;
+  if(t.closest('#promo-adm')) return promoOpen();
+  const d=t.closest('[data-pro-del]'); if(!d) return;
+  const r=PROMO.rows.find(x=>String(x.id)===d.dataset.proDel); if(!r) return;
+  if(d.dataset.ok!=='1'){ d.dataset.ok='1'; d.textContent='Yakin hapus?'; setTimeout(()=>{ if(d.isConnected){ d.dataset.ok=''; d.textContent='Hapus'; } },4000); return; }
+  d.disabled=true; const del=await SB.from('promo_items').delete().eq('id',r.id);
+  if(del.error){ const m=$('pro-msg'); if(m) m.textContent='Gagal menghapus: '+del.error.message; d.disabled=false; return; }
+  try{ await SB.storage.from('promo').remove([r.file_path]); }catch(x){}
+  await promoOpen();
+});
 async function mpbOpen(mo){
   const ms=mpbMonths(); if(!ms.length){ kShow('Daftar MPP & budget',[],'<p class="note" style="padding:14px 4px">Belum ada jadwal.</p>'); return; }
   if(!mo){ mo=ms.slice().reverse().find(m=>{ const c=(()=>{ const idx=[]; SCH.dates.forEach((d,i)=>{ if(d.slice(0,7)===m) idx.push(i); }); return SCH.people.some(e=>idx.some(i=>String((e.c||[])[i]||'').trim()!=='')); })(); return c; })||ms[ms.length-1]; }

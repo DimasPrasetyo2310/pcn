@@ -7,6 +7,7 @@
     ['ytd.html','Monitoring YTD','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>']
   ];
   const ADMIN=[['mpb-adm','Daftar MPP & budget','<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],
+    ['promo-adm','Materi promo','<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/>'],
     ['pw-adm','Akun & password tim','<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14 9l2 2"/>'],
     ['pin-sl','PIN link salesperson','<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'],
     ['pin-adm','Atur PIN tim','<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M12 15v2"/>'],

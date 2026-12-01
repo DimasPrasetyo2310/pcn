@@ -103,6 +103,16 @@ body{background:#e8edf5}
 .card{border:1.5px solid #aebcd3;border-top:4px solid #0f2547;box-shadow:0 1px 2px rgba(15,37,71,.12),0 10px 26px -10px rgba(15,37,71,.38)}
 .spsum>div{border:1.5px solid #b4c1d6}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100%}}
+.pro-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.pro-i{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;text-decoration:none;color:inherit;cursor:pointer;padding:0;font:inherit;text-align:left}
+.pro-i .th{aspect-ratio:4/3;background:#eef2f8;display:grid;place-items:center;overflow:hidden}.pro-i .th img{width:100%;height:100%;object-fit:cover}.pro-i .th b{font-size:20px;color:#b4271c}
+.pro-i .bd{padding:8px 10px;display:flex;flex-direction:column;gap:2px}.pro-i .bd strong{font-size:13px;line-height:1.3;overflow-wrap:anywhere;color:var(--ink)}.pro-i .bd span{font-size:11.5px;color:var(--ink3)}
+.pro-ov{position:fixed;inset:0;z-index:80;background:rgba(10,20,40,.82);display:flex;align-items:center;justify-content:center;padding:12px}
+.pro-ov[hidden]{display:none}
+.pro-box{background:#fff;border-radius:14px;max-width:min(920px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.pro-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}.pro-bar b{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.pro-box img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;display:block;margin:0 auto;background:#f4f6fb}
+@media (max-width:420px){.pro-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -146,6 +156,13 @@ body{background:#e8edf5}
         <a class="ots" id="ots" href="https://dhameproject.github.io/Outstandingpenjualan/" target="_blank" rel="noopener">Buka Ots penjualan <small>↗ tab baru</small></a>
         <p class="note" style="margin-top:8px">Tekan <b>Salin kode</b>, buka Ots, lalu tempel di kolom <b>Username</b> (tekan lama → Tempel), ketik password, dan centang "Ingat saya" agar 30 hari tidak perlu login lagi. <span id="ots-code" hidden></span></p>
       </div>
+
+      <div class="card" id="pro-card" hidden>
+        <h2>📣 Materi promo</h2>
+        <p class="note" style="margin:4px 0 10px">Promo terbaru dari toko. Tekan gambar untuk memperbesar, atau buka PDF.</p>
+        <div class="pro-g" id="pro-g"></div>
+      </div>
+      <div class="pro-ov" id="pro-ov" hidden><div class="pro-box"><div class="pro-bar"><b id="pro-ov-t"></b><a class="btn ghost" id="pro-ov-a" href="#" target="_blank" rel="noopener">Buka ↗</a><button type="button" class="btn ghost" id="pro-ov-x" aria-label="Tutup">×</button></div><img id="pro-ov-i" alt=""></div></div>
 
       <div class="stats">
         <div class="stat"><small>Achievement Daily</small><div class="d" id="s-dd"></div><div class="big" id="s-dp"></div><div class="bar"><i id="s-db"></i></div><div class="gap" id="s-dg" hidden></div><div class="n" id="s-dn"></div></div>

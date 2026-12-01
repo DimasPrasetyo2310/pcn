@@ -188,6 +188,7 @@ async function load(code,fromForm){
     CODE=code; lsSet(TKEY,code);
     render(r);
     mvLoad(fromForm);
+    promoLoad();
     clearInterval(timer);
     timer=setInterval(()=>{if(!document.hidden)load(CODE,false)},120000);
   }catch(e){
@@ -254,6 +255,22 @@ function apPin(on,k){
 // ---- Task Order Movement: item yang dijual vs Stock Movement gudang ----
 let MVD=null, MVSEL='', MVF='all', mvAt=0, mvBusy=false;
 const mvq=v=>nf.format(Math.round((Number(v)||0)*100)/100);
+// ===== Materi promo (diunggah admin, sama untuk semua salesperson) =====
+let PROK='';
+async function promoLoad(){
+  let rows=[]; try{ const {data}=await SB.rpc('sp_promo_list',{p_key:KEY,p_code:CODE}); if(data&&data.ok) rows=data.rows||[]; }catch(e){ return; }
+  const k=JSON.stringify(rows); if(k===PROK) return; PROK=k;
+  const card=$('pro-card'); if(!card) return; card.hidden=!rows.length; if(!rows.length) return;
+  const base=String(CFG.SUPABASE_URL||'').replace(/\/$/,'')+'/storage/v1/object/public/promo/';
+  const fdt=d=>{ try{ return new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return d; } };
+  $('pro-g').innerHTML=rows.map(r=>{ const u=base+String(r.path).split('/').map(encodeURIComponent).join('/'), img=/^image\//.test(r.mime);
+    const inner='<span class="th">'+(img?'<img src="'+esc(u)+'" alt="" loading="lazy">':'<b>PDF</b>')+'</span><span class="bd"><strong>'+esc(r.title)+'</strong><span>'+(r.until?'Berlaku s.d. '+esc(fdt(r.until)):'Promo berjalan')+'</span></span>';
+    return img?'<button type="button" class="pro-i" data-img="'+esc(u)+'" data-t="'+esc(r.title)+'">'+inner+'</button>':'<a class="pro-i" href="'+esc(u)+'" target="_blank" rel="noopener">'+inner+'</a>'; }).join('');
+}
+document.addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest) return;
+  const b=t.closest('.pro-i[data-img]'); if(b){ $('pro-ov-i').src=b.dataset.img; $('pro-ov-a').href=b.dataset.img; $('pro-ov-t').textContent=b.dataset.t||''; $('pro-ov').hidden=false; return; }
+  if(t.closest('#pro-ov-x')||t.id==='pro-ov'){ $('pro-ov').hidden=true; $('pro-ov-i').removeAttribute('src'); }
+});
 async function mvLoad(force){
   if(!SB||!CODE||mvBusy) return; if(!force&&Date.now()-mvAt<600000) return;
   mvBusy=true; mvAt=Date.now();

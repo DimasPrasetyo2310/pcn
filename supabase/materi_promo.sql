@@ -1,0 +1,4 @@
+-- Materi promo di link salesperson (migrasi `materi_promo_salesperson`, 1 Des 2026)
+-- Bucket storage `promo` (publik baca, maks 10 MB, JPG/PNG/PDF); unggah/hapus hanya admin (app_role() = 'admin').
+-- Tabel promo_items (judul, file_path, mime, valid_until). Link salesperson membaca lewat RPC sp_promo_list(p_key, p_code)
+-- yang butuh sesi PIN; promo yang lewat tanggal berlaku tidak ditampilkan.
