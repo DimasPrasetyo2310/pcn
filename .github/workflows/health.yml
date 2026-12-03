@@ -35,5 +35,7 @@ jobs:
         run: node tests/movement.js
       - name: Tes akses halaman YTD
         run: node tests/akses.js
+      - name: Tes Salesperson terpisah (unggah & salin data)
+        run: node tests/salper.js
       - name: Smoke test semua halaman
         run: node tests/smoke.js

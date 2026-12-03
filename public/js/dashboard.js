@@ -1955,6 +1955,17 @@ async function handleZona(f, buf){
   catch(e){ return {ok:false, msg:'GAGAL MENYIMPAN: '+f.name+'\n'+((e&&e.code)?dbErr(e):(e&&e.message)||'coba lagi')}; }
   return {ok:true, msg:'Jadwal '+z.zona+' '+CKMON[z.m-1]+' '+z.y+' tersimpan: '+z.people.length+' orang ('+f.name+').'+(z.warnings.length?'\nCatatan:\n- '+z.warnings.join('\n- '):'')};
 }
+/* Pengaman unggah Sales Detail di halaman Salesperson terpisah (di halaman lama Sales Detail masuk lewat Monitoring):
+   hanya bulan berjalan & bulan sebelumnya, dan hari yang totalnya di bawah 70% data tersimpan tidak menimpanya. */
+function jagaSales(found, ada, notes, now){
+  const t=new Date(now+7*3600e3), pm=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()-1,1)).toISOString().slice(0,10);
+  const lama=Object.keys(found).filter(d=>d<pm).sort();
+  lama.forEach(d=>{ delete found[d]; });
+  if(lama.length) notes.push(lama.length+' hari sebelum bulan lalu diabaikan (mulai '+lama[0]+'); hanya bulan berjalan dan bulan sebelumnya yang disimpan.');
+  const kurang=Object.keys(found).filter(d=>{ const a=ada[d]&&ada[d].meta&&ada[d].meta.total; return a>0 && found[d].meta.total<a*0.7; }).sort();
+  kurang.forEach(d=>{ delete found[d]; });
+  if(kurang.length) notes.push('DITOLAK '+kurang.length+' hari ('+kurang.slice(0,3).join(', ')+(kurang.length>3?', …':'')+'): totalnya di bawah 70% data yang sudah tersimpan, kemungkinan file terpotong atau salah filter. Data lama dibiarkan. Bila memang benar, hapus tanggal itu di Kelola data lalu unggah lagi.');
+}
 let busy=false;
 async function handleFiles(list){
   if(!LIC_OK){ alert('Unggah diblokir. '+OWNER_MSG); return; }
@@ -1988,6 +1999,7 @@ async function handleFiles(list){
       if(!r.used) notes.push(f.name+': tidak ada baris data untuk toko '+D.code+'.');
     }catch(e){ notes.push(f.name+': '+(e&&e.message||'gagal dibaca')); }
   }
+  if((window.APP_CONFIG||{}).SALES_DETAIL_UPLOAD) jagaSales(found, days, notes, Date.now());
   const ds=Object.keys(found).sort();
   const zmsg=zres.map(x=>x.msg).join('\n\n'), zbad=zres.some(x=>!x.ok);
   if(zres.some(x=>x.ok)) await loadAll();

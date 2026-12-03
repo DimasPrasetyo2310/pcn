@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salin data Salesperson</title>
+<style>
+[hidden]{display:none!important}
+body{margin:0;background:#f4f6fa;color:#0e1a2b;font:15px/1.5 system-ui,sans-serif;padding:24px 16px}
+main{max-width:560px;margin:0 auto}
+section{background:#fff;border:1px solid #dde3ee;border-radius:12px;padding:14px 16px;margin:12px 0}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 6px}
+label{display:block;margin:8px 0}input{display:block;width:100%;box-sizing:border-box;padding:8px;font-size:16px;border:1px solid #c5cede;border-radius:8px}
+button,.btn{display:inline-block;background:#0f2547;color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.45;cursor:default}
+li.ok{color:#17693a}li.warn{color:#8a5a00}li.err{color:#b3261e;font-weight:600}
+pre{white-space:pre-wrap;word-break:break-all;background:#f4f6fa;padding:8px;border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Salin data dari dashboard lama</h1>
+  <p>Data lama hanya dibaca. Di project baru hanya ditambahkan yang belum ada; jadwal diganti dengan jadwal lama bila yang lama mencakup lebih banyak tanggal. Butuh akun admin di keduanya.</p>
+  <section><h2>1. Akun dashboard lama</h2><p id="lama-status">Memeriksa…</p>
+    <form id="lama-form" hidden><label>Email<input id="lama-email" type="email" required autocomplete="username"></label><label>Password<input id="lama-pass" type="password" required autocomplete="current-password"></label><button>Masuk</button></form></section>
+  <section><h2>2. Akun Salesperson (baru)</h2><p id="baru-status">Memeriksa…</p>
+    <form id="baru-form" hidden><label>Email<input id="baru-email" type="email" required autocomplete="username"></label><label>Password<input id="baru-pass" type="password" required autocomplete="current-password"></label><button>Masuk</button></form></section>
+  <section><h2>3. Salin</h2><button type="button" id="go" disabled>Mulai salin data</button><p id="now" role="status"></p><ul id="log" aria-live="polite"></ul></section>
+  <section id="sqlbox" hidden><h2>4. Approval dan akun tim</h2>
+    <p>Buat dulu akun berikut di project -Salper (Authentication &gt; Users &gt; Add user, centang Auto Confirm), masing-masing dengan password baru:</p>
+    <pre id="kurang"></pre>
+    <p>Lalu unduh file ini dan jalankan seluruh isinya di SQL Editor project -Salper.</p>
+    <a class="btn" id="sql" href="#">Unduh file SQL</a>
+    <p>Terakhir, atur PIN tim lewat menu "Atur PIN tim" di dashboard Salesperson.</p></section>
+  <p><a href="dashboard.html">Kembali ke dashboard Salesperson</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script>window.OLD_CONFIG=window.APP_CONFIG;</script>
+<script src="config.js"></script>
+<script src="../js/salin_data.js"></script>
+</body>
+</html>
