@@ -1821,7 +1821,13 @@ function tplSheet(kind,y,m){
     return {name:ZBLN[m-1]+' '+y, rows:[['SALESPERSON ID','NAMA','BRAND','ZONA',...ds.map((_,i)=>i+1)],...ppl.map(e=>[e.id,e.name,e.brand||'',zn,...ds.map(d=>idx.has(d)?(e.c[idx.get(d)]||''):'')])]};
   }
   if(kind==='sales') return {name:'Sales Detail',rows:[['Receipt Date','Receipt No','Store No','Time','Salescode ID','Salescode Name','Category','Master Brand','Master Type Brand','Item No','Item Name','Qty','Amount Include Sales','Dicount Amount','Amount Exclude Sales']]};
-  return {name:'Jadwal '+CKMON[m-1]+' '+y,rows:[['No','Sales ID','Nama','Master Brand','Category','Zonasi','Target/Month','Target/Day',...ds]]};
+  { // terisi dari jadwal & target yang sudah diunggah (kode jadwal + target bulan itu)
+    const ym=y+'-'+z(m), idx=new Map(((SCH&&SCH.dates)||[]).map((d,i)=>[d,i])), th=(SCH&&SCH.th&&SCH.th[ym])||{};
+    const ppl=((SCH&&SCH.people)||[]).filter(e=>ds.some(d=>idx.has(d)&&String((e.c||[])[idx.get(d)]||'').trim()!==''));
+    const tg=e=>{ const t=th[e.id]; if(t) return [Math.round(+t[1]||0),Math.round(+t[0]||0)]; const b=e.tb&&+e.tb[ym]; if(b>0) return [Math.round(b*30),Math.round(b)]; return [Math.round(+e.tpm||0)||null,Math.round(+e.tpd||0)||null]; };
+    return {name:'Jadwal '+CKMON[m-1]+' '+y,rows:[['No','Sales ID','Nama','Master Brand','Category','Zonasi','Target/Month','Target/Day',...ds],
+      ...ppl.map((e,i)=>[i+1,e.id,e.name,e.brand||'',e.cat||'',e.zona||'',...tg(e),...ds.map(d=>idx.has(d)?((e.c||[])[idx.get(d)]||''):'')])]};
+  }
 }
 const TPLGUIDE=[['PETUNJUK TEMPLATE UNGGAH DASHBOARD PENCAPAIAN SALESPERSON'],[''],['1. Isi hanya sheet data. Jangan ubah nama kolom di baris judul.'],['2. Sheet Petunjuk ini dilewati saat diunggah (hanya sheet pertama yang dibaca).'],['3. Sales Detail: tempel data laporan Sales Detail dari sistem di bawah baris judul. Kolom wajib: Receipt Date, Receipt No, Qty, Amount Exclude Sales, Salescode ID, Salescode Name. Store No harus 10005.'],['4. Jadwal: satu baris per salesperson. Isi kode jadwal harian (S, P, M, OFF, dst) pada kolom tanggal, lalu TARGET/DAY dan TARGET/MONTH.'],['5. Unggah lewat tombol Unggah file. Tanggal yang sudah ada akan diganti.']];
 async function dlTpl(kinds){
