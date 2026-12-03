@@ -1,7 +1,7 @@
 const CFG = window.APP_CONFIG || {};
 const SUPABASE_URL = CFG.SUPABASE_URL;
 const SUPABASE_KEY = CFG.SUPABASE_PUBLISHABLE_KEY;
-const NEXT_ALLOWED = ['dashboard.html', 'monitoring.html', 'ytd.html'];
+const NEXT_ALLOWED = CFG.NEXT_ALLOWED || ['dashboard.html', 'monitoring.html', 'ytd.html'];
 let nextParam = new URLSearchParams(window.location.search).get('next');
 try { if (!nextParam) nextParam = sessionStorage.getItem('mitra10_next'); } catch (e) {}
 const DASHBOARD_URL = NEXT_ALLOWED.indexOf(nextParam) >= 0 ? nextParam : 'dashboard.html';
@@ -78,7 +78,7 @@ const pwError = document.getElementById('pw-error');
 const pwSubmit = document.getElementById('pw-submit');
 let pwEmail = '', pwTarget = DASHBOARD_URL, pwMode = 'change';
 // Permintaan lupa password yang tersimpan di perangkat ini: {email, token}
-const RKEY = 'mitra10_pwreset';
+const RKEY = CFG.RESET_KEY || 'mitra10_pwreset';
 const rsGet = () => { try { return JSON.parse(localStorage.getItem(RKEY) || 'null'); } catch (e) { return null; } };
 const rsSet = (v) => { try { if (v) localStorage.setItem(RKEY, JSON.stringify(v)); else localStorage.removeItem(RKEY); } catch (e) {} };
 

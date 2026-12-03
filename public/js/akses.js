@@ -2,7 +2,7 @@
    Tautan YTD tersembunyi sampai akun terbukti berhak (body.ytd-ok). Ini penyaring tampilan untuk hemat egress,
    bukan pengaman data: hak baca database tidak berubah. */
 (function(){
-  const st=document.createElement('style'); st.textContent='body:not(.ytd-ok) a[href="ytd.html"]{display:none!important}'; document.head.appendChild(st);
+  const st=document.createElement('style'); st.textContent='body:not(.ytd-ok) a[href$="ytd.html"]{display:none!important}'; document.head.appendChild(st);
   window.ytdAkses=async function(SB){
     let ok=false;
     try{

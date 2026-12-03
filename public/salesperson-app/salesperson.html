@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Pencapaian Saya · MITRA10 Percetakan Negara</title>
+  <style>
+    :root{--navy:#0f2547;--amber:#f5a800;--ink:#0e1a2b;--ink2:#4a576b;--ink3:#7a8699;--line:#e3e8f1;--bg:#f4f6fb;--card:#fff;--gd:#0e6b49;--am:#a86a00;--bd:#b4271c;--gdbg:#e4f4ec;--ambg:#fdf1d6;--bdbg:#fdeae8}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    [hidden]{display:none!important}
+    header.top{background:var(--navy);color:#fff;padding:14px 16px;border-bottom:4px solid var(--amber)}
+    header.top b{display:block;font-size:16px;letter-spacing:.01em}
+    header.top span{font-size:12.5px;color:#c8d3e6}
+    main{max-width:1060px;margin:0 auto;padding:16px 16px 40px}
+    .mseg{display:inline-flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px;padding:4px;border:1px solid var(--line);border-radius:999px;background:#fff;max-width:100%}.mseg button{font:inherit;font-size:13.5px;font-weight:600;padding:7px 16px;border:0;border-radius:999px;background:transparent;color:var(--ink2);cursor:pointer}.mseg button.on{background:var(--ink);color:#fff}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px -14px rgba(15,37,71,.2);margin-bottom:14px}
+    h1{margin:0 0 4px;font-size:22px}
+    h2{margin:0;font-size:17px}
+    p.sub{margin:0 0 16px;color:var(--ink2)}
+    label{display:block;margin:0 0 6px;font-size:13px;font-weight:600}
+    input{width:100%;padding:12px;border:1px solid #cdd5e3;border-radius:9px;font:inherit;font-size:16px;letter-spacing:.02em}
+    input:focus-visible,button:focus-visible{outline:2px solid #2563c9;outline-offset:1px}
+    button{font:inherit;cursor:pointer}
+    #mv-card .mvbar{border-radius:12px;padding:12px 14px;margin:8px 0;font-weight:700}#mv-card .mvbar.ok{background:#e6f6ee;border:1px solid #6fc59a;color:#0b6b3f}#mv-card .mvbar.no{background:#fdecea;border:1px solid #ee9d96;color:#b4271c}#mv-card .mvbar small{display:block;font-weight:500;opacity:.9;margin-top:2px}
+    #mv-card .mvhd{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}#mv-card .mvhd select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+    #mv-card .mvsum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}@media(max-width:620px){#mv-card .mvsum{grid-template-columns:1fr 1fr}}#mv-card .mvsum>div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff}#mv-card .mvsum small{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;color:var(--ink3)}#mv-card .mvsum b{font-size:20px}
+    #mv-card .mvt{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#mv-card .mvt button{font:inherit;font-size:12.5px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}#mv-card .mvt button.on{background:var(--navy,#16305a);color:#fff;border-color:var(--navy,#16305a)}#mv-card .mvt i{font-style:normal;font-weight:700;margin-left:3px}
+    #mv-card .mvrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:6px 0;background:#fff}#mv-card .mvrow small{display:block;color:var(--ink3);font-size:11.5px;margin-top:2px;word-break:break-word}#mv-card .mvrow .q{text-align:right;white-space:nowrap;font-weight:700}#mv-card .mvrow .q small{font-weight:600}
+    #mv-card .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}#mv-card .chip{display:inline-flex;gap:5px;align-items:baseline;border-radius:7px;padding:2px 8px;font-size:12px;font-weight:600;max-width:100%}#mv-card .chip span{font-weight:500;opacity:.85}
+    #mv-card .chip.sel{background:#e4eefc;color:#1f5fbf}#mv-card .chip.wh{background:#ffefd9;color:#a45a00}#mv-card .chip.nil{background:#fde3e0;color:#b4271c}#mv-card .chip.oth{background:#eceff5;color:#4a5a78}
+    #mv-card .mvrow.ok{background:#eaf7f0;border-color:#6fc59a}#mv-card .mvrow.ok .q{color:#0b6b3f}#mv-card .mvrow.no{background:#fdecea;border-color:#ee9d96}#mv-card .mvrow.no .q{color:#b4271c}#mv-card .mvrow.wr{background:#fff4d6;border-color:#f0c75a}#mv-card .mvrow.wr .q{color:#6b4a00}
+    #ap-card .apr2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:620px){#ap-card .apr2{grid-template-columns:1fr}}
+    #ap-card .apr2>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}#ap-card .apr2 small{display:block;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;color:var(--ink3)}#ap-card .apr2 b{display:block;font-size:15px;margin:4px 0 10px}#ap-card .apr2 .btn{margin:0;padding:11px}#ap-card .apr2 .btn.ghost{width:100%;padding:10px}#ap-card .apr2 .btn:disabled{opacity:.55;cursor:not-allowed}
+    .pinov{position:fixed;inset:0;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}.pinov[hidden]{display:none}.pinbox{background:#fff;border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3)}.pinbox h3{margin:0 0 6px;font-size:17px}.pinbox select{display:block;width:100%;box-sizing:border-box;margin:6px 0 4px;padding:10px 12px;font-size:16px;border:1px solid #c9d2e3;border-radius:8px;background:#fff}.pinbox input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:10px 12px;font-size:18px;letter-spacing:.3em;border:1px solid #c9d2e3;border-radius:8px;-webkit-text-security:disc;text-security:disc}.pinerr{min-height:18px;font-size:13px;color:#b4271c}.pinbt{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.pinbt .btn{width:auto;margin:0;padding:9px 16px}
+    #ap-card .apr2>div.apok{background:#e6f6ee;border-color:#6fc59a}#ap-card .apr2>div.apok b{color:#0b6b3f}#ap-card .apr2>div.apno{background:#fdecea;border-color:#ee9d96}#ap-card .apr2>div.apno b{color:#b4271c}
+    td .by{font-size:10.5px;line-height:1.2;color:var(--ink2);font-weight:600;margin-top:2px;white-space:normal;max-width:96px;margin-left:auto;margin-right:auto}
+    .btn{width:100%;margin-top:14px;padding:12px;border:0;border-radius:9px;background:var(--navy);color:#fff;font-weight:700}
+    .btn:disabled{opacity:.6;cursor:progress}
+    .btn.ghost{width:auto;margin:0;padding:8px 12px;background:#fff;color:var(--navy);border:1px solid #cdd5e3;font-weight:600;font-size:13.5px}
+    .err{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bdbg);color:var(--bd);font-size:14px}
+    .who{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+    .who h1{font-size:23px;margin:0}
+    .code{color:var(--ink2);font-size:14px;margin-top:2px}
+    .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+    .info div{background:#f1f3f8;border-left:4px solid var(--amber);border-radius:8px;padding:9px 12px}
+    .info small{display:block;color:var(--ink3);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+    .info b{font-size:15px}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+    @media (max-width:520px){.stats{grid-template-columns:1fr}}
+    .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 24px -14px rgba(15,37,71,.2)}
+    .stat small{display:block;color:var(--ink3);font-size:12px;letter-spacing:.05em;text-transform:uppercase;font-weight:700}
+    .stat .d{color:var(--ink2);font-size:13px;margin-top:2px}
+    .stat .big{font-size:40px;font-weight:800;line-height:1.1;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+    .bar{height:9px;border-radius:99px;background:#e6eaf2;overflow:hidden}
+    .bar i{display:block;height:100%;border-radius:99px}
+    .stat .n{margin-top:8px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+    .gd{color:var(--gd)}.am{color:var(--am)}.bd{color:var(--bd)}.na{color:var(--ink3)}.ok{color:var(--gd);font-weight:800;font-size:16px}
+    .stat .big .ic{font-size:.62em;vertical-align:.12em;margin-left:8px}
+    .stat .gap{margin:10px 0 0;padding:9px 12px;border-radius:10px;font-size:22px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+    .stat .gap small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px;color:inherit;opacity:.8}
+    .stat .gap.neg{color:var(--bd);background:#fdecea;border:1px solid #f3b8b2}.stat .gap.pos{color:var(--gd);background:#e7f6ee;border:1px solid #9fd8b8}
+    .bar i.gd{background:var(--gd)}.bar i.am{background:#e0a100}.bar i.bd{background:var(--bd)}
+    .tw{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px;max-height:70vh}
+    table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+    .tw table{min-width:880px}th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:#fff}th:first-child{background:var(--navy);z-index:3}tr.off td:first-child{background:#fafbfd}tr.today td:first-child{background:#fff6dc}tr.tot td:first-child{background:#ffe29a}th{position:sticky;top:0;background:var(--navy);color:#fff;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:10px 7px;text-align:right;white-space:nowrap;letter-spacing:0}
+    th:first-child,td:first-child{text-align:left}
+    th.c,td.c{text-align:center}
+    td{padding:9px 7px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+    tr.off td{color:var(--ink3);background:#fafbfd}
+    tr.fut td{color:var(--ink2)}
+    tr.today td{background:#fff6dc;font-weight:700}
+    tr.tot td{position:sticky;bottom:0;background:#ffe29a;font-weight:800;border-top:2px solid var(--navy)}
+    .pill{display:inline-block;min-width:38px;padding:2px 8px;border-radius:99px;background:#eef1f7;font-weight:700;font-size:12.5px;text-align:center}
+    .pill.w{background:#e5edfb;color:#1d4fa8}
+    .note{margin:10px 2px 0;color:var(--ink3);font-size:12.5px}
+    .wa-btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px 14px;border-radius:10px;background:#25d366;color:#fff;font-weight:700;text-decoration:none;font-size:14.5px}.wa-btn:hover{background:#1ebe5a}
+    .linkbtn{background:none;border:0;padding:0;color:#2563c9;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+    .pin4{letter-spacing:.6em;font-size:22px!important;text-align:center;max-width:180px}
+    .ots-card{border-top-color:#f0b429}.ots-copy{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f6f8fc}.ots-copy small{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);font-weight:600}.ots-copy b{font-size:16px;font-variant-numeric:tabular-nums;user-select:all;-webkit-user-select:all;word-break:break-all}.ots-copy .btn{flex:none}.ots-toast{position:fixed;left:16px;right:16px;margin:0 auto;max-width:460px;text-align:center;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:#0f2547;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px -10px rgba(0,0,0,.45);z-index:80}.ots-toast[hidden]{display:none}.ots-hd{display:flex;gap:12px;align-items:flex-start}.ots-ic{font-size:26px;line-height:1}.ots-hd h2{margin:0;font-size:17px}.ots-hd p{margin:3px 0 0;color:var(--ink2);font-size:13.5px}
+    .ots{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:11px 14px;border-radius:10px;background:#fff7e0;border:1.5px solid #f0c75a;color:#6b4a00;font-weight:700;text-decoration:none}.ots:hover{background:#ffefc2}.ots small{font-weight:500;color:#8a6a1f}
+    .pinhd{margin:16px 0 4px;padding:10px 12px;border-radius:10px;background:#eef3fb;border:1px solid #cdd9ee;color:#1d3557;font-size:13.5px;line-height:1.45}.pinhd b{display:block;font-size:15px}
+    .lpov{position:fixed;inset:0;background:rgba(15,37,71,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}.lpov[hidden]{display:none}.lpov .dlg{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:340px}.lpov h3{margin:0 0 6px}.lpov label{display:block;margin-top:10px;font-size:13px;font-weight:600}.lpov .row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    td.p{font-weight:800}
+    .clk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}.clk:hover{background:#fff6dc}
+.ovl{position:fixed;inset:0;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:12px;z-index:50}
+.dlg{background:#fff;border-radius:14px;max-width:900px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.dlg .hd{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}.dlg .hd h2{font-size:16px}.dlg .hd .per{color:var(--ink2);font-size:12.5px}
+.dlg .x{border:0;background:#eef1f7;border-radius:8px;width:34px;height:34px;font-size:20px;line-height:1}
+.dlg .bd{overflow:auto}.dlg td.l,.dlg th.l{text-align:left}.dlg td.w{white-space:normal;min-width:180px;text-align:left}.dlg tr.tot td{position:sticky;bottom:0}
+.mbs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}@media(max-width:620px){.mbs{grid-template-columns:1fr}}
+.mbs>div[data-k]{cursor:pointer}.mbs>div[data-k]:hover{box-shadow:0 2px 8px rgba(20,40,80,.15)}.mbs>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.mbs>div.tot{background:#fff6dc;border-color:#f1d27a}
+.mbs small{display:block;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;color:var(--ink3)}.mbs b{display:block;font-size:22px;margin:4px 0 2px;font-variant-numeric:tabular-nums}.mbs span{font-size:12.5px;color:var(--ink2)}
+#mb-cmp{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}#mb-cmp h3{margin:0 0 8px;font-size:14.5px}.cmp .cr{display:flex;justify-content:space-between;gap:10px;font-size:14px}.cmp .cbar{height:12px;background:#e6eaf2;border-radius:99px;overflow:hidden;margin:6px 0}.cmp .cbar i{display:block;height:100%;background:var(--navy);border-radius:99px}
+@media (max-width:520px){main{padding:12px 10px 32px}.card{padding:14px}table{font-size:11.5px}th{padding:8px 3px;font-size:9.5px;letter-spacing:0}td{padding:8px 3px}.tw{margin-left:-6px;margin-right:-6px}.pill{min-width:28px;padding:1px 5px}}
+  .hdb{display:flex;gap:8px;flex:none}
+.btn.wa{background:#0b7a43}.btn.wa.sent{background:#e4f4ec;color:#0e6b49}
+/* Frame kartu lebih kontras */
+body{background:#e8edf5}
+.card{border:1.5px solid #aebcd3;border-top:4px solid #0f2547;box-shadow:0 1px 2px rgba(15,37,71,.12),0 10px 26px -10px rgba(15,37,71,.38)}
+.spsum>div{border:1.5px solid #b4c1d6}
+@media (max-width:700px){input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100%}}
+.pro-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.pro-i{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;text-decoration:none;color:inherit;cursor:pointer;padding:0;font:inherit;text-align:left}
+.pro-i .th{aspect-ratio:4/3;background:#eef2f8;display:grid;place-items:center;overflow:hidden}.pro-i .th img{width:100%;height:100%;object-fit:cover}.pro-i .th b{font-size:20px;color:#b4271c}
+.pro-i .bd{padding:8px 10px;display:flex;flex-direction:column;gap:2px}.pro-i .bd strong{font-size:13px;line-height:1.3;overflow-wrap:anywhere;color:var(--ink)}.pro-i .bd span{font-size:11.5px;color:var(--ink3)}
+.pro-ov{position:fixed;inset:0;z-index:80;background:rgba(10,20,40,.82);display:flex;align-items:center;justify-content:center;padding:12px}
+.pro-ov[hidden]{display:none}
+.pro-box{background:#fff;border-radius:14px;max-width:min(920px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.pro-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}.pro-bar b{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+.pro-box img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;display:block;margin:0 auto;background:#f4f6fb}
+@media (max-width:420px){.pro-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+  <header class="top"><b>MITRA10 Percetakan Negara</b><span>Pencapaian Salesperson · Toko 10005</span></header>
+  <main>
+    <section class="card" id="login" hidden>
+      <h1>Cek pencapaian Anda</h1>
+      <p class="sub">Masukkan kode salesperson Anda untuk melihat target dan pencapaian harian.</p>
+      <form id="form" novalidate>
+        <label for="code">Kode salesperson</label>
+        <input id="code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: S10005-0000000118" required>
+        <p class="note" style="margin-top:6px">Boleh hanya angka belakangnya, misalnya 118.</p>
+        <div id="pin-step" hidden>
+          <div class="pinhd" id="pin-hd"></div>
+          <label for="pin1" id="pin1-l">PIN</label>
+          <input id="pin1" class="pin4" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+          <div id="pin2-w" hidden><label for="pin2">Ulangi PIN</label><input id="pin2" class="pin4" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+          <p class="note" id="pin-tip"></p>
+        </div>
+        <button class="btn" id="go" type="submit">Lanjut</button>
+        <div class="err" id="err" role="alert" hidden></div>
+      </form>
+    </section>
+
+    <section id="view" hidden>
+      <div class="card">
+        <div class="who">
+          <div><h1 id="v-name"></h1><div class="code" id="v-code"></div></div>
+          <div class="row"><button class="btn ghost" id="reload" type="button">Muat ulang</button><button class="btn ghost" id="pinchg" type="button">Ganti PIN</button><button class="btn ghost" id="switch" type="button">Keluar</button></div>
+        </div>
+        <div class="info">
+          <div><small>Zonasi</small><b id="v-zona"></b></div>
+          <div><small>Category</small><b id="v-cat"></b></div>
+          <div><small>Master brand</small><b id="v-brand"></b></div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><small>Achievement Daily</small><div class="d" id="s-dd"></div><div class="big" id="s-dp"></div><div class="bar"><i id="s-db"></i></div><div class="gap" id="s-dg" hidden></div><div class="n" id="s-dn"></div></div>
+        <div class="stat"><small>Achievement MTD</small><div class="d" id="s-md"></div><div class="big" id="s-mp"></div><div class="bar"><i id="s-mb"></i></div><div class="gap" id="s-mg" hidden></div><div class="n" id="s-mn"></div></div>
+      </div>
+
+      <div class="card ots-card" id="ots-card">
+        <div class="ots-hd"><span class="ots-ic" aria-hidden="true">📋</span><div><h2>Ots penjualan saya</h2><p>Outstanding nota penjualan Anda: status kirim, stok, PO/TR.</p></div></div>
+        <div class="ots-copy"><div><small>Username Ots</small><b id="ots-uid"></b></div><button type="button" class="btn ghost" id="ots-cp">📋 Salin kode</button></div>
+        <a class="ots" id="ots" href="https://dhameproject.github.io/Outstandingpenjualan/" target="_blank" rel="noopener">Buka Ots penjualan <small>↗ tab baru</small></a>
+        <p class="note" style="margin-top:8px">Tekan <b>Salin kode</b>, buka Ots, lalu tempel di kolom <b>Username</b> (tekan lama → Tempel), ketik password, dan centang "Ingat saya" agar 30 hari tidak perlu login lagi. <span id="ots-code" hidden></span></p>
+      </div>
+
+      <div class="card" id="pro-card" hidden>
+        <h2>📣 Materi promo</h2>
+        <p class="note" style="margin:4px 0 10px">Promo terbaru dari toko. Tekan gambar untuk memperbesar, atau buka PDF.</p>
+        <div class="pro-g" id="pro-g"></div>
+      </div>
+      <div class="pro-ov" id="pro-ov" hidden><div class="pro-box"><div class="pro-bar"><b id="pro-ov-t"></b><a class="btn ghost" id="pro-ov-a" href="#" target="_blank" rel="noopener">Buka ↗</a><button type="button" class="btn ghost" id="pro-ov-x" aria-label="Tutup">×</button></div><img id="pro-ov-i" alt=""></div></div>
+
+      <div class="card" id="mb-card">
+        <h2>Total penjualan master brand</h2>
+        <p class="note" style="margin:4px 0 0" id="mb-sub"></p>
+        <div class="mbs">
+          <div data-k="mb" tabindex="0" role="button" title="Lihat item"><small id="mb-l1"></small><b id="mb-v1"></b><span id="mb-p1"></span></div>
+          <div data-k="non" tabindex="0" role="button" title="Lihat item"><small id="mb-l2"></small><b id="mb-v2"></b><span id="mb-p2"></span></div>
+          <div data-k="all" tabindex="0" role="button" title="Lihat item" class="tot"><small>Total penjualan</small><b id="mb-v3"></b><span id="mb-p3"></span></div>
+        </div>
+        <div id="mb-cmp" hidden></div>
+      </div>
+
+      <div class="card" id="ap-card" hidden>
+        <h2>Validasi (TL / MOD)</h2>
+        <p class="note" style="margin:4px 0 8px" id="ap-who"></p>
+        <div class="apr2" id="ap-grid"></div>
+        <div id="ap-miss" style="margin-top:10px"></div>
+        <p class="note" id="ap-msg" style="min-height:18px;margin-bottom:0"></p>
+      </div>
+
+      <div class="card" id="mv-card" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Task Order Movement</h2><button type="button" id="mv-shot" data-noshot title="Salin gambar HD ke clipboard, lalu tempel di WhatsApp" style="border:1px solid #d5dbe6;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px">📷 Print screen</button></div>
+        <p class="note" style="margin:4px 0 8px">Item yang Anda jual, dicocokkan dengan Stock Movement gudang. Wajib movement: Cash&amp;Carry via Pickup &amp; Delivery, Cash&amp;Carry via Gudang Store, dan Bawa Langsung.</p>
+        <div id="mv-inner"></div>
+      </div>
+
+      <div class="card">
+        <h2>Budget vs Actual</h2>
+        <div class="mseg" id="t-mon" role="group" aria-label="Pilih bulan" hidden></div>
+        <p class="note" style="margin:4px 0 0" id="t-sub"></p>
+        <div class="tw"><table>
+          <thead><tr><th>Tanggal</th><th class="c">Shift</th><th>Budget</th><th>Total Actual Sales</th><th>%</th><th>Invoice</th><th>Proteksi Qty</th><th class="c">Approval TL</th><th class="c">Approval MOD</th></tr></thead>
+          <tbody id="t-body"></tbody>
+        </table></div>
+        <p class="note" id="stamp"></p>
+        <p class="note">Angka dalam Rupiah. Total Actual Sales = seluruh penjualan hari itu (tanpa PPN), termasuk hari OFF, CT, RO dan non-shift lainnya yang tetap dihitung. Budget hanya pada hari kerja. % = Total Actual Sales ÷ Budget. Invoice = jumlah struk per hari. Proteksi (Qty) = qty penjualan master brand BCA (Mitra10 Proteksi). Approval ✓ berarti sudah disetujui di dashboard. Budget = target harian pada hari kerja (kode S, P, M). Hari libur atau cuti tidak punya budget. Hari yang belum berjalan masih kosong.</p>
+      </div>
+    </section>
+  </main>
+  <div class="ovl" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="pop-t"><div class="dlg">
+    <div class="hd"><div><h2 id="pop-t"></h2><div class="per" id="pop-per"></div></div><span class="hdb" data-noshot><button type="button" class="x" id="pop-shot" title="Salin gambar HD ke clipboard, lalu tempel di WhatsApp" aria-label="Print screen" style="font-size:16px">📷</button><button type="button" class="x" id="pop-x" aria-label="Tutup">×</button></span></div>
+    <div class="bd" id="pop-body"></div>
+  </div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="../js/shot.js"></script>
+  <script src="../js/salesperson.js"></script>
+</body>
+</html>

@@ -16,6 +16,9 @@
     ['pin-chg','Ganti PIN saya','<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>']];
   const SHORT={'Peringkat penjualan':'Peringkat','Penjualan Mitra10 Proteksi':'Mitra10 Proteksi','Summary pencapaian per MPP':'Summary MPP','Summary MTD salesperson':'Summary MTD',
     'Tampilan salesperson (validasi)':'Validasi TL / MOD','Task Order Movement harian':'Order Movement','Detail per salesperson':'Detail salesperson','Salesperson di bawah 60% (MTD)':'Di bawah 60%','Target vs actual · MITRA10 Percetakan Negara':'Target vs actual','Pencapaian per Source Type Name':'Per Source Type','Pencapaian per Master Type Brand':'Per Master Brand','Daily Report Closing Region 1':'Closing Region 1'};
+  // Halaman Salesperson terpisah (salesperson-app/) menautkan Monitoring & YTD ke folder induk
+  const BASE=(window.APP_CONFIG||{}).LEGACY_BASE||'';
+  if(BASE) PAGES.forEach(p=>{ if(p[0]==='monitoring.html'||p[0]==='ytd.html') p[0]=BASE+p[0]; });
   const cur=(location.pathname.split('/').pop()||'index.html');
   const W=262;
   const css=`

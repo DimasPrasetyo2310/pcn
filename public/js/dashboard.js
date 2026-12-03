@@ -1977,8 +1977,9 @@ async function handleFiles(list){
         try{ const mm=parseMoves(window.XLSX, buf); newMoves=newMoves||{}; for(const d in mm.moves){ const t=newMoves[d]||(newMoves[d]={}); for(const k in mm.moves[d]){ const v=mm.moves[d][k]; if(t[k]){ t[k].q+=v.q; t[k].n+=v.n; } else t[k]=v; } } movRows+=mm.used; continue; }catch(e4){}
         throw new Error('format tidak dikenali (bukan Sales Detail, jadwal & target, Nota Penjualan NAV, atau Stock Movement)');
       }
-      /* Sales Detail hanya dari Monitoring Sales Bulanan (unggahan di sana otomatis memperbarui dashboard ini) */
-      if(r){ notes.push('DITOLAK '+f.name+': file Sales Detail sekarang diunggah lewat halaman Monitoring Sales Bulanan. Dashboard salesperson otomatis ikut terbarui dari sana.'); continue; }
+      /* Sales Detail hanya dari Monitoring Sales Bulanan (unggahan di sana otomatis memperbarui dashboard ini),
+         kecuali di project Salesperson terpisah (SALES_DETAIL_UPLOAD di salesperson-app/config.js) */
+      if(r && !(window.APP_CONFIG||{}).SALES_DETAIL_UPLOAD){ notes.push('DITOLAK '+f.name+': file Sales Detail sekarang diunggah lewat halaman Monitoring Sales Bulanan. Dashboard salesperson otomatis ikut terbarui dari sana.'); continue; }
       if(UPMON){ const out=Object.keys(r.days).filter(d=>d.slice(0,7)!==UPMON); if(out.length){ out.forEach(d=>{ delete r.days[d]; }); notes.push(f.name+': '+out.length+' hari di luar '+MONFULL[+UPMON.slice(5,7)-1]+' '+UPMON.slice(0,4)+' diabaikan ('+out.slice(0,3).join(', ')+(out.length>3?', …':'')+').'); } }
       for(const d in r.days) found[d]=Object.assign(r.days[d],{source:f.name,uploadedAt:new Date().toISOString()});
       used+=r.used;
