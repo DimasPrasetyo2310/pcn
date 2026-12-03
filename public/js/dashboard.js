@@ -1563,7 +1563,7 @@ async function shotAction(make,name,mode,btns){
   }catch(e){ shotMsg('Gambar gagal dibuat.','warn'); }
   btns.forEach(b=>b.disabled=false);
 }
-const bDet=[$('ps'),$('ps-dl')], bMpp=[$('mpp-copy'),$('mpp-dl')];
+const bDet=[$('ps'),$('ps-dl'),$('det-ps'),$('det-psdl')].filter(Boolean), bMpp=[$('mpp-copy'),$('mpp-dl')];
 const shotPageBlobs=async()=>{ try{ await document.fonts.ready; }catch(e){} return Promise.all(shotPages().map(toBlob)); };
 const shotBlob=async()=>(await shotPageBlobs())[0];
 const shotPgName=(nm,i,n)=>n>1? nm+'-hal'+(i+1) : nm;
@@ -1602,6 +1602,7 @@ async function shotDetail(mode){
   bDet.forEach(b=>b.disabled=false);
 }
 $('ps').addEventListener('click',()=>shotDetail('copy'));
+{ const b1=$('det-ps'), b2=$('det-psdl'); if(b1) b1.addEventListener('click',()=>$('ps').click()); if(b2) b2.addEventListener('click',()=>$('ps-dl').click()); }
 $('ps-dl').addEventListener('click',()=>shotDetail('save'));
 $('mpp-copy').addEventListener('click',()=>shotAction(mppBlob,mppName(),'copy',bMpp));
 $('mpp-dl').addEventListener('click',()=>shotAction(mppBlob,mppName(),'save',bMpp));
