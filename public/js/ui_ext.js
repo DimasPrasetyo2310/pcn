@@ -67,6 +67,7 @@ let RANGE=null;
 async function dataRange(){
   if(RANGE) return RANGE;
   const S=sb();if(!S) return null;
+  const {data:{session}}=await S.auth.getSession();if(!session) return null;
   const t=IS_MON?'store_daily':'dashboard_days';
   const [a,b]=await Promise.all([S.from(t).select('sale_date').eq('store_code',STORE).order('sale_date',{ascending:true}).limit(1),S.from(t).select('sale_date').eq('store_code',STORE).order('sale_date',{ascending:false}).limit(1)]);
   const lo=a.data&&a.data[0]&&a.data[0].sale_date, hi=b.data&&b.data[0]&&b.data[0].sale_date;
