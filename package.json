@@ -2,7 +2,6 @@
   "name": "mitra10-portal",
   "private": true,
   "scripts": {
-    "build": "node build-config.js",
     "start": "npx serve public"
   }
 }

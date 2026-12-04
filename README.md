@@ -9,7 +9,7 @@ File dikelompokkan per project; lihat [PETA_FILE.md](PETA_FILE.md).
 - Setiap push ke `main` diterbitkan otomatis oleh `.github/workflows/pages.yml`.
 - Link tim sales (hanya baca, tanpa login): `dashboard.html?t=TOKEN`. Token dikelola di tabel `share_links` (lihat `supabase/salesperson/tim_share_link.sql`); token tidak disimpan di repo.
 
-Situs statis dengan login Supabase. Tidak perlu npm install atau bundler.
+Situs statis dengan login Supabase. Tidak perlu npm install, bundler, atau build.
 
 ```
 public/
@@ -22,7 +22,6 @@ public/
   monitoring.html   monitoring sales bulanan level toko (traffic, invoice, basket size, sales)
   js/monitoring.js
 supabase/bersama/schema.sql tabel dan aturan akses (sudah dijalankan di proyek Anda)
-build-config.js     menulis public/config.js dari environment variables
 ```
 
 ## Peran
@@ -36,12 +35,7 @@ build-config.js     menulis public/config.js dari environment variables
 3. Jadikan akun Anda admin lewat SQL Editor: `select public.set_user_role('EMAIL-ANDA','admin');` (fungsi ada di supabase/bersama/setup_login_portal.sql).
    `update public.user_roles set role='admin' where email='EMAIL-ANDA';`
    Untuk editor: `update public.user_roles set role='editor' where email='EMAIL-TIM';`
-4. Pasang situs:
-   - Vercel atau Netlify: hubungkan folder ini, isi environment variable
-     `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-     Build command `node build-config.js`, publish directory `public` (sudah diatur di vercel.json dan netlify.toml).
-   - Cloudflare Pages (gratis): Workers & Pages, Create, Pages, Connect to Git, pilih repo ini. Framework preset `None`, build command dikosongkan, build output directory `public`. `public/config.js` sudah berisi alamat dan kunci publik Supabase, jadi environment variable tidak perlu diisi. Setelah alamat baru jadi, tambahkan alamat itu di Supabase, Authentication, URL Configuration (Site URL dan Redirect URLs).
-   - Tanpa build: edit `public/config.js` lalu unggah folder `public` ke hosting statis apa pun.
+4. Situs terbit otomatis ke GitHub Pages setiap push ke `main`. Alamat Supabase dan kunci publik ada di `public/config.js`.
 5. Buka situs, masuk sebagai admin, lalu unggah file penjualan (misalnya salesperson_mtd.xlsx) dan file jadwal (SCHEDULE_NOV_SALES.xlsx).
 
 Mencoba di komputer sendiri: isi `public/config.js`, lalu `npx serve public` dan buka alamat yang ditampilkan.
