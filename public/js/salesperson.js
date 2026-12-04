@@ -158,6 +158,7 @@ let PCTX={isPB:false,BR:'',ZC:new Set()};
 // Tampil di dalam kartu Achievement MTD; tidak bisa ditutup; berganti/hilang sendiri mengikuti MTD (>=100% tidak tampil).
 function underNotif(mp, act, bud){
   let el=$('under-notif');
+  if(mp!=null&&isFinite(mp)&&mp>=100) confettiMTD(el&&el.closest('.stat'));
   if(mp==null||!isFinite(mp)||mp>=100){ if(el) el.hidden=true; return; }
   if(!el) return;
   const pct=(Math.round(mp*10)/10).toString().replace('.',','), kurang=Math.max(0,(bud||0)-(act||0)), rp=v=>'Rp '+Math.round(v).toLocaleString('id-ID');
@@ -169,6 +170,24 @@ function underNotif(mp, act, bud){
   el.title=(lv==='red'?'Carefully, anda masuk Zona Underperform':t+' '+sub)+' (Achievement MTD '+pct+'%)';
   el.innerHTML='<span class="un-ic" aria-hidden="true">'+ic+'</span><span class="un-tx"><b>'+t+'</b><small>'+sub+'</small></span>';
   el.hidden=false;
+}
+// Konfeti di kartu Achievement MTD saat MTD >= 100% (sekali per pembukaan halaman, tanpa pustaka luar)
+let CONF_DONE=false;
+function confettiMTD(card){
+  if(!card||CONF_DONE) return;
+  if(!card.clientWidth||card.closest('[hidden]')){ setTimeout(()=>confettiMTD(card),250); return; } // tunggu kartu tampil
+  CONF_DONE=true;
+  try{ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return; }catch(e){}
+  const cv=document.createElement('canvas'); cv.className='conf-cv'; cv.setAttribute('aria-hidden','true'); card.appendChild(cv);
+  const dpr=Math.min(2,window.devicePixelRatio||1), W=card.clientWidth, H=card.clientHeight; cv.width=W*dpr; cv.height=H*dpr;
+  const g=cv.getContext('2d'); g.scale(dpr,dpr);
+  const C=['#f5a800','#0e6b49','#1d4ea0','#b4271c','#e879f9','#34d399','#fbbf24'];
+  const P=[...Array(110)].map((_,i)=>({x:W*(0.15+Math.random()*0.7),y:H*0.35,vx:(Math.random()-0.5)*7,vy:-(4+Math.random()*7),r:3+Math.random()*4,c:C[i%C.length],a:Math.random()*6,va:(Math.random()-0.5)*0.4,sq:Math.random()<0.5}));
+  const t0=performance.now();
+  (function f(t){ const el=t-t0; g.clearRect(0,0,W,H);
+    P.forEach(p=>{ p.vy+=0.18; p.vx*=0.99; p.x+=p.vx; p.y+=p.vy; p.a+=p.va; g.save(); g.globalAlpha=Math.max(0,1-el/3200); g.translate(p.x,p.y); g.rotate(p.a); g.fillStyle=p.c;
+      if(p.sq) g.fillRect(-p.r,-p.r/2,p.r*2,p.r); else { g.beginPath(); g.arc(0,0,p.r/1.4,0,6.28); g.fill(); } g.restore(); });
+    if(el<3300) requestAnimationFrame(f); else cv.remove(); })(t0);
 }
 function inMB(e){ const U=x=>String(x==null?'':x).trim().toUpperCase(); return PCTX.isPB?(e[6]===1&&PCTX.ZC.has(U(e[0]))):(PCTX.BR&&U(e[1])===PCTX.BR); }
 function itemsFor(dts,kind){
