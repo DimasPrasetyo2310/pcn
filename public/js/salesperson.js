@@ -28,7 +28,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}}, lsS
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function showErr(m){const e=$('err');e.textContent=m;e.hidden=!m}
-function showLogin(){clearInterval(timer);$('view').hidden=true;$('login').hidden=false;if(!PSTEP)$('code').focus()}
+function showLogin(){clearInterval(timer);{const u=$('under-notif');if(u)u.hidden=true;}$('view').hidden=true;$('login').hidden=false;if(!PSTEP)$('code').focus()}
 
 async function fetchData(code){
   const {data,error}=await SB.rpc('sp_view_data',{p_key:KEY,p_code:code});
@@ -143,6 +143,7 @@ function render(r){
     g.innerHTML=gp<0?'<small>Kurang dari budget '+lab+'</small>🔥 −Rp '+rp(-gp):'<small>Sudah achieve, lebih dari budget '+lab+'</small>🏆 +Rp '+rp(gp); };
   gapBox('s-dg', da, (last&&lw)?tpe:0, 'Daily');
   gapBox('s-mg', mA, mB, 'MTD');
+  underNotif(mp);
 
   const st=t=>{if(!t)return '–';const d=new Date(t);return isNaN(d)?'–':d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()+', '+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')};
   $('stamp').textContent='Jadwal diunggah: '+st(r.sched_at)+' · Data penjualan diunggah: '+st(r.data_at)+' · Dimuat: '+st(new Date().toISOString());
@@ -153,6 +154,15 @@ function render(r){
 
 
 let PCTX={isPB:false,BR:'',ZC:new Set()};
+// Notifikasi mengambang: MTD di bawah 60% (tidak bisa ditutup; hilang sendiri setelah MTD mencapai 60%)
+function underNotif(mp){
+  let el=$('under-notif');
+  const on=mp!=null&&isFinite(mp)&&mp<60;
+  if(!on){ if(el) el.hidden=true; return; }
+  if(!el){ el=document.createElement('div'); el.id='under-notif'; el.className='under-notif'; el.setAttribute('role','alert'); document.body.appendChild(el); }
+  el.innerHTML='<span class="un-ic" aria-hidden="true">⚠️</span><span class="un-tx"><b>Carefully, anda masuk Zona Underperform</b><small>Achievement MTD '+(Math.round(mp*10)/10).toString().replace('.',',')+'% · minimal 60% untuk keluar dari zona ini</small></span>';
+  el.hidden=false;
+}
 function inMB(e){ const U=x=>String(x==null?'':x).trim().toUpperCase(); return PCTX.isPB?(e[6]===1&&PCTX.ZC.has(U(e[0]))):(PCTX.BR&&U(e[1])===PCTX.BR); }
 function itemsFor(dts,kind){
   const set=new Set(dts),m={};
