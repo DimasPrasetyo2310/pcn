@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Kirim permintaan ke Supabase
         run: |
-          # Tanpa login, tabel tidak bisa dibaca (lihat supabase/keamanan_anon.sql). Pakai fungsi baca-saja yang memang publik.
+          # Tanpa login, tabel tidak bisa dibaca (lihat supabase/bersama/keamanan_anon.sql). Pakai fungsi baca-saja yang memang publik.
           # Dua project: dashboard lama (public/config.js) dan Salesperson (public/salesperson-app/config.js).
           GAGAL=0
           for CFG in public/config.js public/salesperson-app/config.js; do
