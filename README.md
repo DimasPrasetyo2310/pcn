@@ -1,11 +1,13 @@
 # Dashboard Pencapaian Salesperson (MITRA10 Percetakan Negara)
 
+File dikelompokkan per project; lihat [PETA_FILE.md](PETA_FILE.md).
+
 ## Alamat situs (GitHub Pages)
 
 - Beranda: https://dimasprasetyo2310.github.io/pcn/
 - Dashboard Salesperson: https://dimasprasetyo2310.github.io/pcn/dashboard.html
 - Setiap push ke `main` diterbitkan otomatis oleh `.github/workflows/pages.yml`.
-- Link tim sales (hanya baca, tanpa login): `dashboard.html?t=TOKEN`. Token dikelola di tabel `share_links` (lihat `supabase/tim_share_link.sql`); token tidak disimpan di repo.
+- Link tim sales (hanya baca, tanpa login): `dashboard.html?t=TOKEN`. Token dikelola di tabel `share_links` (lihat `supabase/salesperson/tim_share_link.sql`); token tidak disimpan di repo.
 
 Situs statis dengan login Supabase. Tidak perlu npm install atau bundler.
 
@@ -19,7 +21,7 @@ public/
   js/dashboard.js
   monitoring.html   monitoring sales bulanan level toko (traffic, invoice, basket size, sales)
   js/monitoring.js
-supabase/schema.sql tabel dan aturan akses (sudah dijalankan di proyek Anda)
+supabase/bersama/schema.sql tabel dan aturan akses (sudah dijalankan di proyek Anda)
 build-config.js     menulis public/config.js dari environment variables
 ```
 
@@ -31,7 +33,7 @@ build-config.js     menulis public/config.js dari environment variables
 ## Langkah pemasangan
 1. Supabase, Authentication, Sign In / Providers, Email: matikan "Allow new users to sign up" supaya hanya user buatan Anda yang bisa masuk.
 2. Authentication, Users, Add user: buat akun untuk Anda dan tim (centang Auto Confirm User).
-3. Jadikan akun Anda admin lewat SQL Editor: `select public.set_user_role('EMAIL-ANDA','admin');` (fungsi ada di supabase/setup_login_portal.sql).
+3. Jadikan akun Anda admin lewat SQL Editor: `select public.set_user_role('EMAIL-ANDA','admin');` (fungsi ada di supabase/bersama/setup_login_portal.sql).
    `update public.user_roles set role='admin' where email='EMAIL-ANDA';`
    Untuk editor: `update public.user_roles set role='editor' where email='EMAIL-TIM';`
 4. Pasang situs:
@@ -45,19 +47,19 @@ build-config.js     menulis public/config.js dari environment variables
 Mencoba di komputer sendiri: isi `public/config.js`, lalu `npx serve public` dan buka alamat yang ditampilkan.
 
 ## Monitoring sales bulanan (level toko)
-Halaman `monitoring.html` memakai login dan peran yang sama. Datanya dari tabel `store_daily` dan `store_day_category` (lihat `supabase/monitoring_store.sql`).
+Halaman `monitoring.html` memakai login dan peran yang sama. Datanya dari tabel `store_daily` dan `store_day_category` (lihat `supabase/monitoring/monitoring_store.sql`).
 Admin dan editor mengunggah dua file: Report Compare FFC and Nav (traffic, invoice, sales NAV dan FFC) dan Sales Detail Report (sales per kategori). Data pada tanggal yang sama diganti.
 
 ## Monitoring penjualan YTD
 Halaman `ytd.html` (`js/ytd.js`, `js/ytd_ppt.js`, `ytd_ppt.css`) memakai login yang sama.
-- Data harian dibaca dari tabel `store_ytd_pack` (lihat `supabase/ytd_pack.sql`): kind `main` (sales per hari x kategori x master brand x tipe brand x source, invoice & traffic, budget & phasing) dan `item` (sales & qty per hari x item). Isinya JSON yang dipotong per `idx`.
+- Data harian dibaca dari tabel `store_ytd_pack` (lihat `supabase/monitoring/ytd_pack.sql`): kind `main` (sales per hari x kategori x master brand x tipe brand x source, invoice & traffic, budget & phasing) dan `item` (sales & qty per hari x item). Isinya JSON yang dipotong per `idx`.
 - Admin/editor mengganti data lewat tombol "Unggah data YTD" (file `.json.gz` yang disiapkan dari Retail and Distribution Sales + Report Compare FFC and Nav).
 - Filter bulan/tanggal berlaku untuk kartu, grafik, tabel, popup master brand -> item, dan mode presentasi.
 - Mode presentasi: slide 16:9 per zonasi (judul, detail zonasi, kategori + spotlight minus, master brand, item, plan berikutnya). Plan disimpan di `store_ytd_review` (dataset `plan:<zona>`). Tombol "Cetak / PDF" mencetak slide.
 
 ## Mode presentasi MTD (Monitoring Sales Bulanan)
 Tombol "Mode presentasi" di `monitoring.html` (`js/mtd_ppt.js`, `ytd_ppt.css`, `deck_anim.css`). Pilih zonasi, bulan, dan tanggal akhir.
-- Data dari RPC `mtd_pack` dan `sp_mtd` (lihat `supabase/mtd_ppt.sql`), `dashboard_schedule` (zonasi & target salesperson), `store_budget_monthly` + `store_budget_phasing`.
+- Data dari RPC `mtd_pack` dan `sp_mtd` (lihat `supabase/monitoring/mtd_ppt.sql`), `dashboard_schedule` (zonasi & target salesperson), `store_budget_monthly` + `store_budget_phasing`.
 - Slide: judul, detail zonasi, kategori (+ spotlight minus & growth per minggu), master brand, item, spotlight item minus, salesperson per zonasi, salesperson < 60%, plan, penutup.
 - Animasi bisa dimatikan (tombol "Animasi"); mengikuti pengaturan "kurangi gerakan" perangkat. Plan per bulan per zonasi disimpan di `store_ytd_review` (dataset `mtdplan:YYYY-MM:<zona>`), dapat diedit admin/editor.
 
