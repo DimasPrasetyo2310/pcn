@@ -143,7 +143,7 @@ function render(r){
     g.innerHTML=gp<0?'<small>Kurang dari budget '+lab+'</small>🔥 −Rp '+rp(-gp):'<small>Sudah achieve, lebih dari budget '+lab+'</small>🏆 +Rp '+rp(gp); };
   gapBox('s-dg', da, (last&&lw)?tpe:0, 'Daily');
   gapBox('s-mg', mA, mB, 'MTD');
-  underNotif(mp);
+  underNotif(mp, mA, mB);
 
   const st=t=>{if(!t)return '–';const d=new Date(t);return isNaN(d)?'–':d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()+', '+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')};
   $('stamp').textContent='Jadwal diunggah: '+st(r.sched_at)+' · Data penjualan diunggah: '+st(r.data_at)+' · Dimuat: '+st(new Date().toISOString());
@@ -154,13 +154,20 @@ function render(r){
 
 
 let PCTX={isPB:false,BR:'',ZC:new Set()};
-// Notifikasi mengambang: MTD di bawah 60% (tidak bisa ditutup; hilang sendiri setelah MTD mencapai 60%)
-function underNotif(mp){
+// Notifikasi mengambang MTD: <60% merah (Zona Underperform), 60–74% kuning, 75–99% hijau muda (motivasi menuju 100%).
+// Tampil di dalam kartu Achievement MTD; tidak bisa ditutup; berganti/hilang sendiri mengikuti MTD (>=100% tidak tampil).
+function underNotif(mp, act, bud){
   let el=$('under-notif');
-  const on=mp!=null&&isFinite(mp)&&mp<60;
-  if(!on){ if(el) el.hidden=true; return; }
-  if(!el){ el=document.createElement('div'); el.id='under-notif'; el.className='under-notif'; el.setAttribute('role','alert'); document.body.appendChild(el); }
-  el.innerHTML='<span class="un-ic" aria-hidden="true">⚠️</span><span class="un-tx"><b>Carefully, anda masuk Zona Underperform</b><small>Achievement MTD '+(Math.round(mp*10)/10).toString().replace('.',',')+'% · minimal 60% untuk keluar dari zona ini</small></span>';
+  if(mp==null||!isFinite(mp)||mp>=100){ if(el) el.hidden=true; return; }
+  if(!el) return;
+  const pct=(Math.round(mp*10)/10).toString().replace('.',','), kurang=Math.max(0,(bud||0)-(act||0)), rp=v=>'Rp '+Math.round(v).toLocaleString('id-ID');
+  let lv, ic, t, sub;
+  if(mp<60){ lv='red'; ic='⚠️'; t='Carefully!'; sub='Zona Underperform'; }
+  else if(mp<75){ lv='yel'; ic='⚡'; t='Waspada'; sub='MTD masih di bawah 75%'; }
+  else { lv='grn'; ic='💪'; t='Sedikit lagi 100%!'; sub=kurang>0?'Kurang '+rp(kurang)+' lagi':'Terus semangat'; }
+  el.className='under-notif un-'+lv;
+  el.title=(lv==='red'?'Carefully, anda masuk Zona Underperform':t+' '+sub)+' (Achievement MTD '+pct+'%)';
+  el.innerHTML='<span class="un-ic" aria-hidden="true">'+ic+'</span><span class="un-tx"><b>'+t+'</b><small>'+sub+'</small></span>';
   el.hidden=false;
 }
 function inMB(e){ const U=x=>String(x==null?'':x).trim().toUpperCase(); return PCTX.isPB?(e[6]===1&&PCTX.ZC.has(U(e[0]))):(PCTX.BR&&U(e[1])===PCTX.BR); }
