@@ -82,7 +82,7 @@ async function load(){
 }
 async function gunzipText(buf){const u=new Uint8Array(buf);if(u[0]===0x1f&&u[1]===0x8b){if(!window.DecompressionStream)throw new Error('Browser ini belum bisa membuka file .gz. Pakai Chrome atau Edge terbaru.');return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}return new TextDecoder().decode(u)}
 async function upload(file){
-  const m=$('pbp-umsg');const say=t=>{if(m)m.textContent=t};
+  const m=$('pbp-umsg');const say=t=>{if(m)m.textContent=t;const s=$('pbp-stmsg');if(s)s.textContent=t};
   try{say('Membaca '+file.name+'…');const txt=await gunzipText(await file.arrayBuffer());const o=JSON.parse(txt);
     if(!o||o.v!==1||!o.sp||!o.zone)throw new Error('Format file tidak dikenali. Gunakan file pb_pack yang disiapkan untuk presentasi ini.');
     if(String(o.store)!==STORE)throw new Error('File ini bukan untuk toko '+STORE+'.');
@@ -262,7 +262,7 @@ function shell(){
   el.innerHTML='<div class="ppt-bar"><span class="t">Presentasi Private Brand</span>'+
     '<select id="pbp-zona" aria-label="Pilih zonasi"><option value="Toko">Seluruh toko</option>'+['Zona 1','Zona 2','Zona 3','Zona 4','Zona 5'].map(z=>'<option>'+z+'</option>').join('')+'</select>'+
     '<span class="per" id="pbp-per"></span><span class="sp"></span>'+
-    '<label class="pbtn" id="pbp-up" hidden style="cursor:pointer">Unggah paket PB<input type="file" id="pbp-file" accept=".gz,.json" hidden></label><span class="per" id="pbp-umsg"></span>'+
+    '<button type="button" class="pbtn" id="pbp-up" hidden>Unggah paket PB</button><input type="file" id="pbp-file" accept=".gz,.json,application/gzip,application/json" style="display:none"><span class="per" id="pbp-umsg" style="color:#ffd77a;font-weight:600"></span>'+
     '<span class="fsz"><button type="button" class="pbtn" id="pbp-fs-" title="Perkecil teks">A−</button><button type="button" class="pbtn" id="pbp-fs+" title="Perbesar teks">A+</button></span><button type="button" class="pbtn" id="pbp-anim"></button>'+
     '<button type="button" class="pbtn" id="pbp-prev" aria-label="Slide sebelumnya">‹</button><span class="ppt-count" id="pbp-count"></span><button type="button" class="pbtn" id="pbp-next" aria-label="Slide berikutnya">›</button>'+
     '<button type="button" class="pbtn" id="pbp-tedit" hidden title="Ubah judul dan teks langsung di slide">Edit teks</button><button type="button" class="pbtn" id="pbp-edit" hidden>Edit plan</button><button type="button" class="pbtn" id="pbp-full">Layar penuh</button><button type="button" class="pbtn amber" id="pbp-print">Cetak / PDF</button><button type="button" class="pbtn" id="pbp-close">Tutup</button></div>'+
@@ -278,7 +278,7 @@ function shell(){
   $('pbp-fs-').addEventListener('click',()=>{FS=Math.max(.8,+(FS-.1).toFixed(2));draw(true)});$('pbp-fs+').addEventListener('click',()=>{FS=Math.min(1.4,+(FS+.1).toFixed(2));draw(true)});
   $('pbp-thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go(+b.dataset.i)});
   ['pbp-edit','pbp-tedit','pbp-up'].forEach(id=>{$(id).hidden=!CAN_WRITE});
-  $('pbp-file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)upload(f);e.target.value=''});
+  $('pbp-up').addEventListener('click',()=>$('pbp-file').click());$('pbp-file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)upload(f);e.target.value=''});
   $('pbp-tedit').addEventListener('click',async()=>{if(TEDIT&&txtT)await saveTxt(SCOPE);TEDIT=!TEDIT;$('pbp-tedit').classList.toggle('on',TEDIT);$('pbp-tedit').textContent=TEDIT?'Selesai edit teks':'Edit teks';$('pbp-tbar').hidden=!TEDIT;$('pbp-tz').textContent=scName();$('pbp-tmsg').textContent='';draw(true)});
   $('pbp-treset').addEventListener('click',()=>{const m=TXT[SCOPE];if(m&&m[skey(IDX)]){delete m[skey(IDX)];queueTxt(true)}draw(true)});
   $('pbp-edit').addEventListener('click',()=>{EDIT=!EDIT;openEditor()});
@@ -307,7 +307,7 @@ async function savePlan(scArg){clearTimeout(saveT);saveT=null;const SC0=typeof s
 function draw(quiet){
   const st=$('pbp-stage');if(!st)return;
   if(LOADING){st.innerHTML='<div class="slide"><div class="loading-s">Memuat paket Private Brand…</div></div>';fit();return}
-  if(!P){st.innerHTML='<div class="slide"><div class="loading-s">'+esc(MSG||'Paket Private Brand belum tersedia.')+'</div></div>';$('pbp-thumbs').innerHTML='';$('pbp-count').textContent='';fit();return}
+  if(!P){st.innerHTML='<div class="slide"><div class="loading-s">'+esc(MSG||'Paket Private Brand belum tersedia.')+(CAN_WRITE?'<div style="margin-top:18px"><button type="button" class="pbtn amber" id="pbp-up2" style="font-size:18px;padding:10px 22px">Pilih file pb_pack…</button></div><div id="pbp-stmsg" style="margin-top:12px;font-weight:600;color:#8a5a00"></div>':'')+'</div></div>';{const b=$('pbp-up2');if(b)b.addEventListener('click',()=>$('pbp-file').click())}$('pbp-thumbs').innerHTML='';$('pbp-count').textContent='';fit();return}
   $('pbp-per').textContent=periodTxt()+' vs 2025';
   if(!SLIDES.length)return;IDX=Math.max(0,Math.min(IDX,SLIDES.length-1));
   st.innerHTML=SLIDES[IDX].h(IDX,SLIDES.length);const sl=st.querySelector('.slide');
