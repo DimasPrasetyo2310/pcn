@@ -21,4 +21,10 @@ const P={months:['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','20
 const t=scope(P,'Toko');assert.strictEqual(t.T.bud,3300);assert.strictEqual(t.T.ty,2200);assert.strictEqual(Math.round(t.ach),67);assert.strictEqual(Math.round(t.g),100);
 const z2=scope(P,'Zona 2');assert.strictEqual(z2.g,null);assert.strictEqual(z2.people.length,1);assert.strictEqual(z2.newDec.length,1);
 assert.deepStrictEqual(rankPeople(t.people).map(p=>p.name),['A','C','B']);
-console.log('OK: pb_calc 4 kelompok uji lulus');
+// Zona 4: budget zona (per orang × MPP) dibagi jumlah anggota
+const P4={months:P.months,zones:['Zona 4'],budget:{'Zona 4':{per:N(150),mpp:2}},zone:{'Zona 4':{ty:N(0),ly:N(0),all_ty:N(0),all_ly:N(0)}},cat:[],brand:[],item:[],
+ sp:[{name:'T',zona:'Zona 4',in:N(110),out:N(0)},{name:'W',zona:'Zona 4',in:N(50),out:N(0)},{name:'E',zona:'Zona 4',in:N(10),out:N(0)}],newDec:[]};
+assert.deepStrictEqual(window.PB_CALC.spPer(P4,'Zona 4'),N(100));const z4=scope(P4,'Zona 4');
+assert.strictEqual(z4.people.find(p=>p.name==='T').st.hits,11);assert.strictEqual(z4.T.bud,3300);
+assert.deepStrictEqual(window.PB_CALC.spPer(P,'Zona 1'),per);
+console.log('OK: pb_calc 5 kelompok uji lulus');

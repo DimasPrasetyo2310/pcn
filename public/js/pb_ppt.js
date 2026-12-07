@@ -33,6 +33,9 @@ function spStats(p,per){
   const half=(lo,hi)=>{const ms=mon.filter(x=>x.m>=lo&&x.m<=hi);const b=sum(ms.map(x=>x.b));return b?sum(ms.map(x=>x.v))/b*100:null};
   return {act:act.length,bud,tot,out,ach:bud?tot/bud*100:null,hits,mon,best:byAch[0]||null,worst:byAch[byAch.length-1]||null,s1:half(0,5),s2:half(6,11),outShare:(tot+out)?out/(tot+out)*100:0};
 }
+// Zona yang budget per orangnya = budget per orang di file × MPP ÷ jumlah anggota tim PB di zona itu (keputusan pemilik, 7 Des 2026).
+const SPLIT_ZONES=['Zona 4'];
+function spPer(P,z){const b=P.budget[z];if(!b)return new Array(P.months.length).fill(0);if(!SPLIT_ZONES.includes(z))return b.per;const nz=P.sp.filter(p=>p.zona===z).length;return nz?b.per.map(v=>v*b.mpp/nz):b.per}
 function scope(P,sc){
   const zs=sc==='Toko'?P.zones:[sc];const n=P.months.length;const Z=new Array(n).fill(0);
   const add=(a,b)=>a.map((v,i)=>v+(b[i]||0));
@@ -42,7 +45,7 @@ function scope(P,sc){
   const cats=P.cat.filter(c=>zs.includes(c.z)).map(c=>({n:c.n,z:c.z,ty:sum(c.ty),ly:sum(c.ly),all:sum(c.all_ty),m:c.ty}));
   const brands=P.brand.filter(b=>zs.includes(b.z)).map(b=>({n:b.n,c:b.c,z:b.z,ty:sum(b.ty),ly:sum(b.ly),d:sum(b.ty)-sum(b.ly)}));
   const items=P.item.filter(x=>cats.some(c=>c.n===x.c)).map(x=>({no:x.no,n:x.n,c:x.c,b:x.b,q:x.q,ty:sum(x.ty),ly:sum(x.ly),d:sum(x.ty)-sum(x.ly)}));
-  const people=P.sp.filter(p=>zs.includes(p.zona)).map(p=>Object.assign({},p,{st:spStats(p,(P.budget[p.zona]||{per:Z}).per)}));
+  const people=P.sp.filter(p=>zs.includes(p.zona)).map(p=>Object.assign({},p,{st:spStats(p,spPer(P,p.zona))}));
   const newDec=(P.newDec||[]).filter(p=>zs.includes(p.zona));
   return {zs,ty,ly,all,bud,T,g:growth(T.ly,T.ty),ach:T.bud?T.ty/T.bud*100:null,share:T.all?T.ty/T.all*100:null,cats,brands,items,people,newDec};
 }
@@ -54,7 +57,7 @@ const MOTIV=[
   'Kenali 3 item PB andalanmu, kuasai keunggulannya, dan tawarkan ke setiap pelanggan yang tepat.',
   'Kamu tidak sendiri. Ayo kita susun target harian kecil bersama Team Leader dan kejar bareng.',
   'Konsisten mengalahkan sempurna. Sedikit lebih baik setiap hari akan terasa besar di akhir bulan.'];
-window.PB_CALC={spStats,scope,rankPeople,growth};
+window.PB_CALC={spStats,scope,rankPeople,growth,spPer};
 
 /* ---------- state ---------- */
 const CFG=window.APP_CONFIG||{};
@@ -184,7 +187,7 @@ function build(){
   // Tim PB
   SEC({t:'Tim Private Brand',h:(i,n)=>{const zs=X.zs;
     return frame('Tim Private Brand kita · '+esc(nm),'<div class="cols" style="grid-template-columns:repeat('+Math.min(zs.length,3)+',1fr);gap:16px">'+zs.map((z,k)=>{const ps=X.people.filter(p=>p.zona===z),nd=X.newDec.filter(p=>p.zona===z),b=P.budget[z];
-      return '<div class="box a zoom" style="--i:'+k+'"><div class="s-h3"><i></i>'+z+' · '+(ps.length+nd.length)+' orang</div><div class="note-s" style="margin:0 0 8px">Budget PB per orang '+rp(b?sum(b.per)/b.per.length:null)+'/bulan · MPP budget '+(b?b.mpp:'—')+'</div><ul>'+
+      return '<div class="box a zoom" style="--i:'+k+'"><div class="s-h3"><i></i>'+z+' · '+(ps.length+nd.length)+' orang</div><div class="note-s" style="margin:0 0 8px">Budget PB per orang '+rp(b?sum(spPer(P,z))/b.per.length:null)+'/bulan · MPP budget '+(b?b.mpp:'—')+(SPLIT_ZONES.includes(z)?' (budget zona dibagi '+ps.length+' orang)':'')+'</div><ul>'+
         ps.map(p=>'<li><b>'+esc(p.name)+'</b>'+(p.newNote?' <span class="pl" style="background:#eef3ff;color:#2563c9">'+esc(p.newNote)+'</span>':'')+'</li>').join('')+
         nd.map(p=>'<li><b>'+esc(p.name)+'</b> <span class="pl" style="background:#fff4d6;color:#8a5a00">Anggota baru Desember</span></li>').join('')+(ps.length+nd.length?'':'<li>Belum ada anggota tim PB.</li>')+'</ul></div>'}).join('')+'</div>'+
       '<div class="note-s a fade" style="--i:6;margin-top:10px">Pencapaian dihitung dari penjualan PB di kategori zonasi masing-masing dibanding budget PB per orang. Bulan sebelum karyawan baru mulai tidak dihitung.</div>',i,n)}},'Salesperson');
