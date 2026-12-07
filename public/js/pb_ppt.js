@@ -80,11 +80,14 @@ async function load(){
   catch(e){MSG='Gagal memuat paket Private Brand: '+((e&&e.message)||e)}
   LOADING=false;
 }
-async function gunzipText(buf){const u=new Uint8Array(buf);if(u[0]===0x1f&&u[1]===0x8b){if(!window.DecompressionStream)throw new Error('Browser ini belum bisa membuka file .gz. Pakai Chrome atau Edge terbaru.');return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}return new TextDecoder().decode(u)}
+async function gunzipText(buf){let u=new Uint8Array(buf);
+  for(let k=0;k<3&&u[0]===0x1f&&u[1]===0x8b;k++){if(!window.DecompressionStream)throw new Error('Browser ini belum bisa membuka file .gz. Pakai Chrome atau Edge terbaru.');u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
+  return new TextDecoder().decode(u).replace(/^\uFEFF/,'')}
 async function upload(file){
   const m=$('pbp-umsg');const say=t=>{if(m)m.textContent=t;const s=$('pbp-stmsg');if(s)s.textContent=t};
-  try{say('Membaca '+file.name+'…');const txt=await gunzipText(await file.arrayBuffer());const o=JSON.parse(txt);
-    if(!o||o.v!==1||!o.sp||!o.zone)throw new Error('Format file tidak dikenali. Gunakan file pb_pack yang disiapkan untuk presentasi ini.');
+  try{say('Membaca '+file.name+'…');const txt=await gunzipText(await file.arrayBuffer());let o;try{o=JSON.parse(txt)}catch(e){throw new Error('Isi file tidak bisa dibaca ('+file.name+', '+Math.round(file.size/1024)+' KB). Unduh ulang file pb_pack_10005_2026-11.json.gz lalu coba lagi.')}
+    if(o&&o.main&&o.item)throw new Error('File '+file.name+' adalah data YTD, unggah di halaman YTD. Untuk presentasi ini pilih file pb_pack_10005_2026-11.json.gz.');
+    if(!o||o.v!==1||!o.sp||!o.zone)throw new Error('Format file tidak dikenali ('+file.name+'). Pilih file pb_pack_10005_2026-11.json.gz.');
     if(String(o.store)!==STORE)throw new Error('File ini bukan untuk toko '+STORE+'.');
     const S=sb();const del=await S.from('store_ytd_pack').delete().eq('store_code',STORE).eq('kind','pb');if(del.error)throw del.error;
     const CH=900000,raw=JSON.stringify(o);for(let i=0,k=0;i<raw.length;i+=CH,k++){say('Mengunggah bagian '+(k+1)+'…');const r=await S.from('store_ytd_pack').insert({store_code:STORE,kind:'pb',idx:k,data:raw.slice(i,i+CH),made:o.made||null});if(r.error)throw r.error}
