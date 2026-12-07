@@ -75,3 +75,10 @@ Tombol "Mode presentasi" di `monitoring.html` (`js/mtd_ppt.js`, `ytd_ppt.css`, `
 
 ### Edit teks presentasi (YTD & MTD)
 Admin/editor bisa menekan **Edit teks** di toolbar presentasi, lalu klik judul, subjudul, judul bagian, catatan, label kartu, atau poin untuk mengubahnya (Enter = selesai). Perubahan tersimpan otomatis di `store_ytd_review`: YTD per zonasi (`txt:<zona>`), MTD per bulan per zonasi (`mtdtxt:YYYY-MM:<zona>`). Tombol **Kembalikan teks asli slide ini** menghapus perubahan pada slide yang sedang dibuka. Angka di kartu, tabel, dan grafik tetap mengikuti data.
+
+### Presentasi Private Brand (Monitoring Sales Bulanan)
+Tombol **Presentasi Private Brand** di Monitoring membuka deck Private Brand Jan–Nov dibanding tahun lalu: per zonasi, kategori, master brand, item per kategori, serta pencapaian tim PB (ranking, tren bulanan, "paling sering 100%" dengan konfeti, dan slide motivasi).
+- Data dari paket ringkas `store_ytd_pack` kind `pb` (diunggah admin/editor lewat tombol **Unggah paket PB** di dalam presentasi), disimpan di browser sehingga hanya diunduh ulang saat ada unggahan baru. Tidak memuat data YTD besar.
+- Aturan: hanya Type/Master Type Brand = Private Brand; pencapaian salesperson = PB di kategori zonasinya dibanding budget PB per orang; PB di luar zonasi ditampilkan sebagai kolom informasi; bulan sebelum karyawan baru mulai tidak dihitung.
+- Plan per zonasi: `store_ytd_review` dataset `pbplan:<zona>`; editan teks: `pbtxt:<zona>`.
+- Uji hitungan: `node tests/pb_calc.js`.
