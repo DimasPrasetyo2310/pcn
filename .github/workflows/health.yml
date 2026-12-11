@@ -37,5 +37,7 @@ jobs:
         run: node tests/akses.js
       - name: Tes Salesperson terpisah (unggah & salin data)
         run: node tests/salper.js
+      - name: Tes simulasi budget
+        run: node tests/simalloc.js
       - name: Smoke test semua halaman
         run: node tests/smoke.js

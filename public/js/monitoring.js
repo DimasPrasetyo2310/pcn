@@ -1410,7 +1410,7 @@ $('waCopy').addEventListener('click',()=>copyTxt('waText','waMsg'));
 $('waSend').addEventListener('click',()=>{window.open('https://wa.me/?text='+encodeURIComponent($('waText').value),'_blank','noopener')});
 $('brClose').addEventListener('click',closeBrand);
 $('brOv').addEventListener('click',e=>{if(e.target===$('brOv'))closeBrand()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('itOv').hidden)closeItems();else if(!$('brOv').hidden)closeBrand()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('simOv').hidden){$('simOv').hidden=true;document.body.style.overflow=''}else if(!$('itOv').hidden)closeItems();else if(!$('brOv').hidden)closeBrand()});
 $('brShot').addEventListener('click',()=>runShot($('brShot'),$('brPanel'),1140,'brand-'+String(brCat||'kategori').toLowerCase().replace(/\W+/g,'-')+'.png'));
 $('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const r=presetRange(c.dataset.p);setRange(r[0],r[1])});
 
@@ -1421,7 +1421,58 @@ document.addEventListener('mousemove',e=>{tip.style.left=Math.min(e.clientX+12,i
 /* ---------- Sesi, peran, dan pemuatan data ---------- */
 const CFG=window.APP_CONFIG||{};
 const SB=(window.supabase&&CFG.SUPABASE_URL&&CFG.SUPABASE_PUBLISHABLE_KEY&&!/YOUR-/.test(CFG.SUPABASE_URL))?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_PUBLISHABLE_KEY):null;
-let canWrite=false;
+let canWrite=false, isAdmin=false;
+/* ---------- Simulasi budget (hanya admin, tabel sim_budget_day terpisah dari budget resmi) ---------- */
+let SIM=new Map(), SIMYM='', simT={};
+async function simOpen(){
+  const ym=reportDay().slice(0,7), y=+ym.slice(0,4), m=+ym.slice(5,7); SIMYM=ym; SIM=new Map();
+  $('simOv').hidden=false; document.body.style.overflow='hidden'; $('simRows').innerHTML='<tr><td colspan="8">Memuat…</td></tr>';
+  const {data,error}=await SB.from('sim_budget_day').select('sim_date,weight,manual_amount,event_name').eq('store_code',STORE).gte('sim_date',ym+'-01').lte('sim_date',ym+'-'+pad(dim(y,m)));
+  if(error){$('simRows').innerHTML='<tr><td colspan="8">Gagal memuat simulasi: '+esc(error.message)+'</td></tr>';return}
+  (data||[]).forEach(r=>SIM.set(r.sim_date,{w:+r.weight,m:r.manual_amount==null?null:+r.manual_amount,e:r.event_name||''}));
+  simRender();
+}
+function simRender(){
+  const ym=SIMYM, y=+ym.slice(0,4), m=+ym.slice(5,7), n=dim(y,m), today=reportDay();
+  const days=Array.from({length:n},(_,i)=>ym+'-'+pad(i+1)), Dm=new Map(DATA.D.map(r=>[r.d,r]));
+  const target=monthBudget(y,m), mtd=sum(days.filter(d=>d<today).map(d=>(Dm.get(d)||{sx:0}).sx));
+  const fut=days.filter(d=>d>=today), sisa=target-mtd, g=d=>SIM.get(d)||{w:1,m:null,e:''};
+  const A=simAlloc(sisa,fut.map(d=>g(d))), P=new Map(fut.map((d,i)=>[d,A.plan[i]]));
+  const t=(l,v,s)=>'<div class="tg-t"><span class="l">'+l+'</span><span class="v">'+v+'</span><span class="s">'+s+'</span></div>';
+  $('simSub').textContent=CKBLN(m)+' '+y+' · hari ini '+fd(today);
+  $('simKpi').innerHTML=target?[t('Target bulan',rp(target),'budget resmi'),t('Aktual MTD',rp(mtd),'s.d. '+(mtd?fd(addDays(today,-1)):'–')),t('Sisa target',rp(Math.max(0,sisa)),sisa<0?'target sudah tercapai':'yang harus dikejar'),t('Sisa hari',fut.length+' hari','termasuk hari ini'),t('Rata-rata / hari',fut.length?rp(Math.max(0,sisa)/fut.length):'–','jika dibagi rata'),t('Rencana vs sisa',A.bagi<0?'<span class="negbox">Lebih '+rp(-A.bagi)+'</span>':'<span class="posbox">Pas</span>',A.bagi<0?'nominal manual melebihi sisa target':'total rencana = sisa target')].join(''):'<p class="hint">Budget bulan ini belum diunggah.</p>';
+  const sd=(a,b)=>'<td class="num r">'+(a-b<0?'<span class="negbox">−'+rp(b-a)+'</span>':rp(a-b))+'</td>';
+  $('simRows').innerHTML=days.map(d=>{
+    const s=g(d), bd=budgetDay(d), dt=fd(d)+(d===today?' <b>(hari ini)</b>':''), ak=Dm.get(d);
+    if(d<today) return '<tr class="past"><td>'+dt+'</td><td>'+esc(s.e)+'</td><td class="r">–</td><td class="num r">'+rp(bd)+'</td><td class="r">–</td><td class="r">–</td><td class="num r">'+(ak?rp(ak.sx):'–')+'</td>'+(ak?sd(ak.sx,bd):'<td class="r">–</td>')+'</tr>';
+    const pl=P.get(d), lk=s.m!=null;
+    return '<tr class="'+(s.e?'ev':'')+'"><td>'+dt+'</td><td><input class="t" data-d="'+d+'" data-f="e" value="'+esc(s.e)+'" placeholder="nama event" aria-label="Event '+fd(d)+'"></td><td class="r"><input class="n" type="number" min="0" step="0.1" data-d="'+d+'" data-f="w" value="'+s.w+'"'+(lk?' disabled':'')+' aria-label="Bobot '+fd(d)+'"></td><td class="num r">'+rp(bd)+'</td><td class="r"><input class="m" type="number" min="0" step="1" data-d="'+d+'" data-f="m" value="'+(lk?Math.round(s.m/1e6):'')+'" placeholder="otomatis" aria-label="Nominal manual '+fd(d)+'"></td><td class="num r"><b>'+rp(pl)+'</b>'+(lk?' <span class="lk">terkunci</span>':'')+'</td><td class="num r">'+(ak?rp(ak.sx):'–')+'</td>'+sd(pl,bd)+'</tr>';
+  }).join('');
+}
+function simSave(d){
+  clearTimeout(simT[d]);
+  simT[d]=setTimeout(async()=>{
+    const s=SIM.get(d), q=SB.from('sim_budget_day');
+    const {error}=!s||(s.w===1&&s.m==null&&!s.e)?await q.delete().eq('store_code',STORE).eq('sim_date',d):await q.upsert({store_code:STORE,sim_date:d,weight:s.w,manual_amount:s.m,event_name:s.e||null,updated_by:ME,updated_at:new Date().toISOString()});
+    $('simNote').classList.toggle('err',!!error); if(error) $('simNote').textContent='Gagal menyimpan '+fd(d)+': '+error.message;
+  },600);
+}
+$('simBtn').addEventListener('click',simOpen);
+$('simClose').addEventListener('click',()=>{$('simOv').hidden=true;document.body.style.overflow=''});
+$('simOv').addEventListener('click',e=>{if(e.target===$('simOv')){$('simOv').hidden=true;document.body.style.overflow=''}});
+$('simRows').addEventListener('change',e=>{
+  const x=e.target, d=x.dataset.d, f=x.dataset.f; if(!d) return;
+  const s=Object.assign({w:1,m:null,e:''},SIM.get(d)), v=x.value.trim();
+  if(f==='e') s.e=v.slice(0,60); else if(f==='w') s.w=Math.max(0,+v||0); else s.m=v===''?null:Math.max(0,+v||0)*1e6;
+  SIM.set(d,s); simRender(); simSave(d);
+});
+$('simReset').addEventListener('click',async()=>{
+  if(!confirm('Hapus semua isian simulasi '+CKBLN(+SIMYM.slice(5,7))+'? Budget resmi tidak terpengaruh.')) return;
+  const y=+SIMYM.slice(0,4), m=+SIMYM.slice(5,7);
+  const {error}=await SB.from('sim_budget_day').delete().eq('store_code',STORE).gte('sim_date',SIMYM+'-01').lte('sim_date',SIMYM+'-'+pad(dim(y,m)));
+  if(error){alert('Gagal reset: '+error.message);return}
+  SIM=new Map(); simRender();
+});
 const bootMsg=(t,showOut)=>{$('boot-msg').textContent=t;$('boot-out').hidden=!showOut;$('boot').hidden=false;$('app').hidden=true};
 const toLogin=()=>{try{sessionStorage.setItem('mitra10_next','monitoring.html')}catch(e){}location.replace('login.html?next=monitoring.html')};
 async function fetchAll(table,cols,order){
@@ -1501,6 +1552,7 @@ $('logout').addEventListener('click',signOut);$('boot-out').addEventListener('cl
     const {data:roleRow,error}=await SB.from('user_roles').select('role').eq('user_id',session.user.id).maybeSingle();
     if(error||!roleRow){bootMsg('Akun Anda belum punya peran. Hubungi admin.',true);return}
     canWrite=roleRow.role==='admin'||roleRow.role==='editor';
+    isAdmin=roleRow.role==='admin'; $('simBtn').hidden=!isAdmin;
     ME=session.user.email||'';ytdAkses(SB);$('who-name').textContent=ME;$('who-role').textContent=roleRow.role;if(!window.__DEMO&&window.startPresence)startPresence(SB,ME,roleRow.role,'Monitoring');
     $('upbox').hidden=!canWrite;
     if(window.__DEMO){$('lnk-sp').hidden=true;$('logout').hidden=true;$('who-role').textContent='pratinjau';$('uphint').textContent='Pratinjau: unggahan tersimpan di browser ini saja.'}
