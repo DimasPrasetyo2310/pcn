@@ -34,6 +34,10 @@ const STUB=`(function(){
       return rt.abort();});
     await page.goto('http://127.0.0.1:'+port+'/'+pg,{waitUntil:'load'}).catch(e=>errs.push('goto: '+e.message));
     await page.waitForTimeout(1500);
+    if(pg==='monitoring.html'){ // simulasi budget: tombol admin harus tampil dan panelnya terbuka tanpa error
+      if(await page.isHidden('#simBtn')) errs.push('tombol Simulasi budget tidak tampil untuk admin');
+      else { await page.click('#simBtn'); await page.waitForTimeout(300); if(await page.isHidden('#simOv')) errs.push('panel simulasi tidak terbuka'); }
+    }
     const t=await page.evaluate(()=>document.body.innerText.length);
     if(t<20) errs.push('halaman kosong');
     console.log((errs.length?'GAGAL ':'OK    ')+pg); errs.forEach(e=>console.log('   - '+e)); if(errs.length) bad++;

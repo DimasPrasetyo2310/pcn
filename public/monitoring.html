@@ -220,6 +220,7 @@ tr[data-cat]:focus-visible{outline:2px solid var(--accent,#1f5fbf);outline-offse
 .br-kpi .tg-t .s{display:block}
 .br-ov{position:fixed;inset:0;background:rgba(16,28,52,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 .br-ov[hidden]{display:none}
+#simOv{z-index:2000}.simtb td{white-space:nowrap}.simtb tr.past td{background:var(--tint);color:var(--ink3)}.simtb tr.ev td{background:var(--warn-bg)}.simtb input{font:inherit;font-size:13px;padding:4px 7px;border:1.5px solid var(--frame);border-radius:8px;background:#fff;color:var(--ink);width:100%;box-sizing:border-box}.simtb input.n{max-width:70px;text-align:right}.simtb input.m{max-width:110px;text-align:right}.simtb input.t{min-width:120px}.simtb .lk{font-size:11px;color:var(--accent);font-weight:700}
 .br-panel{background:#fff;border:2px solid var(--frame);border-radius:14px;width:min(1040px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;padding:18px 20px;box-shadow:0 20px 60px rgba(16,28,52,.35)}
 .br-panel.shot{max-height:none;box-shadow:none}
 .br-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
@@ -415,6 +416,7 @@ table.rgt .rneg{color:#c0392b;font-weight:700}table.rgt td.tot .rneg{color:#ff9b
     </div>
     <div class="up" id="upbox" hidden>
       <button type="button" class="btn primary" id="upBtn">Unggah database</button>
+      <button type="button" class="btn" id="simBtn" hidden>Simulasi budget</button>
       <button type="button" class="chip" id="bkBtn" title="Unduh salinan seluruh data monitoring sebagai satu file JSON">Ekspor cadangan</button>
       <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple hidden>
       <span class="hint2" id="uphint">Tersimpan di Supabase, dilihat seluruh tim.</span>
@@ -544,6 +546,13 @@ table.rgt .rneg{color:#c0392b;font-weight:700}table.rgt td.tot .rneg{color:#ff9b
   <div class="br-kpi" id="itKpi"></div>
   <div class="br-body" id="itBody"></div>
 </div></div>
+<div class="br-ov" id="simOv" hidden><div class="br-panel" role="dialog" aria-modal="true" aria-labelledby="simTitle">
+  <div class="br-head"><div><h2 id="simTitle">Simulasi budget &amp; pencapaian</h2><p class="tg-period" id="simSub"></p></div>
+    <div class="br-tools"><button type="button" class="chip" id="simReset">Reset simulasi bulan ini</button><button type="button" class="chip" id="simClose">Tutup</button></div></div>
+  <div class="br-kpi" id="simKpi"></div>
+  <p class="hint" id="simNote">Hanya admin. Hari abu-abu sudah lewat (aktual, terkunci). Ubah bobot untuk menaikkan atau menurunkan rencana hari itu; isi nominal manual (juta Rp) untuk mengunci hari itu, sisa target dibagi ulang ke hari lain. Tidak mengubah budget resmi.</p>
+  <div class="br-body"><div class="tbl"><table class="simtb"><thead><tr><th>Tanggal</th><th>Event</th><th class="r">Bobot</th><th class="r">Budget resmi</th><th class="r">Nominal manual (jt)</th><th class="r">Rencana simulasi</th><th class="r">Aktual</th><th class="r">Selisih</th></tr></thead><tbody id="simRows"></tbody></table></div></div>
+</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -559,7 +568,8 @@ table.rgt .rneg{color:#c0392b;font-weight:700}table.rgt td.tot .rneg{color:#ff9b
 <script src="js/mtd_ppt.js"></script>
 <script src="js/pb_ppt.js"></script>
 <script src="js/ui_ext.js"></script>
-<script src="js/monitoring.js?v=202612011454"></script>
+<script src="js/simbudget.js"></script>
+<script src="js/monitoring.js?v=202612111200"></script>
   <div class="br-kpi" id="brKpi"></div>
   <div class="br-body" id="brBody"></div>
 </div></div>
