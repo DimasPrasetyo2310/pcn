@@ -27,9 +27,9 @@ Admin menyusun rencana sisa hari sampai akhir bulan untuk mengejar sisa target, 
 
 ## Keputusan
 - Akses: hanya `admin` (peran lain tidak ada akses; peran "manager" tidak dibuat).
-- Simpanan terpisah: tabel baru `sim_budget_day(store_code, sim_date, weight numeric default 1, manual_amount numeric null, event_name text null, event_amount numeric null, updated_by, updated_at)`, PK (store_code, sim_date). RLS: select/insert/update/delete hanya jika `app_role()='admin'`.
+- Simpanan terpisah: tabel baru `sim_budget_day(store_code, sim_date, weight numeric default 1, manual_amount numeric null, event_name text null, updated_by, updated_at)`. Budget event = nominal manual di hari event (kolom event_amount terpisah tidak dibuat), PK (store_code, sim_date). RLS: select/insert/update/delete hanya jika `app_role()='admin'`.
 - Perhitungan: sisa = target bulan − aktual hari yang sudah lewat. Hari yang dikunci (manual_amount atau event_amount terisi) dikurangkan dari sisa; sisanya dibagi ke hari tak terkunci sesuai bobot. Jika sisa < 0, tampilkan peringatan, jangan nol-kan diam-diam.
-- UI: bagian khusus admin di monitoring.html (disembunyikan untuk non-admin), simpan otomatis (jeda singkat), tombol "Reset simulasi bulan ini".
+- UI (disetujui admin 11 Des 2026: tema sama dengan Monitoring, dibuka lewat tombol): tombol "Simulasi budget" di Monitoring membuka panel, hanya tampil untuk admin (disembunyikan untuk non-admin), simpan otomatis (jeda singkat), tombol "Reset simulasi bulan ini".
 
 ## Panggilan saya (periksa, boleh dikoreksi)
 1. **Budget event = bagian dari target bulanan** (hanya mengalihkan pembagian, tidak menambah target). Jika event ternyata target tambahan, ubah: sisa target ditambah total budget event.
