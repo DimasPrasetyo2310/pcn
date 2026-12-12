@@ -723,7 +723,7 @@ async function loadBrands(cat,dates){
   const p=(async()=>{
     const out=[];
     for(let f=0;;f+=1000){
-      const {data,error}=await SB.from('store_day_brand').select('sale_date,category,master_brand,sales').eq('store_code',STORE).eq('category',cat).gte('sale_date',lo).lte('sale_date',hi).range(f,f+999);
+      const {data,error}=await SB.from('store_day_brand').select('sale_date,category,master_brand,sales').eq('store_code',STORE).eq('category',cat).gte('sale_date',lo).lte('sale_date',hi).order('sale_date').order('master_brand').range(f,f+999);
       if(error) throw error; out.push(...data); if(data.length<1000) break;
     }
     return out.map(x=>({d:x.sale_date,c:x.category,b:x.master_brand,s:+x.sales}));

@@ -1102,7 +1102,7 @@ let spApprDT=0, spApprReady=false;
 async function spLoadApprDate(){ // memuat semua approval toko (untuk summary & notice hari tidak lengkap)
   if(TIM||!SB) return;
   if(spApprDT&&Date.now()-spApprDT<15000) return; spApprDT=Date.now();
-  const all=[]; for(let from=0;;from+=1000){ const { data, error } = await SB.from('sp_approvals').select('sales_id,sale_date,tl_ok,tl_by,tl_at,mod_ok,mod_by,mod_at').eq('store_code',D.code).range(from,from+999); if(error){ spApprDT=0; return; } all.push(...(data||[])); if(!data||data.length<1000) break; }
+  const all=[]; for(let from=0;;from+=1000){ const { data, error } = await SB.from('sp_approvals').select('sales_id,sale_date,tl_ok,tl_by,tl_at,mod_ok,mod_by,mod_at').eq('store_code',D.code).order('sales_id').order('sale_date').range(from,from+999); if(error){ spApprDT=0; return; } all.push(...(data||[])); if(!data||data.length<1000) break; }
   const m={}; all.forEach(r=>{ (m[r.sales_id]||(m[r.sales_id]={}))[r.sale_date]=r; }); spAppr=m; spApprReady=true; renderSP(true);
 }
 document.addEventListener('change',async ev=>{
