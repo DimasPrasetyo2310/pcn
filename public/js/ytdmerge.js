@@ -25,14 +25,19 @@ function ytdMerge(main, item, rows, kpi, ph){
   });
   ia.forEach((a,k)=>{const p=k.split('|').map(Number);item.d.push(p[0]);item.i.push(p[1]);item.s.push(Math.round(a[0]*100)/100);item.q.push(a[1])});
   // traffic & invoice (dari Monitoring) hanya untuk tanggal di file yang datanya tersedia
-  const kd=new Set((kpi||[]).filter(k=>D.has(k[0])).map(k=>k[0])), K=main.kpi, kk=[];
-  for(let i=0;i<K.d.length;i++) if(!kd.has(K.d[i])) kk.push(i);
-  ['d','tr','inv'].forEach(k=>{K[k]=kk.map(i=>K[k][i])});
-  (kpi||[]).forEach(([d,tr,inv])=>{if(kd.has(d)){K.d.push(d);K.tr.push(+tr||0);K.inv.push(+inv||0)}});
+  ytdKpi(main,(kpi||[]).filter(k=>D.has(k[0])));
   main.phasing=Object.assign(main.phasing||{}, ph||{});
   const ty=[...D].filter(d=>+d.slice(0,4)===main.years[1]).sort().pop();
   if(ty&&ty.slice(5)>main.cut) main.cut=ty.slice(5);
   const ds=[...D].sort();
   return {dates:ds, skipped:rows.length-ok.length};
 }
-if(typeof module!=='undefined') module.exports={ytdMerge};
+// Traffic & invoice per tanggal: [[d, traffic (Total Counter In), invoice (Total Transaction NAV)]]; tanggal yang ada diganti.
+function ytdKpi(main, kpi){
+  const years=new Set(main.years), ok=kpi.filter(k=>years.has(+String(k[0]).slice(0,4))), kd=new Set(ok.map(k=>k[0])), K=main.kpi, kk=[];
+  for(let i=0;i<K.d.length;i++) if(!kd.has(K.d[i])) kk.push(i);
+  ['d','tr','inv'].forEach(k=>{K[k]=kk.map(i=>K[k][i])});
+  ok.forEach(([d,tr,inv])=>{K.d.push(d);K.tr.push(+tr||0);K.inv.push(+inv||0)});
+  return {dates:[...kd].sort(), skipped:kpi.length-ok.length};
+}
+if(typeof module!=='undefined') module.exports={ytdMerge,ytdKpi};
