@@ -561,6 +561,7 @@ document.addEventListener('drop',e=>{if(!e.dataTransfer||!e.dataTransfer.files.l
   const f=[...e.dataTransfer.files].filter(x=>/\.(xlsx?|csv)$/i.test(x.name)); if(f.length)handleFiles(f); else showMsg('Hanya file Excel atau CSV (.xlsx, .xls, .csv) yang bisa diunggah.','err')});
 async function handleFiles(files){
   if(!files.length||!canWrite) return;
+  if(SB&&!window.__DEMO&&!(await SB.auth.getSession()).data.session){toLogin();return} // sesi hilang: jangan unggah sebagai anonim
   if(!window.XLSX){showMsg('Pembaca Excel belum termuat. Muat ulang halaman lalu coba lagi.','err');return}
   const lk=await acquireLock();
   if(!lk.ok){showLock(lk.lock);showMsg('Sedang diunggah oleh '+lk.lock.user_email+' sejak '+tmx(lk.lock.started_at)+'. Tunggu selesai lalu coba lagi.','err');return}
@@ -1549,6 +1550,7 @@ $('logout').addEventListener('click',signOut);$('boot-out').addEventListener('cl
   try{
     const {data:{session}}=await SB.auth.getSession();
     if(!session){toLogin();return}
+    SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')toLogin()});
     const {data:roleRow,error}=await SB.from('user_roles').select('role').eq('user_id',session.user.id).maybeSingle();
     if(error||!roleRow){bootMsg('Akun Anda belum punya peran. Hubungi admin.',true);return}
     canWrite=roleRow.role==='admin'||roleRow.role==='editor';
