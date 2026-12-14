@@ -371,6 +371,7 @@ $('upfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
   try{
     const {data:{session}}=await SB.auth.getSession();
     if(!session){toLogin();return}
+    SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')toLogin()});
     const {data:roleRow,error}=await SB.from('user_roles').select('role').eq('user_id',session.user.id).maybeSingle();
     if(error||!roleRow){bootMsg('Akun Anda belum punya peran. Hubungi admin.',true);return}
     CAN_WRITE=roleRow.role==='admin'||roleRow.role==='editor';
