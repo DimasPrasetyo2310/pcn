@@ -74,7 +74,7 @@ function kpiSum(){
 // Detail item dimuat saat pertama dibutuhkan (popup brand -> item, slide item)
 async function loadItems(){
   if(IT) return IT;
-  if(!itemsLoading) itemsLoading=(async()=>{const t=await readPack('item');if(!t)throw new Error('Detail item belum diunggah.');const o=JSON.parse(t);await addItemDelta(o);o.d=Int32Array.from(o.d);o.i=Int32Array.from(o.i);o.s=Float64Array.from(o.s);o.q=Float64Array.from(o.q);IT=o;applyItemRange();return IT})().catch(e=>{itemsLoading=null;throw e});
+  if(!itemsLoading) itemsLoading=(async()=>{const t=await readPack('item');if(!t)throw new Error('Detail item belum diunggah.');const o=JSON.parse(t);o.d=Int32Array.from(o.d);o.i=Int32Array.from(o.i);o.s=Float64Array.from(o.s);o.q=Float64Array.from(o.q);IT=o;applyItemRange();return IT})().catch(e=>{itemsLoading=null;throw e});
   return itemsLoading;
 }
 // item -> [sales LY, sales TY, qty LY, qty TY]; it = [no, nama, kategori, brand, tipe brand]
@@ -106,52 +106,66 @@ async function gunzipText(buf){
   }
   return new TextDecoder().decode(u);
 }
-/* Hari setelah paket (M.cut) diambil dari data harian Monitoring lewat RPC ringkas; disimpan di browser dan diunduh ulang hanya bila Monitoring diunggah ulang.
-   shortcut: hanya mencakup tanggal yang masih ada di tabel Monitoring; bila bulan lama dibersihkan dari Monitoring, buat paket YTD penuh baru. */
-let PACKDAYS=null, BRTB=new Map();
-const deltaStamp=async()=>{const {data,error}=await SB.rpc('ytd_delta_stamp');if(error)throw error;return data};
-const deltaRead=(fn,tag)=>packRead(STORE+':'+tag+':'+M.cut+':'+M.years.join(','),deltaStamp,async()=>{const {data,error}=await SB.rpc(fn,{p_cut:M.cut,p_years:M.years});if(error)throw error;return JSON.stringify(data)},idbStore);
-const dayIx=d=>{let i=M._dix.get(d);if(i==null){i=M.days.length;M.days.push(d);M._dix.set(d,i)}return i};
-async function addDelta(){
-  PACKDAYS=new Set(M.days); M._dix=new Map(M.days.map((d,i)=>[d,i]));
-  let x; try{const t=await deltaRead('ytd_delta','delta');x=t&&JSON.parse(t)}catch(e){return}
-  if(!x) return;
-  const ix=(arr,v)=>{let i=arr.indexOf(v);if(i<0){i=arr.length;arr.push(v)}return i};
-  const cut0=M.cut; let last='';
-  x.f.forEach(([d,c,b,t,s,v])=>{
-    if(PACKDAYS.has(d)) return;
-    let ci=M.cats.indexOf(c); if(ci<0){ci=M.cats.length;M.cats.push(c);M.zona.push('Lainnya')}
-    M.f.d.push(dayIx(d));M.f.c.push(ci);M.f.b.push(ix(M.brands,b));M.f.t.push(ix(M.tb,t));M.f.s.push(ix(M.st,s));M.f.v.push(+v);
-    if(b&&t&&!BRTB.has(b)) BRTB.set(b,t);
-    if(+d.slice(0,4)===M.years[1]&&d>last) last=d;
-  });
-  const kd=new Set(M.kpi.d); x.kpi.forEach(([d,tr,inv])=>{if(kd.has(d))return;M.kpi.d.push(d);M.kpi.tr.push(+tr||0);M.kpi.inv.push(+inv||0)});
-  M.phasing=Object.assign({},x.ph,M.phasing||{});
-  if(last&&last.slice(5)>M.cut){M.cut=last.slice(5);M.src=(M.src||'')+'; data setelah '+fdate(M.years[1]+'-'+cut0)+' dari Sales Detail Monitoring Sales Bulanan (source = Stationary/WhatsApp/Sales Project)'}
-}
-async function addItemDelta(o){
-  let x; try{const t=await deltaRead('ytd_delta_item','delta-item');x=t&&JSON.parse(t)}catch(e){return}
-  if(!x) return;
-  const no=new Map(o.items.map((it,i)=>[String(it[0]),i]));
-  x.it.forEach(([n,nm,c,b])=>{if(no.has(String(n)))return;no.set(String(n),o.items.length);o.items.push([n,nm,c,b,BRTB.get(b)||''])});
-  x.r.forEach(([d,n,s,q])=>{if(PACKDAYS.has(d)||!M._dix.has(d))return;o.d.push(M._dix.get(d));o.i.push(no.get(String(n)));o.s.push(+s||0);o.q.push(+q||0)});
-}
 function showMsg(t,k){const m=$('msg');if(!m)return;m.hidden=!t;m.className='msg '+(k||'info');m.textContent=t;if(t)m.scrollIntoView({block:'nearest'})}
-async function upload(file){
+async function savePack(obj){
+  const CH=900000;
+  for(const kind of ['main','item']){
+    const txt=JSON.stringify(obj[kind]);const parts=[];for(let p=0;p<txt.length;p+=CH)parts.push(txt.slice(p,p+CH));
+    const del=await SB.from('store_ytd_pack').delete().eq('store_code',STORE).eq('kind',kind); if(del.error) throw del.error;
+    for(let i=0;i<parts.length;i++){
+      showMsg('Mengunggah '+(kind==='main'?'data utama':'detail item')+' bagian '+(i+1)+' dari '+parts.length+'…','info');
+      const r=await SB.from('store_ytd_pack').insert({store_code:STORE,kind,idx:i,data:parts[i],made:obj.main.made||null}); if(r.error) throw r.error;
+    }
+  }
+}
+const loadXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('Pustaka Excel gagal dimuat. Periksa koneksi internet.'));document.head.appendChild(s)});
+const isoOf=v=>{
+  if(v instanceof Date) return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
+  if(typeof v==='number') return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);
+  const t=String(v||'').trim(), m=t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(m) return (m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  return /^\d{4}-\d{2}-\d{2}/.test(t)?t.slice(0,10):'';
+};
+// File "Retail and Distribution Sales" (.xlsx): hanya tanggal di file yang diganti atau ditambah ke paket YTD.
+async function mergeUpload(file){
   showMsg('Membaca file '+file.name+'…','info');
+  await loadXlsx();
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+  const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});
+  const hi=A.findIndex(r=>r&&r.includes('Transaction Date')&&r.includes('Amount Exclude Tax'));
+  if(hi<0) throw new Error('Format tidak dikenali. Gunakan laporan "Retail and Distribution Sales" (kolom Transaction Date dan Amount Exclude Tax).');
+  const H=A[hi], c=n=>H.indexOf(n), need=['Transaction Date','Item No','Item Name','Category','Master Brand','Sales Type','Net Qty (Sales Qty + Return Qty)','Amount Exclude Tax','Type Brand'];
+  const miss=need.filter(n=>c(n)<0); if(miss.length) throw new Error('Kolom tidak ditemukan: '+miss.join(', '));
+  const [cd,cn,cm,cc,cb,cs,cq,ca,ct]=need.map(c), sc=c('Site Id'), rows=[];
+  for(let i=hi+1;i<A.length;i++){const r=A[i]; if(!r) continue; const d=isoOf(r[cd]); if(!d) continue;
+    if(sc>=0&&r[sc]!=null&&String(r[sc]).trim()!==STORE) throw new Error('File ini bukan untuk toko '+STORE+'.');
+    rows.push({d,no:String(r[cn]==null?'':r[cn]).trim(),name:String(r[cm]||'').trim(),cat:String(r[cc]||'').trim(),mb:String(r[cb]||'').trim(),tb:String(r[ct]||'').trim(),st:String(r[cs]||'').trim(),amt:+r[ca]||0,qty:+r[cq]||0})}
+  if(!rows.length) throw new Error('Tidak ada baris penjualan di file ini.');
+  showMsg('Menggabungkan '+rows.length.toLocaleString('id-ID')+' baris…','info');
+  const [mt,it]=await Promise.all([readPack('main'),readPack('item')]);
+  if(!mt||!it) throw new Error('Paket YTD dasar belum ada. Unggah dulu file data YTD (.json.gz).');
+  const main=JSON.parse(mt), item=JSON.parse(it), ds=rows.map(r=>r.d).sort(), lo=ds[0], hi2=ds[ds.length-1];
+  const [k,p]=await Promise.all([
+    SB.from('store_daily').select('sale_date,counter_in,nav_trx').eq('store_code',STORE).gte('sale_date',lo).lte('sale_date',hi2),
+    SB.from('store_budget_phasing').select('phase_date,pct').eq('store_code',STORE).gte('phase_date',lo).lte('phase_date',hi2)]);
+  if(k.error) throw k.error; if(p.error) throw p.error;
+  const ph={}; (p.data||[]).forEach(x=>{if(+x.phase_date.slice(0,4)===main.years[1])ph[x.phase_date]=+x.pct});
+  const r=ytdMerge(main,item,rows,(k.data||[]).map(x=>[x.sale_date,x.counter_in,x.nav_trx]),ph);
+  if(!r.dates.length) throw new Error('Tanggal di file di luar tahun '+main.years.join(' dan ')+'.');
+  const now=new Date(), stamp=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  main.made=stamp; main.src=String(main.src||'').replace(/; diperbarui .*$/,'')+'; diperbarui '+fdate(r.dates[0])+' s.d. '+fdate(r.dates[r.dates.length-1])+' '+r.dates[r.dates.length-1].slice(0,4)+' dari '+file.name;
+  await savePack({main,item});
+  showMsg('Data YTD diperbarui untuk '+r.dates.length+' tanggal ('+fdate(r.dates[0])+' s.d. '+fdate(r.dates[r.dates.length-1])+')'+(r.skipped?'; '+r.skipped+' baris di luar tahun '+main.years.join('/')+' dilewati':'')+'. Memuat ulang halaman…','ok');
+  setTimeout(()=>location.reload(),1500);
+}
+async function upload(file){
   try{
+    if(/\.xlsx?$/i.test(file.name)) return await mergeUpload(file);
+    showMsg('Membaca file '+file.name+'…','info');
     const obj=JSON.parse(await gunzipText(await file.arrayBuffer()));
     if(!obj||!obj.main||!obj.item||obj.main.v!==1) throw new Error('Format file tidak dikenali. Gunakan file data YTD yang disiapkan untuk halaman ini.');
     if(String(obj.main.store)!==STORE) throw new Error('File ini bukan untuk toko '+STORE+'.');
-    const CH=900000;
-    for(const kind of ['main','item']){
-      const txt=JSON.stringify(obj[kind]);const parts=[];for(let p=0;p<txt.length;p+=CH)parts.push(txt.slice(p,p+CH));
-      const del=await SB.from('store_ytd_pack').delete().eq('store_code',STORE).eq('kind',kind); if(del.error) throw del.error;
-      for(let i=0;i<parts.length;i++){
-        showMsg('Mengunggah '+(kind==='main'?'data utama':'detail item')+' bagian '+(i+1)+' dari '+parts.length+'…','info');
-        const r=await SB.from('store_ytd_pack').insert({store_code:STORE,kind,idx:i,data:parts[i],made:obj.main.made||null}); if(r.error) throw r.error;
-      }
-    }
+    await savePack(obj);
     showMsg('Data YTD tersimpan. Memuat ulang halaman…','ok');
     setTimeout(()=>location.reload(),900);
   }catch(e){showMsg('Gagal mengunggah: '+((e&&e.message)||e),'err')}
@@ -411,7 +425,7 @@ $('upfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
     $('boot-msg').textContent='Memuat data YTD…';
     const txt=await readPack('main');
     if(!txt){bootMsg(CAN_WRITE?'Data YTD belum diunggah. Klik "Unggah data YTD" lalu pilih file data YTD (.json.gz).':'Data YTD belum diunggah. Minta admin atau editor mengunggahnya.',true);$('boot-up').hidden=!CAN_WRITE;return}
-    M=JSON.parse(txt);await addDelta();prep();initFilter();
+    M=JSON.parse(txt);prep();initFilter();
     $('src-note').textContent='Sumber: '+(M.src||'-')+'. Paket data dibuat '+(M.made||'-')+'.';
     $('boot').hidden=true;$('app').hidden=false;
     setRange('01-01',M.cut,'ytd');
