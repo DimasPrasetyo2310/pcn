@@ -20,7 +20,7 @@ function ytdMerge(main, item, rows, kpi, ph){
   const no=new Map(item.items.map((it,i)=>[String(it[0]),i])), ia=new Map();
   ok.forEach(r=>{
     const n=String(r.no); let ii=no.get(n);
-    if(ii==null){ii=item.items.length;item.items.push([n,r.name,r.cat,r.mb,r.tb]);no.set(n,ii)}
+    if(ii==null){ii=item.items.length;item.items.push([n,r.name,cat(r.cat),ix(main.brands,r.mb),ix(main.tb,r.tb)]);no.set(n,ii)} // item = [no, nama, indeks kategori, indeks brand, indeks tipe brand]
     const k=day(r.d)+'|'+ii, a=ia.get(k)||[0,0]; a[0]+=r.amt; a[1]+=r.qty; ia.set(k,a);
   });
   ia.forEach((a,k)=>{const p=k.split('|').map(Number);item.d.push(p[0]);item.i.push(p[1]);item.s.push(Math.round(a[0]*100)/100);item.q.push(a[1])});

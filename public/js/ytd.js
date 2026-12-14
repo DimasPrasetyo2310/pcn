@@ -341,7 +341,7 @@ function scopeOf(kind,key){
   if(kind==='st'){const s=+key;return {label:M.st[s],sub:'Source',rowPred:(f,i)=>f.s[i]===s,itemPred:null,note:'Detail item menampilkan semua penjualan item brand ini (data item tidak dipisah per source).'}}
   return {label:'Seluruh toko',sub:'Toko '+STORE,rowPred:null,itemPred:null};
 }
-const POP={stack:[],sort:'s26',q:''};
+const POP={stack:[],sort:'s26',q:''}, r1=x=>Math.round(x*10)/10;
 function openPop(kind,key){POP.stack=[{type:'brand',scope:scopeOf(kind,key)}];POP.q='';$('m-search').value='';POP.sort='s26';$('modal').hidden=false;document.body.classList.add('noscroll');drawPop();setTimeout(()=>$('m-close').focus(),30)}
 function closePop(){$('modal').hidden=true;document.body.classList.remove('noscroll')}
 async function drawPop(){
@@ -353,7 +353,7 @@ async function drawPop(){
   $('m-sort').innerHTML=sortOpts.map(o=>'<option value="'+o[0]+'"'+(o[0]===POP.sort?' selected':'')+'>'+o[1]+'</option>').join('');
   const gv=r=>{const g=gr(r.v[0],r.v[1]);return g==null?1e9:g};
   const sorter=(a,b)=>POP.sort==='up'?(b.v[1]-b.v[0])-(a.v[1]-a.v[0]):POP.sort==='dn'?(a.v[1]-a.v[0])-(b.v[1]-b.v[0]):POP.sort==='g'?gv(b)-gv(a):b.v[1]-a.v[1];
-  const q=POP.q.trim().toLowerCase();
+  const q=POP.q.trim().toLowerCase(); POP.exp=null;
   if(top.type==='brand'){
     const map=sumBy((f,i)=>f.b[i],sc.rowPred);
     const tot=[0,0];map.forEach(v=>{tot[0]+=v[0];tot[1]+=v[1]});
@@ -361,6 +361,7 @@ async function drawPop(){
     $('m-title').textContent='Master brand · '+sc.label;
     $('m-stats').innerHTML='<span>'+periodLabel()+'</span><span>'+YL+': <b>'+rp(tot[0])+'</b></span><span>'+YC+': <b>'+rp(tot[1])+'</b></span><span>Growth: <b class="'+gc(gr(tot[0],tot[1]))+'">'+sg(gr(tot[0],tot[1]))+'</b></span>'+(bud?'<span>Achievement: <b>'+pct(tot[1]/bud*100)+'</b></span>':'')+'<span><b>'+map.size+'</b> brand</span>';
     const rows=[...map.entries()].map(([k,v])=>({k,n:M.brands[k],v})).filter(r=>!q||String(r.n).toLowerCase().includes(q)).sort(sorter);
+    POP.exp={file:'Master brand '+sc.label,head:['No','Master brand','Sales '+YL,'Sales '+YC,'Growth %','Selisih','Kontribusi %'],data:rows.map((r,i)=>[i+1,r.n||'(tanpa brand)',r.v[0],r.v[1],r.v[0]?r1(gr(r.v[0],r.v[1])):null,r.v[1]-r.v[0],tot[1]?r1(r.v[1]/tot[1]*100):null])};
     let h='<thead><tr><th>#</th><th style="text-align:left">Master brand</th><th>Sales '+YL+'</th><th>Sales '+YC+'</th><th>Growth</th><th>Selisih</th><th>Kontribusi</th></tr></thead><tbody>';
     rows.slice(0,300).forEach((r,i)=>{h+='<tr class="click" tabindex="0" data-b="'+r.k+'"><td>'+(i+1)+'</td><td style="text-align:left"><span class="nm" style="color:var(--accent-ink);font-weight:600">'+esc(r.n||'(tanpa brand)')+'</span></td><td>'+rp(r.v[0])+'</td><td>'+rp(r.v[1])+'</td><td>'+gpill(r.v[0]?gr(r.v[0],r.v[1]):null)+'</td><td class="'+gc(r.v[1]-r.v[0])+'">'+rp(r.v[1]-r.v[0])+'</td><td>'+pct(r.v[1]/tot[1]*100)+'</td></tr>'});
     if(!rows.length) h+='<tr><td colspan="7" class="empty">Tidak ada brand.</td></tr>';
@@ -375,6 +376,7 @@ async function drawPop(){
     const tot=[0,0,0,0];map.forEach(v=>{for(let k=0;k<4;k++)tot[k]+=v[k]});
     $('m-stats').innerHTML='<span>'+periodLabel()+'</span><span>'+YL+': <b>'+rp(tot[0])+'</b></span><span>'+YC+': <b>'+rp(tot[1])+'</b></span><span>Growth: <b class="'+gc(gr(tot[0],tot[1]))+'">'+sg(gr(tot[0],tot[1]))+'</b></span><span>Qty '+YC+': <b>'+fu(tot[3])+'</b></span><span><b>'+map.size+'</b> item</span>';
     const rows=[...map.entries()].map(([k,v])=>({it:IT.items[k],v})).filter(r=>!q||(r.it[0]+' '+r.it[1]).toLowerCase().includes(q)).sort(sorter);
+    POP.exp={file:'Detail item '+top.brandName+' '+sc.label,head:['No','Item No','Item','Kategori','Qty '+YL,'Qty '+YC,'Sales '+YL,'Sales '+YC,'Growth %','Selisih'],data:rows.map((r,i)=>[i+1,r.it[0],r.it[1],M.cats[r.it[2]]||'',r.v[2],r.v[3],r.v[0],r.v[1],r.v[0]?r1(gr(r.v[0],r.v[1])):null,r.v[1]-r.v[0]])};
     let h='<thead><tr><th>#</th><th style="text-align:left">Item</th><th>Qty '+YL+'</th><th>Qty '+YC+'</th><th>Sales '+YL+'</th><th>Sales '+YC+'</th><th>Growth</th><th>Selisih</th></tr></thead><tbody>';
     rows.slice(0,300).forEach((r,i)=>{h+='<tr><td>'+(i+1)+'</td><td class="nm" style="text-align:left"><b>'+esc(r.it[1])+'</b><div class="hint" style="margin:0">'+esc(r.it[0])+' · '+esc(title(M.cats[r.it[2]]))+'</div></td><td>'+fu(r.v[2])+'</td><td>'+fu(r.v[3])+'</td><td>'+rp(r.v[0])+'</td><td>'+rp(r.v[1])+'</td><td>'+gpill(r.v[0]?gr(r.v[0],r.v[1]):null)+'</td><td class="'+gc(r.v[1]-r.v[0])+'">'+rp(r.v[1]-r.v[0])+'</td></tr>'});
     if(!rows.length) h+='<tr><td colspan="8" class="empty">Tidak ada item pada periode ini.</td></tr>';
@@ -382,6 +384,15 @@ async function drawPop(){
     $('m-note').textContent=(rows.length>300?'Menampilkan 300 dari '+rows.length+' item; gunakan pencarian untuk item lain. ':'')+(sc.note||'');
   }
 }
+// Unduh tabel popup (semua baris sesuai pencarian dan urutan, tanpa batas 300) sebagai Excel
+$('m-xls').addEventListener('click',async()=>{
+  const x=POP.exp; if(!x) return;
+  try{await loadXlsx()}catch(e){alert(e.message);return}
+  const ws=XLSX.utils.aoa_to_sheet([[x.file],['Periode: '+periodLabel()+' (pembanding '+YL+')'],[],x.head].concat(x.data));
+  ws['!cols']=x.head.map((h,i)=>({wch:i===0?5:/Item$|Master brand/.test(h)?40:16}));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Data');
+  XLSX.writeFile(wb,(x.file+' '+YC+'-'+F.from+' sd '+F.to).replace(/[\\/:*?"<>|]+/g,' ').slice(0,120)+'.xlsx');
+});
 $('m-close').addEventListener('click',closePop);
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closePop()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closePop()});
