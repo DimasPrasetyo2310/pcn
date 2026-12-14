@@ -74,7 +74,7 @@ function kpiSum(){
 // Detail item dimuat saat pertama dibutuhkan (popup brand -> item, slide item)
 async function loadItems(){
   if(IT) return IT;
-  if(!itemsLoading) itemsLoading=(async()=>{const t=await readPack('item');if(!t)throw new Error('Detail item belum diunggah.');const o=JSON.parse(t);o.d=Int32Array.from(o.d);o.i=Int32Array.from(o.i);o.s=Float64Array.from(o.s);o.q=Float64Array.from(o.q);IT=o;applyItemRange();return IT})().catch(e=>{itemsLoading=null;throw e});
+  if(!itemsLoading) itemsLoading=(async()=>{const t=await readPack('item');if(!t)throw new Error('Detail item belum diunggah.');const o=JSON.parse(t);await addItemDelta(o);o.d=Int32Array.from(o.d);o.i=Int32Array.from(o.i);o.s=Float64Array.from(o.s);o.q=Float64Array.from(o.q);IT=o;applyItemRange();return IT})().catch(e=>{itemsLoading=null;throw e});
   return itemsLoading;
 }
 // item -> [sales LY, sales TY, qty LY, qty TY]; it = [no, nama, kategori, brand, tipe brand]
@@ -105,6 +105,36 @@ async function gunzipText(buf){
     return await new Response(ds).text();
   }
   return new TextDecoder().decode(u);
+}
+/* Hari setelah paket (M.cut) diambil dari data harian Monitoring lewat RPC ringkas; disimpan di browser dan diunduh ulang hanya bila Monitoring diunggah ulang.
+   shortcut: hanya mencakup tanggal yang masih ada di tabel Monitoring; bila bulan lama dibersihkan dari Monitoring, buat paket YTD penuh baru. */
+let PACKDAYS=null, BRTB=new Map();
+const deltaStamp=async()=>{const {data,error}=await SB.rpc('ytd_delta_stamp');if(error)throw error;return data};
+const deltaRead=(fn,tag)=>packRead(STORE+':'+tag+':'+M.cut+':'+M.years.join(','),deltaStamp,async()=>{const {data,error}=await SB.rpc(fn,{p_cut:M.cut,p_years:M.years});if(error)throw error;return JSON.stringify(data)},idbStore);
+const dayIx=d=>{let i=M._dix.get(d);if(i==null){i=M.days.length;M.days.push(d);M._dix.set(d,i)}return i};
+async function addDelta(){
+  PACKDAYS=new Set(M.days); M._dix=new Map(M.days.map((d,i)=>[d,i]));
+  let x; try{const t=await deltaRead('ytd_delta','delta');x=t&&JSON.parse(t)}catch(e){return}
+  if(!x) return;
+  const ix=(arr,v)=>{let i=arr.indexOf(v);if(i<0){i=arr.length;arr.push(v)}return i};
+  const cut0=M.cut; let last='';
+  x.f.forEach(([d,c,b,t,s,v])=>{
+    if(PACKDAYS.has(d)) return;
+    let ci=M.cats.indexOf(c); if(ci<0){ci=M.cats.length;M.cats.push(c);M.zona.push('Lainnya')}
+    M.f.d.push(dayIx(d));M.f.c.push(ci);M.f.b.push(ix(M.brands,b));M.f.t.push(ix(M.tb,t));M.f.s.push(ix(M.st,s));M.f.v.push(+v);
+    if(b&&t&&!BRTB.has(b)) BRTB.set(b,t);
+    if(+d.slice(0,4)===M.years[1]&&d>last) last=d;
+  });
+  const kd=new Set(M.kpi.d); x.kpi.forEach(([d,tr,inv])=>{if(kd.has(d))return;M.kpi.d.push(d);M.kpi.tr.push(+tr||0);M.kpi.inv.push(+inv||0)});
+  M.phasing=Object.assign({},x.ph,M.phasing||{});
+  if(last&&last.slice(5)>M.cut){M.cut=last.slice(5);M.src=(M.src||'')+'; data setelah '+fdate(M.years[1]+'-'+cut0)+' dari Sales Detail Monitoring Sales Bulanan (source = Stationary/WhatsApp/Sales Project)'}
+}
+async function addItemDelta(o){
+  let x; try{const t=await deltaRead('ytd_delta_item','delta-item');x=t&&JSON.parse(t)}catch(e){return}
+  if(!x) return;
+  const no=new Map(o.items.map((it,i)=>[String(it[0]),i]));
+  x.it.forEach(([n,nm,c,b])=>{if(no.has(String(n)))return;no.set(String(n),o.items.length);o.items.push([n,nm,c,b,BRTB.get(b)||''])});
+  x.r.forEach(([d,n,s,q])=>{if(PACKDAYS.has(d)||!M._dix.has(d))return;o.d.push(M._dix.get(d));o.i.push(no.get(String(n)));o.s.push(+s||0);o.q.push(+q||0)});
 }
 function showMsg(t,k){const m=$('msg');if(!m)return;m.hidden=!t;m.className='msg '+(k||'info');m.textContent=t;if(t)m.scrollIntoView({block:'nearest'})}
 async function upload(file){
@@ -381,7 +411,7 @@ $('upfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
     $('boot-msg').textContent='Memuat data YTD…';
     const txt=await readPack('main');
     if(!txt){bootMsg(CAN_WRITE?'Data YTD belum diunggah. Klik "Unggah data YTD" lalu pilih file data YTD (.json.gz).':'Data YTD belum diunggah. Minta admin atau editor mengunggahnya.',true);$('boot-up').hidden=!CAN_WRITE;return}
-    M=JSON.parse(txt);prep();initFilter();
+    M=JSON.parse(txt);await addDelta();prep();initFilter();
     $('src-note').textContent='Sumber: '+(M.src||'-')+'. Paket data dibuat '+(M.made||'-')+'.';
     $('boot').hidden=true;$('app').hidden=false;
     setRange('01-01',M.cut,'ytd');
