@@ -146,7 +146,7 @@ input:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,tr
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="boot-up" hidden>Unggah data YTD</button><button type="button" class="btn sm" id="boot-out" hidden>Keluar</button></div>
   </div>
 </div>
-<input type="file" id="upfile" accept=".xlsx,.xls,.gz,.json,application/gzip,application/json" hidden>
+<input type="file" id="upfile" multiple accept=".xlsx,.xls,.gz,.json,application/gzip,application/json" hidden>
 
 <div class="wrap" id="app" hidden>
   <header class="banner">
@@ -157,7 +157,7 @@ input:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,tr
     </div>
     <div class="who">
       <button type="button" class="btn sm amber" id="open-ppt">Mode presentasi</button>
-      <button type="button" class="btn sm" id="btn-up" hidden title="Pilih laporan Retail and Distribution Sales (.xlsx): hanya tanggal yang ada di file yang diperbarui">Unggah data YTD</button>
+      <button type="button" class="btn sm" id="btn-up" hidden title="Pilih laporan Retail and Distribution Sales dan/atau Report Compare FFC and Nav (.xlsx), boleh beberapa file sekaligus: hanya tanggal yang ada di file yang diperbarui">Unggah data YTD</button>
       <a href="index.html">Beranda</a>
       <a href="monitoring.html">Monitoring Sales Bulanan</a>
       <span><b id="who-name"></b><span id="who-role" class="rolechip"></span></span>

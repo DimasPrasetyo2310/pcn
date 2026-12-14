@@ -109,7 +109,7 @@ async function gunzipText(buf){
 function showMsg(t,k){const m=$('msg');if(!m)return;m.hidden=!t;m.className='msg '+(k||'info');m.textContent=t;if(t)m.scrollIntoView({block:'nearest'})}
 async function savePack(obj){
   const CH=900000;
-  for(const kind of ['main','item']){
+  for(const kind of ['main','item'].filter(k=>obj[k])){
     const txt=JSON.stringify(obj[kind]);const parts=[];for(let p=0;p<txt.length;p+=CH)parts.push(txt.slice(p,p+CH));
     const del=await SB.from('store_ytd_pack').delete().eq('store_code',STORE).eq('kind',kind); if(del.error) throw del.error;
     for(let i=0;i<parts.length;i++){
@@ -126,41 +126,74 @@ const isoOf=v=>{
   if(m) return (m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
   return /^\d{4}-\d{2}-\d{2}/.test(t)?t.slice(0,10):'';
 };
-// File "Retail and Distribution Sales" (.xlsx): hanya tanggal di file yang diganti atau ditambah ke paket YTD.
-async function mergeUpload(file){
-  showMsg('Membaca file '+file.name+'…','info');
-  await loadXlsx();
+// File .xlsx: "Retail and Distribution Sales" (penjualan) dan/atau "Report Compare FFC and Nav" (traffic & invoice, sama dengan Monitoring).
+// Hanya tanggal yang ada di file yang diganti atau ditambah ke paket YTD. Beberapa file boleh dipilih sekaligus.
+async function readSheet(file){
   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
-  const A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});
-  const hi=A.findIndex(r=>r&&r.includes('Transaction Date')&&r.includes('Amount Exclude Tax'));
-  if(hi<0) throw new Error('Format tidak dikenali. Gunakan laporan "Retail and Distribution Sales" (kolom Transaction Date dan Amount Exclude Tax).');
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});
+}
+function parseSales(A,hi,name){
   const H=A[hi], c=n=>H.indexOf(n), need=['Transaction Date','Item No','Item Name','Category','Master Brand','Sales Type','Net Qty (Sales Qty + Return Qty)','Amount Exclude Tax','Type Brand'];
-  const miss=need.filter(n=>c(n)<0); if(miss.length) throw new Error('Kolom tidak ditemukan: '+miss.join(', '));
+  const miss=need.filter(n=>c(n)<0); if(miss.length) throw new Error(name+': kolom tidak ditemukan: '+miss.join(', '));
   const [cd,cn,cm,cc,cb,cs,cq,ca,ct]=need.map(c), sc=c('Site Id'), rows=[];
   for(let i=hi+1;i<A.length;i++){const r=A[i]; if(!r) continue; const d=isoOf(r[cd]); if(!d) continue;
-    if(sc>=0&&r[sc]!=null&&String(r[sc]).trim()!==STORE) throw new Error('File ini bukan untuk toko '+STORE+'.');
+    if(sc>=0&&r[sc]!=null&&String(r[sc]).trim()!==STORE) throw new Error(name+': file ini bukan untuk toko '+STORE+'.');
     rows.push({d,no:String(r[cn]==null?'':r[cn]).trim(),name:String(r[cm]||'').trim(),cat:String(r[cc]||'').trim(),mb:String(r[cb]||'').trim(),tb:String(r[ct]||'').trim(),st:String(r[cs]||'').trim(),amt:+r[ca]||0,qty:+r[cq]||0})}
-  if(!rows.length) throw new Error('Tidak ada baris penjualan di file ini.');
-  showMsg('Menggabungkan '+rows.length.toLocaleString('id-ID')+' baris…','info');
-  const [mt,it]=await Promise.all([readPack('main'),readPack('item')]);
-  if(!mt||!it) throw new Error('Paket YTD dasar belum ada. Unggah dulu file data YTD (.json.gz).');
-  const main=JSON.parse(mt), item=JSON.parse(it), ds=rows.map(r=>r.d).sort(), lo=ds[0], hi2=ds[ds.length-1];
-  const [k,p]=await Promise.all([
-    SB.from('store_daily').select('sale_date,counter_in,nav_trx').eq('store_code',STORE).gte('sale_date',lo).lte('sale_date',hi2),
-    SB.from('store_budget_phasing').select('phase_date,pct').eq('store_code',STORE).gte('phase_date',lo).lte('phase_date',hi2)]);
-  if(k.error) throw k.error; if(p.error) throw p.error;
-  const ph={}; (p.data||[]).forEach(x=>{if(+x.phase_date.slice(0,4)===main.years[1])ph[x.phase_date]=+x.pct});
-  const r=ytdMerge(main,item,rows,(k.data||[]).map(x=>[x.sale_date,x.counter_in,x.nav_trx]),ph);
-  if(!r.dates.length) throw new Error('Tanggal di file di luar tahun '+main.years.join(' dan ')+'.');
-  const now=new Date(), stamp=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  main.made=stamp; main.src=String(main.src||'').replace(/; diperbarui .*$/,'')+'; diperbarui '+fdate(r.dates[0])+' s.d. '+fdate(r.dates[r.dates.length-1])+' '+r.dates[r.dates.length-1].slice(0,4)+' dari '+file.name;
-  await savePack({main,item});
-  showMsg('Data YTD diperbarui untuk '+r.dates.length+' tanggal ('+fdate(r.dates[0])+' s.d. '+fdate(r.dates[r.dates.length-1])+')'+(r.skipped?'; '+r.skipped+' baris di luar tahun '+main.years.join('/')+' dilewati':'')+'. Memuat ulang halaman…','ok');
+  return rows;
+}
+function parseTraffic(A,hi,name){
+  const H=A[hi], cd=H.indexOf('Date'), ci=H.indexOf('Total Counter In'), cn=H.indexOf('Total Transaction (NAV)'), sc=H.indexOf('Store No (NAV)'), rows=[];
+  for(let i=hi+1;i<A.length;i++){const r=A[i]; if(!r) continue; const d=isoOf(r[cd]); if(!d) continue;
+    if(sc>=0&&r[sc]!=null&&String(r[sc]).trim()!==STORE) throw new Error(name+': file ini bukan untuk toko '+STORE+'.');
+    rows.push([d,+r[ci]||0,+r[cn]||0])}
+  return rows;
+}
+const rng=ds=>ds.length?fdate(ds[0])+' s.d. '+fdate(ds[ds.length-1])+' '+ds[ds.length-1].slice(0,4):'-';
+async function mergeUpload(files){
+  await loadXlsx();
+  const sales=[], traffic=[];
+  for(const file of files){
+    showMsg('Membaca file '+file.name+'…','info');
+    const A=await readSheet(file);
+    const hs=A.findIndex(r=>r&&r.includes('Transaction Date')&&r.includes('Amount Exclude Tax'));
+    const ht=A.findIndex(r=>r&&r.includes('Date')&&r.includes('Total Counter In')&&r.includes('Total Transaction (NAV)'));
+    if(hs>=0) sales.push({name:file.name,rows:parseSales(A,hs,file.name)});
+    else if(ht>=0) traffic.push({name:file.name,rows:parseTraffic(A,ht,file.name)});
+    else throw new Error(file.name+': format tidak dikenali. Gunakan laporan Retail and Distribution Sales atau Report Compare FFC and Nav.');
+  }
+  const [mt,it]=await Promise.all([readPack('main'),sales.length?readPack('item'):null]);
+  if(!mt||(sales.length&&!it)) throw new Error('Paket YTD dasar belum ada. Unggah dulu file data YTD (.json.gz).');
+  const main=JSON.parse(mt), item=it?JSON.parse(it):null, notes=[];
+  for(const f of sales){
+    if(!f.rows.length) throw new Error(f.name+': tidak ada baris penjualan.');
+    showMsg('Menggabungkan '+f.rows.length.toLocaleString('id-ID')+' baris penjualan…','info');
+    const ds=f.rows.map(r=>r.d).sort(), lo=ds[0], hi=ds[ds.length-1];
+    const [k,p]=await Promise.all([
+      SB.from('store_daily').select('sale_date,counter_in,nav_trx').eq('store_code',STORE).gte('sale_date',lo).lte('sale_date',hi),
+      SB.from('store_budget_phasing').select('phase_date,pct').eq('store_code',STORE).gte('phase_date',lo).lte('phase_date',hi)]);
+    if(k.error) throw k.error; if(p.error) throw p.error;
+    const ph={}; (p.data||[]).forEach(x=>{if(+x.phase_date.slice(0,4)===main.years[1])ph[x.phase_date]=+x.pct});
+    const r=ytdMerge(main,item,f.rows,(k.data||[]).map(x=>[x.sale_date,x.counter_in,x.nav_trx]),ph);
+    if(!r.dates.length) throw new Error(f.name+': tanggal di luar tahun '+main.years.join(' dan ')+'.');
+    notes.push('penjualan '+rng(r.dates)+(r.skipped?' ('+r.skipped+' baris di luar tahun dilewati)':''));
+    main.src=String(main.src||'').replace(/; diperbarui .*$/,'')+'; diperbarui '+rng(r.dates)+' dari '+f.name;
+  }
+  // traffic dari file diproses terakhir supaya menimpa angka traffic dari Monitoring
+  for(const f of traffic){
+    const r=ytdKpi(main,f.rows);
+    if(!r.dates.length) throw new Error(f.name+': tanggal di luar tahun '+main.years.join(' dan ')+'.');
+    notes.push('traffic & invoice '+rng(r.dates));
+  }
+  const now=new Date(); main.made=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  await savePack(item?{main,item}:{main});
+  showMsg('Data YTD diperbarui: '+notes.join('; ')+'. Memuat ulang halaman…','ok');
   setTimeout(()=>location.reload(),1500);
 }
-async function upload(file){
+async function upload(files){
   try{
-    if(/\.xlsx?$/i.test(file.name)) return await mergeUpload(file);
+    const xs=files.filter(f=>/\.xlsx?$/i.test(f.name));
+    if(xs.length) return await mergeUpload(xs);
+    const file=files[0];
     showMsg('Membaca file '+file.name+'…','info');
     const obj=JSON.parse(await gunzipText(await file.arrayBuffer()));
     if(!obj||!obj.main||!obj.item||obj.main.v!==1) throw new Error('Format file tidak dikenali. Gunakan file data YTD yang disiapkan untuk halaman ini.');
@@ -420,7 +453,7 @@ const toLogin=()=>{try{sessionStorage.setItem('mitra10_next','ytd.html')}catch(e
 const signOut=async()=>{try{if(SB)await SB.auth.signOut()}catch(e){}try{sessionStorage.clear()}catch(e){} try{indexedDB.deleteDatabase('pcn-ytd')}catch(e){} location.replace('index.html')};
 $('logout').addEventListener('click',signOut);$('boot-out').addEventListener('click',signOut);
 $('btn-up').addEventListener('click',()=>$('upfile').click());$('boot-up').addEventListener('click',()=>$('upfile').click());
-$('upfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('boot').hidden=true;$('app').hidden=false;upload(f)});
+$('upfile').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;$('boot').hidden=true;$('app').hidden=false;upload(f)});
 (async function boot(){
   if(!SB){bootMsg('Konfigurasi belum lengkap: isi SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY di public/config.js.',false);return}
   try{
