@@ -1,10 +1,10 @@
 name: Jaga Supabase tetap aktif
 
 # Paket gratis Supabase dijeda otomatis kalau tidak ada aktivitas sekitar 1 minggu.
-# Workflow ini mengirim satu permintaan ringan ke database tiap 3 hari agar proyek tidak dijeda.
+# Workflow ini mengirim satu permintaan ringan ke database tiap hari agar proyek tidak dijeda.
 on:
   schedule:
-    - cron: "17 2 */3 * *"
+    - cron: "17 2 * * *"
   workflow_dispatch:
 
 jobs:
