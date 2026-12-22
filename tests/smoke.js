@@ -38,6 +38,10 @@ const STUB=`(function(){
       if(await page.isHidden('#simBtn')) errs.push('tombol Simulasi budget tidak tampil untuk admin');
       else { await page.click('#simBtn'); await page.waitForTimeout(300); if(await page.isHidden('#simOv')) errs.push('panel simulasi tidak terbuka'); }
     }
+    if(pg==='login.html'){ // tombol Ganti password: login.html?ganti=... harus menampilkan form ganti password
+      await page.goto('http://127.0.0.1:'+port+'/login.html?ganti=monitoring.html'); await page.waitForTimeout(800);
+      if(await page.isHidden('#pw-form')) errs.push('form Ganti password tidak muncul dari tombol Ganti password');
+    }
     const t=await page.evaluate(()=>document.body.innerText.length);
     if(t<20) errs.push('halaman kosong');
     console.log((errs.length?'GAGAL ':'OK    ')+pg); errs.forEach(e=>console.log('   - '+e)); if(errs.length) bad++;
