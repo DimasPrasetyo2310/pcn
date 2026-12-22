@@ -107,7 +107,7 @@ function showPwForm(email, target, mode) {
   const note = pwForm.querySelector('.pw-note');
   if (pwMode === 'reset') note.innerHTML = '<b>Buat password baru</b>Permintaan reset untuk <span id="pw-who"></span> sudah <b>disetujui admin</b>. Buat password baru Anda sekarang (berlaku 24 jam sejak disetujui).';
   if (pwMode === 'reset') document.getElementById('pw-who').textContent = pwEmail;
-  const lo = document.getElementById('pw-logout'); if (lo) lo.textContent = pwMode === 'reset' ? 'Batal' : 'Keluar';
+  const lo = document.getElementById('pw-logout'); if (lo) lo.textContent = pwMode === 'change' ? 'Keluar' : 'Batal';
   form.hidden = true; fgForm.hidden = true; pwForm.hidden = false;
   const bl = document.getElementById('back-link'); if (bl) bl.hidden = true;
   document.querySelector('h1').textContent = 'Ganti Password';
@@ -117,7 +117,7 @@ function showPwForm(email, target, mode) {
 const pwInput = () => { pwError.hidden = true; pwPaint(); };
 pwNew.addEventListener('input', pwInput); pwNew2.addEventListener('input', pwInput);
 document.getElementById('pw-logout').addEventListener('click', async (e) => {
-  e.preventDefault(); if (pwMode === 'reset') { window.location.replace('login.html'); return; } try { await sb.auth.signOut(); } catch (err) {} window.location.replace('login.html');
+  e.preventDefault(); if (pwMode === 'reset') { window.location.replace('login.html'); return; } if (pwMode === 'ganti') { window.location.replace(pwTarget); return; } try { await sb.auth.signOut(); } catch (err) {} window.location.replace('login.html');
 });
 pwForm.addEventListener('submit', async (e) => {
   e.preventDefault(); pwError.hidden = true;
@@ -228,6 +228,9 @@ if (sb) {
     if (!(data && data.session)) { if (rsGet()) fgCheck(); return; }
     const em = data.session.user.email, tg = targetFor(em);
     if (await mustChange()) { showPwForm(em, tg); return; }
+    // Tombol "Ganti password" di dashboard: login.html?ganti=<halaman asal>
+    const back = new URLSearchParams(location.search).get('ganti');
+    if (back !== null) { showPwForm(em, /^(monitoring|dashboard|ytd)\.html$/.test(back) ? back : tg, 'ganti'); return; }
     window.location.replace(tg);
   });
 } else {
