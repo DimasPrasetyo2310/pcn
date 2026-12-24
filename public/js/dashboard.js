@@ -328,10 +328,12 @@ function setSched(s){
   $('zona-wrap').hidden = !zs.length;
 }
 // budget harian orang e pada tanggal d (per bulan dari doc.th; otomatis budget zona ÷ MPP ÷ 30)
-function tpeOn(e,d){ const t=e&&e.tpeM&&e.tpeM[String(d||'').slice(0,7)]; return t!=null?t:((e&&e.tpe)||0); }
+// Budget hari event dari Simulasi budget (sp_budget_override, hanya admin yang bisa mengubah) menggantikan budget harian biasa
+let OVB=new Map();
+function tpeOn(e,d){ const o=e&&OVB.get(e.id+'|'+d); if(o!=null) return o; const t=e&&e.tpeM&&e.tpeM[String(d||'').slice(0,7)]; return t!=null?t:((e&&e.tpe)||0); }
 function targetOf(e,sel){
   let target=0, wd=0, cov=0;
-  sel.forEach(d=>{ const c=e.by[d]; if(!c) return; cov++; if(isBud(c)){ const tm=e.tpeM&&e.tpeM[d.slice(0,7)]; target+=(tm!=null?tm:e.tpe); } if(isWork(c)) wd++; });
+  sel.forEach(d=>{ const c=e.by[d]; if(!c) return; cov++; if(isBud(c)){ target+=tpeOn(e,d); } if(isWork(c)) wd++; });
   return {target:cov?target:null, wd, cov, code: sel.length===1 ? (e.by[sel[0]]||'') : ''};
 }
 function applyTargets(sel){
@@ -523,7 +525,7 @@ function mppList(){
   const list=[];
   Object.values(SCHM).forEach(e=>{
     let target, wd;
-    if(MPPM==='day'){ const c=e.by[last]; if(!isWork(c)) return; const tm=e.tpeM&&e.tpeM[last.slice(0,7)]; target=(tm!=null?tm:e.tpe); wd=1; }
+    if(MPPM==='day'){ const c=e.by[last]; if(!isWork(c)) return; target=tpeOn(e,last); wd=1; }
     else { const t=targetOf(e,sel); target=t.target; wd=t.wd; }
     if(!(target>0)) return;
     const a=sum[e.id]||{sales:0,receipts:0,it:{}}, base=P.find(p=>p.id===e.id)||{};
@@ -2083,9 +2085,11 @@ async function loadAll(){
     if(error){ if(!dbReady) bootMsg('Data tidak bisa dibaca: '+error.message,false); return; }
     if(!data){ bootMsg('Link tidak valid atau sudah dinonaktifkan. Minta link terbaru ke admin.',false); return; }
     const o={}; (data.days||[]).forEach(r=>{ if(r.doc) o[r.sale_date]=r.doc; });
+    OVB=new Map((data.ov||[]).map(([id,d,a])=>[id+'|'+d,+a]));
     dbOverlay=o; dbSchedDoc=data.sched||null; dbReady=true; rebuild(false); return;
   }
-  const [d,s]=await Promise.all([syncDays(), syncSched()]);
+  const [d,s,ov]=await Promise.all([syncDays(), syncSched(), SB.from('sp_budget_override').select('sales_id,sale_date,amount').eq('store_code',D.code)]);
+  if(!ov.error) OVB=new Map((ov.data||[]).map(x=>[x.sales_id+'|'+x.sale_date,+x.amount]));
   if(d.error||s.error){ dbReady=false; setStatus('Data tidak bisa dibaca. '+dbErr(d.error||s.error),'warn'); renderDataBar(); return; }
   dbOverlay=d.days; dbSchedDoc=s.doc; dbReady=true; rebuild(false);
 }
