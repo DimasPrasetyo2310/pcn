@@ -43,7 +43,8 @@ function render(r){
   const last=r.last||null;
   const tpe0=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0);
   // budget harian per bulan (otomatis: budget zona ÷ MPP ÷ 30); bulan tanpa data pakai target jadwal
-  const tpeAt=d=>{ const v=p.tb&&+p.tb[String(d||'').slice(0,7)]; return v>0?v:tpe0; };
+  const OV=r.ov||{}; // budget hari event dari Simulasi budget (admin) menggantikan budget harian biasa
+  const tpeAt=d=>{ if(OV[d]!=null) return +OV[d]; const v=p.tb&&+p.tb[String(d||'').slice(0,7)]; return v>0?v:tpe0; };
   const tpe=tpeAt(last);
   $('v-name').textContent=p.name||'';
   $('v-code').textContent=p.id||'';
