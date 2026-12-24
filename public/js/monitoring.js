@@ -1411,7 +1411,7 @@ $('waCopy').addEventListener('click',()=>copyTxt('waText','waMsg'));
 $('waSend').addEventListener('click',()=>{window.open('https://wa.me/?text='+encodeURIComponent($('waText').value),'_blank','noopener')});
 $('brClose').addEventListener('click',closeBrand);
 $('brOv').addEventListener('click',e=>{if(e.target===$('brOv'))closeBrand()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('simOv').hidden){$('simOv').hidden=true;document.body.style.overflow=''}else if(!$('itOv').hidden)closeItems();else if(!$('brOv').hidden)closeBrand()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('spOv').hidden){$('spOv').hidden=true}else if(!$('simOv').hidden){$('simOv').hidden=true;document.body.style.overflow=''}else if(!$('itOv').hidden)closeItems();else if(!$('brOv').hidden)closeBrand()});
 $('brShot').addEventListener('click',()=>runShot($('brShot'),$('brPanel'),1140,'brand-'+String(brCat||'kategori').toLowerCase().replace(/\W+/g,'-')+'.png'));
 $('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const r=presetRange(c.dataset.p);setRange(r[0],r[1])});
 
@@ -1455,6 +1455,7 @@ function simRender(){
   const target=monthBudget(y,m), mtd=sum(days.filter(d=>d<today).map(d=>(Dm.get(d)||{sx:0}).sx));
   const fut=days.filter(d=>d>=today), sisa=target-mtd, g=d=>SIM.get(d)||{m:null,e:''}, Z=simZones(y,m);
   const plan=d=>{const s=g(d);return s.m!=null?s.m:budgetDay(d)}, tot=sum(fut.map(plan)), proy=mtd+tot, gap=proy-target;
+  SIMLAST={Z,ev:fut.filter(d=>g(d).e).map(d=>[d,plan(d),g(d).e])};
   const rf=v=>'Rp '+nf.format(Math.round(v));
   const t=(l,v,s,c)=>'<div class="tg-t'+(c?' '+c:'')+'"><span class="l">'+l+'</span><span class="v">'+v+'</span><span class="s">'+s+'</span></div>';
   $('simSub').textContent=CKBLN(m)+' '+y+' · hari ini '+fd(today);
@@ -1477,6 +1478,33 @@ function simSave(d){
   },600);
 }
 $('simBtn').addEventListener('click',simOpen);
+/* Budget hari event per salesperson: per zona, total budget simulasi zona di hari-hari event dibagi total MPP (orang masuk kerja S/P/M) di hari-hari itu; tiap orang dapat nilai itu per hari masuk */
+let SIMLAST=null, SCHC=null;
+const isWorkC=c=>/^[SPM](?:[\/.].*)?$/.test(String(c||''));
+function spSplit(ev,Z,people,dates){
+  const di=new Map(dates.map((d,i)=>[d,i])), share=new Map(Z.map(([k,p])=>[String(k),p])), out={};
+  people.forEach(e=>{const k=(String(e.zona||'').match(/\d+/)||[''])[0]; if(!share.has(k)) return;
+    const cs=ev.map(([d])=>di.has(d)?e.c[di.get(d)]:''); if(!cs.some(isWorkC)) return;
+    (out[k]=out[k]||{k,budget:0,mpp:0,rows:[]}).rows.push({e,cs})});
+  Object.values(out).forEach(z=>{z.budget=sum(ev.map(([,pl])=>pl*share.get(z.k))); z.mpp=sum(z.rows.map(r=>r.cs.filter(isWorkC).length)); z.per=z.mpp?z.budget/z.mpp:0});
+  return Object.values(out).sort((a,b)=>a.k-b.k);
+}
+async function spOpen(){
+  const L=SIMLAST; if(!L) return;
+  $('spOv').hidden=false;
+  if(!L.ev.length){$('spBody').innerHTML='<p class="hint">Belum ada hari event. Isi kolom Event di simulasi untuk hari yang ingin dibagi ke salesperson.</p>';return}
+  $('spBody').innerHTML='<p class="hint">Memuat jadwal salesperson…</p>';
+  if(!SCHC){const {data,error}=await SB.from('dashboard_schedule').select('doc').eq('store_code',STORE).maybeSingle(); if(error||!data){$('spBody').innerHTML='<p class="hint">Jadwal salesperson belum ada atau gagal dimuat'+(error?': '+esc(error.message):'')+'.</p>';return} SCHC=data.doc}
+  const Zs=spSplit(L.ev,L.Z,SCHC.people||[],SCHC.dates||[]);
+  $('spSub').textContent=L.ev.map(([d,,n])=>fd(d)+' '+n).join(' · ');
+  const th='<th>Nama</th><th>Kategori</th>'+L.ev.map(([d])=>'<th class="r">'+fd(d)+'</th>').join('')+'<th class="r">Total</th>';
+  $('spBody').innerHTML=Zs.length?Zs.map(z=>'<div class="tbl"><table class="simtb sptb"><thead><tr><th colspan="'+(L.ev.length+3)+'" class="zhd">Zona '+z.k+' · budget '+L.ev.length+' hari '+rp(z.budget)+' · MPP '+z.mpp+' · <b>per MPP per hari '+rp(z.per)+'</b></th></tr><tr>'+th+'</tr></thead><tbody>'
+    +z.rows.sort((a,b)=>String(a.e.cat).localeCompare(String(b.e.cat))||String(a.e.name).localeCompare(String(b.e.name))).map(r=>'<tr><td>'+esc(r.e.name)+'</td><td>'+esc(title(r.e.cat||''))+'</td>'+r.cs.map(c=>isWorkC(c)?'<td class="num r">'+rp(z.per)+'</td>':'<td class="r off">'+esc(c||'–')+'</td>').join('')+'<td class="num r"><b>'+rp(z.per*r.cs.filter(isWorkC).length)+'</b></td></tr>').join('')
+    +'</tbody></table></div>').join(''):'<p class="hint">Tidak ada salesperson yang masuk di hari event.</p>';
+}
+$('simSp').addEventListener('click',spOpen);
+$('spClose').addEventListener('click',()=>{$('spOv').hidden=true});
+$('spShot').addEventListener('click',()=>runShot($('spShot'),$('spCard'),1400,'budget-salesperson-'+(SIMLAST&&SIMLAST.ev[0]?SIMLAST.ev[0][0]:'')+'.png',c=>{c.querySelectorAll('.br-tools').forEach(x=>x.remove());c.style.maxHeight='none';c.querySelectorAll('.tbl,.br-body').forEach(x=>{x.style.maxHeight='none';x.style.overflow='visible'})}));
 $('simShot').addEventListener('click',()=>runShot($('simShot'),$('simCard'),1800,'simulasi-budget-'+SIMYM+'.png',c=>{
   c.querySelectorAll('.br-tools,.simnote').forEach(x=>x.remove());
   c.querySelectorAll('tr.past').forEach(x=>x.remove()); // gambar untuk tim: hanya hari ini s.d. akhir bulan
