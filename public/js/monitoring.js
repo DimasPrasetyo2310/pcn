@@ -1437,7 +1437,17 @@ async function simOpen(){
 function simZones(y,m){
   const t=monthBudget(y,m), z=new Map();
   Object.keys(ZONA).forEach(c=>{const b=monthBudget(y,m,c); if(b) z.set(ZONA[c],(z.get(ZONA[c])||0)+b)});
-  return [...z.keys()].sort().map(k=>[k,t?z.get(k)/t:0]);
+  return [...z.keys()].sort().map(k=>[k,t?z.get(k)/t:0,z.get(k)]); // [zona, porsi, target zona bulan ini]
+}
+// Baris ringkasan per zona: aktual MTD, proyeksi akhir bulan (MTD + budget simulasi × porsi zona), target, dan % pencapaian proyeksi
+function simZoneRows(Z,past,mtd,tot,proy,target){
+  const ps=new Set(past), az={}; DATA.C.forEach(c=>{if(ps.has(c[0])){const k=zn(c[1]);az[k]=(az[k]||0)+c[2]}});
+  const pill=(a,b)=>{if(!b)return '–';const pc=a/b,cl=pc>=1?'good':pc>=.9?'warn':'crit';return '<span class="pill '+cl+'">'+dec(pc*100,1)+'%</span>'};
+  const row=(l,st,f,c)=>'<tr class="zrow'+(c?' '+c:'')+'"><td colspan="3">'+l+'</td><td class="num r">'+st+'</td>'+Z.map(z=>'<td class="num r">'+f(z)+'</td>').join('')+'<td></td><td></td></tr>';
+  return row('Aktual MTD',rp(mtd),([k])=>rp(az[k]||0),'zfirst')
+    +row('Proyeksi akhir bulan',rp(proy),([k,p])=>rp((az[k]||0)+tot*p))
+    +row('Target bulan',rp(target),([,,b])=>rp(b))
+    +row('<b>Pencapaian proyeksi</b>',pill(proy,target),([k,p,b])=>pill((az[k]||0)+tot*p,b),'zach');
 }
 function simRender(){
   const ym=SIMYM, y=+ym.slice(0,4), m=+ym.slice(5,7), n=dim(y,m), today=reportDay();
@@ -1456,7 +1466,7 @@ function simRender(){
     if(d<today) return '<tr class="past"><td>'+dt+'</td><td>'+esc(s.e)+'</td><td class="num r">'+rp(bd)+'</td>'+dash+Z.map(()=>dash).join('')+'<td class="num r">'+(ak?rp(ak.sx):'–')+'</td>'+(ak?sd(ak.sx,bd):dash)+'</tr>';
     const pl=plan(d), lk=s.m!=null;
     return '<tr class="'+(s.e?'ev':'')+(lk?' lkd':'')+'"><td>'+dt+'</td><td><input class="t" data-d="'+d+'" data-f="e" value="'+esc(s.e)+'" placeholder="nama event" aria-label="Event '+fd(d)+'"></td><td class="num r">'+rp(bd)+'</td><td class="r"><input class="m" inputmode="numeric" data-d="'+d+'" data-f="m" value="'+(lk?nf.format(Math.round(s.m)):'')+'" placeholder="'+nf.format(Math.round(bd))+'" aria-label="Budget simulasi '+fd(d)+' (Rp)"></td>'+Z.map(([,p])=>'<td class="num r">'+rp(pl*p)+'</td>').join('')+'<td class="num r">'+(ak?rp(ak.sx):'–')+'</td>'+sd(pl,bd)+'</tr>';
-  }).join('')+'<tr class="tot"><td>Total sisa hari</td><td></td><td class="num r">'+rp(sum(fut.map(d=>budgetDay(d))))+'</td><td class="num r"><b>'+rf(tot)+'</b></td>'+Z.map(([,p])=>'<td class="num r"><b>'+rp(tot*p)+'</b></td>').join('')+'<td></td>'+sd(tot,sum(fut.map(d=>budgetDay(d))))+'</tr>';
+  }).join('')+'<tr class="tot"><td>Total sisa hari</td><td></td><td class="num r">'+rp(sum(fut.map(d=>budgetDay(d))))+'</td><td class="num r"><b>'+rf(tot)+'</b></td>'+Z.map(([,p])=>'<td class="num r"><b>'+rp(tot*p)+'</b></td>').join('')+'<td></td>'+sd(tot,sum(fut.map(d=>budgetDay(d))))+'</tr>'+simZoneRows(Z,days.filter(d=>d<today),mtd,tot,proy,target);
 }
 function simSave(d){
   clearTimeout(simT[d]);
