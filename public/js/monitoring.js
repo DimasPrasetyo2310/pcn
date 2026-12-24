@@ -1479,7 +1479,7 @@ function simSave(d){
 }
 $('simBtn').addEventListener('click',simOpen);
 /* Budget hari event per salesperson: per zona, total budget simulasi zona di hari-hari event dibagi total MPP (orang masuk kerja S/P/M) di hari-hari itu; tiap orang dapat nilai itu per hari masuk */
-let SIMLAST=null, SCHC=null;
+let SIMLAST=null, SCHC=null, SPLAST=null;
 const isWorkC=c=>/^[SPM](?:[\/.].*)?$/.test(String(c||''));
 function spSplit(ev,Z,people,dates){
   const di=new Map(dates.map((d,i)=>[d,i])), share=new Map(Z.map(([k,p])=>[String(k),p])), out={};
@@ -1495,7 +1495,7 @@ async function spOpen(){
   if(!L.ev.length){$('spBody').innerHTML='<p class="hint">Belum ada hari event. Isi kolom Event di simulasi untuk hari yang ingin dibagi ke salesperson.</p>';return}
   $('spBody').innerHTML='<p class="hint">Memuat jadwal salesperson…</p>';
   if(!SCHC){const {data,error}=await SB.from('dashboard_schedule').select('doc').eq('store_code',STORE).maybeSingle(); if(error||!data){$('spBody').innerHTML='<p class="hint">Jadwal salesperson belum ada atau gagal dimuat'+(error?': '+esc(error.message):'')+'.</p>';return} SCHC=data.doc}
-  const Zs=spSplit(L.ev,L.Z,SCHC.people||[],SCHC.dates||[]);
+  const Zs=spSplit(L.ev,L.Z,SCHC.people||[],SCHC.dates||[]); SPLAST={ev:L.ev,Zs};
   $('spSub').textContent=L.ev.map(([d,,n])=>fd(d)+' '+n).join(' · ');
   const th='<th>Nama</th><th>Kategori</th>'+L.ev.map(([d])=>'<th class="r">'+fd(d)+'</th>').join('')+'<th class="r">Total</th>';
   $('spBody').innerHTML=Zs.length?Zs.map(z=>'<div class="tbl"><table class="simtb sptb"><thead><tr><th colspan="'+(L.ev.length+3)+'" class="zhd">Zona '+z.k+' · budget '+L.ev.length+' hari '+rp(z.budget)+' · MPP '+z.mpp+' · <b>per MPP per hari '+rp(z.per)+'</b></th></tr><tr>'+th+'</tr></thead><tbody>'
@@ -1503,6 +1503,17 @@ async function spOpen(){
     +'</tbody></table></div>').join(''):'<p class="hint">Tidak ada salesperson yang masuk di hari event.</p>';
 }
 $('simSp').addEventListener('click',spOpen);
+// Simpan budget per salesperson ke sp_budget_override: semua isian hari ini s.d. akhir bulan diganti dengan hasil terbaru
+$('spApply').addEventListener('click',async()=>{
+  const S=SPLAST, b=$('spApply'); if(!S) return;
+  const today=reportDay(), ym=today.slice(0,7), end=ym+'-'+pad(dim(+ym.slice(0,4),+ym.slice(5,7)));
+  const rows=[]; S.Zs.forEach(z=>z.rows.forEach(r=>S.ev.forEach(([d],i)=>{if(isWorkC(r.cs[i]))rows.push({store_code:STORE,sales_id:r.e.id,sale_date:d,amount:Math.round(z.per),updated_by:ME})})));
+  if(!confirm('Terapkan budget hari event ke dashboard salesperson? '+rows.length+' budget harian salesperson ('+S.ev.map(([d])=>fd(d)).join(', ')+') akan menggantikan budget biasa di hari itu. Isian sebelumnya untuk '+fd(today)+' s.d. '+fd(end)+' diganti.')) return;
+  b.disabled=true; const old=b.textContent; b.textContent='Menyimpan…';
+  let {error}=await SB.from('sp_budget_override').delete().eq('store_code',STORE).gte('sale_date',today).lte('sale_date',end);
+  for(let i=0;!error&&i<rows.length;i+=500) ({error}=await SB.from('sp_budget_override').insert(rows.slice(i,i+500)));
+  b.textContent=error?'Gagal: '+error.message:'Tersimpan · '+rows.length+' budget'; setTimeout(()=>{b.textContent=old;b.disabled=false},3500);
+});
 $('spClose').addEventListener('click',()=>{$('spOv').hidden=true});
 $('spShot').addEventListener('click',()=>runShot($('spShot'),$('spCard'),1400,'budget-salesperson-'+(SIMLAST&&SIMLAST.ev[0]?SIMLAST.ev[0][0]:'')+'.png',c=>{c.querySelectorAll('.br-tools').forEach(x=>x.remove());c.style.maxHeight='none';c.querySelectorAll('.tbl,.br-body').forEach(x=>{x.style.maxHeight='none';x.style.overflow='visible'})}));
 $('simShot').addEventListener('click',()=>runShot($('simShot'),$('simCard'),1800,'simulasi-budget-'+SIMYM+'.png',c=>{
