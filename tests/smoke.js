@@ -36,7 +36,7 @@ const STUB=`(function(){
     await page.waitForTimeout(1500);
     if(pg==='monitoring.html'){ // simulasi budget: tombol admin harus tampil dan panelnya terbuka tanpa error
       if(await page.isHidden('#simBtn')) errs.push('tombol Simulasi budget tidak tampil untuk admin');
-      else { await page.click('#simBtn'); await page.waitForTimeout(300); if(await page.isHidden('#simOv')) errs.push('panel simulasi tidak terbuka'); }
+      else { await page.click('#simBtn'); await page.waitForTimeout(300); if(await page.isHidden('#simOv')) errs.push('panel simulasi tidak terbuka'); else if(!(await page.$('#simRows tr.tot'))) errs.push('baris total simulasi tidak ada'); }
     }
     if(pg==='login.html'){ // tombol Ganti password: login.html?ganti=... harus menampilkan form ganti password
       await page.goto('http://127.0.0.1:'+port+'/login.html?ganti=monitoring.html'); await page.waitForTimeout(800);

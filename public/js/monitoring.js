@@ -1430,41 +1430,55 @@ async function simOpen(){
   $('simOv').hidden=false; document.body.style.overflow='hidden'; $('simRows').innerHTML='<tr><td colspan="8">Memuat…</td></tr>';
   const {data,error}=await SB.from('sim_budget_day').select('sim_date,weight,manual_amount,event_name').eq('store_code',STORE).gte('sim_date',ym+'-01').lte('sim_date',ym+'-'+pad(dim(y,m)));
   if(error){$('simRows').innerHTML='<tr><td colspan="8">Gagal memuat simulasi: '+esc(error.message)+'</td></tr>';return}
-  (data||[]).forEach(r=>SIM.set(r.sim_date,{w:+r.weight,m:r.manual_amount==null?null:+r.manual_amount,e:r.event_name||''}));
+  (data||[]).forEach(r=>SIM.set(r.sim_date,{m:r.manual_amount==null?null:+r.manual_amount,e:r.event_name||''}));
   simRender();
+}
+// Rencana per hari = budget simulasi yang diisi; kosong = budget resmi hari itu. Rencana dibagi ke zona sesuai porsi budget resmi tiap zona bulan ini.
+function simZones(y,m){
+  const t=monthBudget(y,m), z=new Map();
+  Object.keys(ZONA).forEach(c=>{const b=monthBudget(y,m,c); if(b) z.set(ZONA[c],(z.get(ZONA[c])||0)+b)});
+  return [...z.keys()].sort().map(k=>[k,t?z.get(k)/t:0]);
 }
 function simRender(){
   const ym=SIMYM, y=+ym.slice(0,4), m=+ym.slice(5,7), n=dim(y,m), today=reportDay();
   const days=Array.from({length:n},(_,i)=>ym+'-'+pad(i+1)), Dm=new Map(DATA.D.map(r=>[r.d,r]));
   const target=monthBudget(y,m), mtd=sum(days.filter(d=>d<today).map(d=>(Dm.get(d)||{sx:0}).sx));
-  const fut=days.filter(d=>d>=today), sisa=target-mtd, g=d=>SIM.get(d)||{w:1,m:null,e:''};
-  const A=simAlloc(sisa,fut.map(d=>g(d))), P=new Map(fut.map((d,i)=>[d,A.plan[i]]));
-  const t=(l,v,s)=>'<div class="tg-t"><span class="l">'+l+'</span><span class="v">'+v+'</span><span class="s">'+s+'</span></div>';
+  const fut=days.filter(d=>d>=today), sisa=target-mtd, g=d=>SIM.get(d)||{m:null,e:''}, Z=simZones(y,m);
+  const plan=d=>{const s=g(d);return s.m!=null?s.m:budgetDay(d)}, tot=sum(fut.map(plan)), proy=mtd+tot, gap=proy-target;
+  const rf=v=>'Rp '+nf.format(Math.round(v));
+  const t=(l,v,s,c)=>'<div class="tg-t'+(c?' '+c:'')+'"><span class="l">'+l+'</span><span class="v">'+v+'</span><span class="s">'+s+'</span></div>';
   $('simSub').textContent=CKBLN(m)+' '+y+' · hari ini '+fd(today);
-  $('simKpi').innerHTML=target?[t('Target bulan',rp(target),'budget resmi'),t('Aktual MTD',rp(mtd),'s.d. '+(mtd?fd(addDays(today,-1)):'–')),t('Sisa target',rp(Math.max(0,sisa)),sisa<0?'target sudah tercapai':'yang harus dikejar'),t('Sisa hari',fut.length+' hari','termasuk hari ini'),t('Rata-rata / hari',fut.length?rp(Math.max(0,sisa)/fut.length):'–','jika dibagi rata'),t('Rencana vs sisa',A.bagi<0?'<span class="negbox">Lebih '+rp(-A.bagi)+'</span>':'<span class="posbox">Pas</span>',A.bagi<0?'nominal manual melebihi sisa target':'total rencana = sisa target')].join(''):'<p class="hint">Budget bulan ini belum diunggah.</p>';
-  const sd=(a,b)=>'<td class="num r">'+(a-b<0?'<span class="negbox">−'+rp(b-a)+'</span>':rp(a-b))+'</td>';
+  $('simKpi').innerHTML=target?[t('Target bulan',rp(target),'budget resmi'),t('Aktual MTD',rp(mtd),'s.d. '+(mtd?fd(addDays(today,-1)):'–')),t('Sisa target',rp(Math.max(0,sisa)),sisa<0?'target sudah tercapai':'yang harus dikejar'),t('Sisa hari',fut.length+' hari','termasuk hari ini'),t('Proyeksi akhir bulan',rp(proy),'aktual MTD + budget simulasi · '+dec(proy/target*100,1)+'% target','simpro'),t('Proyeksi vs target',gap<0?'<span class="negbox">Kurang '+rp(-gap)+'</span>':'<span class="posbox">Lebih '+rp(gap)+'</span>',gap<0?'tambah budget simulasi di hari tertentu':'proyeksi melampaui target')].join(''):'<p class="hint">Budget bulan ini belum diunggah.</p>';
+  $('simHead').innerHTML='<th>Tanggal</th><th>Event</th><th class="r">Budget resmi</th><th class="r">Budget simulasi</th>'+Z.map(([k,p])=>'<th class="r zh">Zona '+k+'<small>'+dec(p*100,1)+'%</small></th>').join('')+'<th class="r">Aktual</th><th class="r">Selisih vs resmi</th>';
+  const sd=(a,b)=>'<td class="num r">'+(Math.abs(a-b)<5e5?'–':a-b<0?'<span class="negbox">−'+rp(b-a)+'</span>':'+'+rp(a-b))+'</td>', dash='<td class="r">–</td>';
   $('simRows').innerHTML=days.map(d=>{
     const s=g(d), bd=budgetDay(d), dt=fd(d)+(d===today?' <b>(hari ini)</b>':''), ak=Dm.get(d);
-    if(d<today) return '<tr class="past"><td>'+dt+'</td><td>'+esc(s.e)+'</td><td class="r">–</td><td class="num r">'+rp(bd)+'</td><td class="r">–</td><td class="r">–</td><td class="num r">'+(ak?rp(ak.sx):'–')+'</td>'+(ak?sd(ak.sx,bd):'<td class="r">–</td>')+'</tr>';
-    const pl=P.get(d), lk=s.m!=null;
-    return '<tr class="'+(s.e?'ev':'')+'"><td>'+dt+'</td><td><input class="t" data-d="'+d+'" data-f="e" value="'+esc(s.e)+'" placeholder="nama event" aria-label="Event '+fd(d)+'"></td><td class="r"><input class="n" type="number" min="0" step="0.1" data-d="'+d+'" data-f="w" value="'+s.w+'"'+(lk?' disabled':'')+' aria-label="Bobot '+fd(d)+'"></td><td class="num r">'+rp(bd)+'</td><td class="r"><input class="m" type="number" min="0" step="1" data-d="'+d+'" data-f="m" value="'+(lk?Math.round(s.m/1e6):'')+'" placeholder="otomatis" aria-label="Nominal manual '+fd(d)+'"></td><td class="num r"><b>'+rp(pl)+'</b>'+(lk?' <span class="lk">terkunci</span>':'')+'</td><td class="num r">'+(ak?rp(ak.sx):'–')+'</td>'+sd(pl,bd)+'</tr>';
-  }).join('');
+    if(d<today) return '<tr class="past"><td>'+dt+'</td><td>'+esc(s.e)+'</td><td class="num r">'+rp(bd)+'</td>'+dash+Z.map(()=>dash).join('')+'<td class="num r">'+(ak?rp(ak.sx):'–')+'</td>'+(ak?sd(ak.sx,bd):dash)+'</tr>';
+    const pl=plan(d), lk=s.m!=null;
+    return '<tr class="'+(s.e?'ev':'')+(lk?' lkd':'')+'"><td>'+dt+'</td><td><input class="t" data-d="'+d+'" data-f="e" value="'+esc(s.e)+'" placeholder="nama event" aria-label="Event '+fd(d)+'"></td><td class="num r">'+rp(bd)+'</td><td class="r"><input class="m" inputmode="numeric" data-d="'+d+'" data-f="m" value="'+(lk?nf.format(Math.round(s.m)):'')+'" placeholder="'+nf.format(Math.round(bd))+'" aria-label="Budget simulasi '+fd(d)+' (Rp)"></td>'+Z.map(([,p])=>'<td class="num r">'+rp(pl*p)+'</td>').join('')+'<td class="num r">'+(ak?rp(ak.sx):'–')+'</td>'+sd(pl,bd)+'</tr>';
+  }).join('')+'<tr class="tot"><td>Total sisa hari</td><td></td><td class="num r">'+rp(sum(fut.map(d=>budgetDay(d))))+'</td><td class="num r"><b>'+rf(tot)+'</b></td>'+Z.map(([,p])=>'<td class="num r"><b>'+rp(tot*p)+'</b></td>').join('')+'<td></td>'+sd(tot,sum(fut.map(d=>budgetDay(d))))+'</tr>';
 }
 function simSave(d){
   clearTimeout(simT[d]);
   simT[d]=setTimeout(async()=>{
     const s=SIM.get(d), q=SB.from('sim_budget_day');
-    const {error}=!s||(s.w===1&&s.m==null&&!s.e)?await q.delete().eq('store_code',STORE).eq('sim_date',d):await q.upsert({store_code:STORE,sim_date:d,weight:s.w,manual_amount:s.m,event_name:s.e||null,updated_by:ME,updated_at:new Date().toISOString()});
+    const {error}=!s||(s.m==null&&!s.e)?await q.delete().eq('store_code',STORE).eq('sim_date',d):await q.upsert({store_code:STORE,sim_date:d,weight:1,manual_amount:s.m,event_name:s.e||null,updated_by:ME,updated_at:new Date().toISOString()});
     $('simNote').classList.toggle('err',!!error); if(error) $('simNote').textContent='Gagal menyimpan '+fd(d)+': '+error.message;
   },600);
 }
 $('simBtn').addEventListener('click',simOpen);
+$('simShot').addEventListener('click',()=>runShot($('simShot'),$('simCard'),1800,'simulasi-budget-'+SIMYM+'.png',c=>{
+  c.querySelectorAll('.br-tools,.simnote').forEach(x=>x.remove());
+  c.querySelectorAll('tr.past').forEach(x=>x.remove()); // gambar untuk tim: hanya hari ini s.d. akhir bulan
+  c.querySelectorAll('input').forEach(x=>{const sp=document.createElement('span'); sp.textContent=x.value?(x.dataset.f==='m'?'Rp '+x.value:x.value):(x.dataset.f==='m'?'Rp '+x.placeholder:''); x.replaceWith(sp)});
+  c.style.maxHeight='none';c.querySelectorAll('.tbl,.br-body').forEach(x=>{x.style.maxHeight='none';x.style.overflow='visible'});
+}));
 $('simClose').addEventListener('click',()=>{$('simOv').hidden=true;document.body.style.overflow=''});
 $('simOv').addEventListener('click',e=>{if(e.target===$('simOv')){$('simOv').hidden=true;document.body.style.overflow=''}});
 $('simRows').addEventListener('change',e=>{
   const x=e.target, d=x.dataset.d, f=x.dataset.f; if(!d) return;
-  const s=Object.assign({w:1,m:null,e:''},SIM.get(d)), v=x.value.trim();
-  if(f==='e') s.e=v.slice(0,60); else if(f==='w') s.w=Math.max(0,+v||0); else s.m=v===''?null:Math.max(0,+v||0)*1e6;
+  const s=Object.assign({m:null,e:''},SIM.get(d)), v=x.value.trim();
+  if(f==='e') s.e=v.slice(0,60); else { const dg=v.replace(/[^\d]/g,''); s.m=dg===''?null:+dg; } // angka penuh Rp; titik/koma pemisah ribuan diabaikan
   SIM.set(d,s); simRender(); simSave(d);
 });
 $('simReset').addEventListener('click',async()=>{
