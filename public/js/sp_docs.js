@@ -24,8 +24,8 @@ const blank=(kind)=>({kind:kind||'SP',cust:{type:'Perorangan',name:'',company:''
 function ensureCard(){
   let c=$('doc-card');if(c)return c;
   c=document.createElement('div');c.className='card';c.id='doc-card';
-  c.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2>Penawaran &amp; Proforma</h2><p class="note" style="margin:4px 0 0">Buat Surat Penawaran atau Proforma Invoice untuk pelanggan. Dokumen dicetak setelah disetujui admin/manager.</p></div><button class="btn" id="doc-open" type="button" style="width:auto;margin:0">Buka</button></div>';
-  const ref=$('mb-card')||($('view')&&$('view').lastElementChild);
+  c.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2>Surat Penawaran dan Proforma Invoice</h2><p class="note" style="margin:4px 0 0">Buat Surat Penawaran atau Proforma Invoice untuk pelanggan. Dokumen dicetak setelah disetujui admin/manager.</p></div><button class="btn" id="doc-open" type="button" style="width:auto;margin:0">Buka</button></div>';
+  const ref=document.querySelector('#view .stats')||$('mb-card')||($('view')&&$('view').lastElementChild); // di atas kartu Achievement
   if(ref&&ref.parentNode) ref.parentNode.insertBefore(c,ref); else ($('view')||document.body).appendChild(c);
   $('doc-open').addEventListener('click',()=>open('list'));
   return c;
@@ -35,7 +35,7 @@ function ensureCard(){
 function open(v){
   close();
   const o=document.createElement('div');o.className='ovl';o.id='doc-ovl';
-  o.innerHTML='<div class="dlg doc-dlg" role="dialog" aria-modal="true" aria-labelledby="doc-t"><div class="hd"><div><h2 id="doc-t">Penawaran &amp; Proforma</h2><div class="per">'+esc(NAME)+'</div></div><button class="x" type="button" id="doc-x" aria-label="Tutup">×</button></div><div class="bd" id="doc-bd"></div></div>';
+  o.innerHTML='<div class="dlg doc-dlg" role="dialog" aria-modal="true" aria-labelledby="doc-t"><div class="hd"><div><h2 id="doc-t">Surat Penawaran dan Proforma Invoice</h2><div class="per">'+esc(NAME)+'</div></div><button class="x" type="button" id="doc-x" aria-label="Tutup">×</button></div><div class="bd" id="doc-bd"></div></div>';
   document.body.appendChild(o);
   $('doc-x').addEventListener('click',close);
   o.addEventListener('click',e=>{if(e.target===o)close()});
@@ -50,12 +50,13 @@ function show(v){VIEW=v;({list:viewList,form:viewForm,view:viewDoc})[v]()}
 async function viewList(){
   const bd=$('doc-bd');if(!bd)return;
   const dr=ls.get(dKey());
-  bd.innerHTML='<div class="doc-bar"><button class="btn" type="button" id="doc-newsp">+ Surat Penawaran</button><button class="btn" type="button" id="doc-newpi">+ Proforma Invoice</button></div>'
+  bd.innerHTML='<div class="doc-bar"><button class="btn" type="button" id="doc-newsp">+ Surat Penawaran</button><button class="btn" type="button" id="doc-newpi">+ Proforma Invoice</button><button class="btn ghost" type="button" id="doc-help1">? Panduan</button></div>'
    +(dr?'<div class="doc-msg info">Ada draf belum diajukan ('+(dr.kind==='PI'?'Proforma':'Penawaran')+' · '+esc((dr.cust&&(dr.cust.company||dr.cust.name))||'tanpa nama')+'). <a href="#" id="doc-drf">Lanjutkan</a></div>':'')
    +'<div class="doc-msg" id="doc-msg" hidden></div><h3 style="margin:14px 0 8px">Dokumen saya</h3><div id="doc-list">Memuat…</div>';
   $('doc-newsp').onclick=()=>{CUR=blank('SP');show('form')};
   $('doc-newpi').onclick=()=>{CUR=blank('PI');show('form')};
   if(dr) $('doc-drf').onclick=e=>{e.preventDefault();CUR=dr;show('form')};
+  $('doc-help1').onclick=()=>tour('list',1);
   const r=await rpc('sp_doc_list');
   const el=$('doc-list');if(!el)return;
   if(!r.ok){el.innerHTML='<p class="note">'+esc(errText(r.err))+'</p>';return}
@@ -63,12 +64,43 @@ async function viewList(){
   el.innerHTML=ROWS.length?'<div class="doc-rows">'+ROWS.map(x=>{const s=ST[x.status]||[x.status,''];return '<button type="button" class="doc-row" data-id="'+esc(x.id)+'"><span><b>'+esc(x.no)+'</b><small>'+esc(x.cust_name||'')+'</small></span><span class="r"><b>Rp '+nf.format(Math.round(x.total))+'</b><i class="doc-st '+s[1]+'">'+s[0]+'</i></span></button>'}).join('')+'</div>'
     :'<p class="note">Belum ada dokumen. Mulai dengan tombol di atas.</p>';
   el.querySelectorAll('.doc-row').forEach(b=>b.addEventListener('click',()=>loadDoc(b.dataset.id)));
+  tour('list');
 }
 async function loadDoc(id){
   msg('Memuat dokumen…');
   const r=await rpc('sp_doc_get',{p_id:id});
   if(!r.ok){msg(errText(r.err),'err');return}
   DOC=r.doc;show('view');
+}
+
+/* ---------- Panduan (muncul otomatis sekali; tombol "? Panduan" untuk mengulang) ---------- */
+const TOUR={
+ list:[
+  {el:'#doc-newsp',t:'Buat Surat Penawaran',d:'Mulai dari sini untuk membuat penawaran harga ke pelanggan.'},
+  {el:'#doc-newpi',t:'Buat Proforma Invoice',d:'Untuk tagihan sebelum pembayaran. Penawaran yang sudah disetujui juga bisa langsung dijadikan Proforma.'},
+  {el:'#doc-list',t:'Dokumen saya',d:'Semua dokumen Anda dan statusnya: Menunggu, Disetujui, atau Ditolak. Tekan dokumen untuk membuka, mengubah, mencetak, atau menyalin gambarnya.'},
+  {el:'#doc-help1',t:'Ulangi panduan',d:'Tekan tombol ini kapan saja untuk melihat panduan lagi.'}],
+ form:[
+  {el:'[data-c="type"]',t:'1. Jenis pelanggan',d:'Pilih Perorangan, PT, CV, atau Lainnya. Untuk PT/CV isi nama perusahaan dan Up. (orang yang dihubungi).'},
+  {el:'[data-c="hp"]',t:'2. Kontak pelanggan',d:'Isi No. HP pelanggan. Alamat boleh dikosongkan.'},
+  {el:'[data-m="until"]',t:'3. Tanggal & masa berlaku',d:'Tanggal surat dan batas berlaku (Proforma: jatuh tempo) sudah terisi otomatis. Ubah bila perlu.'},
+  {el:'.doc-it [data-f="name"]',t:'4. Cari barang',d:'Ketik minimal 2 huruf nama barang atau no item, lalu pilih dari daftar yang muncul. No item dan UOM ikut terisi. Bisa juga diketik manual.'},
+  {el:'.doc-it .doc-qty',t:'5. Qty (jumlah)',d:'Tekan − atau + untuk mengubah jumlah, atau ketik langsung angkanya.'},
+  {el:'.doc-it [data-f="uom"]',t:'6. UOM (satuan)',d:'Satuan barang, misalnya PCS, BOX, SAK, PAIL.'},
+  {el:'.doc-it [data-f="price"]',t:'7. Harga price list',d:'Harga satuan sebelum diskon, sudah termasuk PPN 11%.'},
+  {el:'.doc-it [data-f="disc"]',t:'8. Disc (%)',d:'Diskon dalam persen per barang, misalnya 3. Kosongkan bila tanpa diskon.'},
+  {el:'.doc-it .doc-net',t:'9. Harga net & total',d:'Dihitung otomatis: harga setelah diskon, dikali qty.'},
+  {el:'.doc-it .doc-it-hd span',t:'10. Duplikat / Hapus',d:'Duplikat menyalin baris ini (cepat untuk barang yang mirip). Hapus membuang baris.'},
+  {el:'#doc-add',t:'11. Tambah barang',d:'Menambah baris barang baru. Maksimal '+DOC_MAX+' barang per surat agar muat 1 halaman.'},
+  {el:'#doc-pastebtn',t:'12. Tempel dari Excel / WA',d:'Salin baris dari Excel (No item, Nama, Qty, UOM, Harga, Disc) atau daftar dari WA, tempel di kotak yang muncul, lalu tekan Masukkan.'},
+  {el:'[data-m="delivery"]',t:'13. Delivery charge',d:'Ongkos kirim bila ada. Ikut dijumlahkan ke TOTAL.'},
+  {el:'#doc-sum',t:'14. Ringkasan total',d:'Total otomatis. Periksa sebelum diajukan.'},
+  {el:'#doc-prev',t:'15. Pratinjau',d:'Lihat tampilan surat sebelum diajukan.'},
+  {el:'#doc-submit',t:'16. Ajukan approval',d:'Kirim ke admin/manager. Setelah disetujui, tombol Cetak / PDF dan Salin gambar muncul saat dokumen dibuka dari Dokumen saya.'}]};
+function tour(k,force){
+  const key='spdoc_tour_'+k;
+  if(!window.spTour||(!force&&spTour.seen(key)))return;
+  setTimeout(()=>{if(VIEW===k)spTour(TOUR[k],{key})},force?0:250);
 }
 
 /* ---------- Formulir ---------- */
@@ -91,7 +123,7 @@ function viewForm(){
    +'<div id="doc-paste" hidden><textarea id="doc-pastetx" rows="4" placeholder="Tempel baris dari Excel (No item, Nama, Qty, UOM, Harga, Disc) atau daftar dari WA, contoh: Semen 50 kg 20 sak"></textarea><button class="btn" type="button" id="doc-pasteok" style="width:auto">Masukkan</button></div>'
    +'<div class="doc-grid"><label>Delivery charge (Rp)<input data-m="delivery" inputmode="numeric" value="'+(d.meta.delivery?nf.format(d.meta.delivery):'')+'" placeholder="0"></label><label class="w2">Catatan (opsional)<input data-m="note" maxlength="300" value="'+esc(d.meta.note)+'"></label></div>'
    +'<div class="doc-sum" id="doc-sum"></div>'
-   +'<div class="doc-bar"><button class="btn ghost" type="button" id="doc-back">Kembali</button><button class="btn ghost" type="button" id="doc-prev">Pratinjau</button><button class="btn" type="button" id="doc-submit">Ajukan approval</button></div>';
+   +'<div class="doc-bar"><button class="btn ghost" type="button" id="doc-back">Kembali</button><button class="btn ghost" type="button" id="doc-help2">? Panduan</button><button class="btn ghost" type="button" id="doc-prev">Pratinjau</button><button class="btn" type="button" id="doc-submit">Ajukan approval</button></div>';
   bd.querySelectorAll('[data-c]').forEach(i=>i.addEventListener('input',()=>{c[i.dataset.c]=i.value;save();if(i.dataset.c==='type')viewForm()}));
   bd.querySelectorAll('[data-m]').forEach(i=>i.addEventListener('input',()=>{d.meta[i.dataset.m]=i.dataset.m==='delivery'?parseNum(i.value):i.value;save();sum()}));
   $('doc-add').onclick=()=>{if(d.items.length>=DOC_MAX)return msg(DOC_ERR.baris,'err');d.items.push({no:'',name:'',qty:1,uom:'',price:0,disc:0});items();save()};
@@ -101,7 +133,9 @@ function viewForm(){
   $('doc-back').onclick=()=>show('list');
   $('doc-prev').onclick=()=>{DOC=Object.assign({},d,{status:'menunggu',sales_name:NAME,sales_id:SID});show('view')};
   $('doc-submit').onclick=submit;
+  $('doc-help2').onclick=()=>tour('form',1);
   items();
+  tour('form');
 }
 function items(){
   const d=CUR, el=$('doc-items');
