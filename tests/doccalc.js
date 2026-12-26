@@ -12,7 +12,8 @@ assert.deepStrictEqual(parsePaste('Semen 50 kg 20 sak'),[{no:'',name:'Semen 50 k
 assert.deepStrictEqual(parsePaste('Cat Avian 5 kg x 3'),[{no:'',name:'Cat Avian 5 kg',qty:3,uom:'',price:0,disc:0}]);
 const ok={kind:'SP',cust:{type:'PT',company:'PT Uji'},meta:{delivery:0},items:[{no:'1',name:'Cat',qty:4,uom:'PAIL',price:1000,disc:0}]};
 assert.strictEqual(validateDoc(ok),null);
-assert.strictEqual(validateDoc(Object.assign({},ok,{items:Array(51).fill(ok.items[0])})),'baris');
+assert.strictEqual(validateDoc(Object.assign({},ok,{items:Array(16).fill(ok.items[0])})),'baris');
+assert.strictEqual(validateDoc(Object.assign({},ok,{items:Array(15).fill(ok.items[0])})),null);
 assert.strictEqual(validateDoc(Object.assign({},ok,{items:[Object.assign({},ok.items[0],{qty:0})]})),'qty');
 assert.strictEqual(validateDoc(Object.assign({},ok,{items:[Object.assign({},ok.items[0],{disc:101})]})),'disc');
 assert.strictEqual(validateDoc(Object.assign({},ok,{cust:{type:'Perorangan',name:''}})),'pelanggan');

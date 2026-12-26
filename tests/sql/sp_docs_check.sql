@@ -7,7 +7,7 @@ begin
   r := public.sp_doc_submit('x','x','{}'::jsonb);
   assert r->>'err' = 'pin', 'sesi salah harus pin: '||r;
   assert public._sp_doc_validate(ok) is null, 'dokumen valid ditolak';
-  select jsonb_set(ok,'{items}',(select jsonb_agg(ok->'items'->0) from generate_series(1,51))) into many;
+  select jsonb_set(ok,'{items}',(select jsonb_agg(ok->'items'->0) from generate_series(1,16))) into many;
   assert public._sp_doc_validate(many) = 'baris', 'baris';
   assert public._sp_doc_validate(jsonb_set(ok,'{items,0,qty}','0')) = 'qty', 'qty';
   assert public._sp_doc_validate(jsonb_set(ok,'{items,0,disc}','101')) = 'disc', 'disc';

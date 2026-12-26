@@ -94,10 +94,10 @@ function viewForm(){
    +'<div class="doc-bar"><button class="btn ghost" type="button" id="doc-back">Kembali</button><button class="btn ghost" type="button" id="doc-prev">Pratinjau</button><button class="btn" type="button" id="doc-submit">Ajukan approval</button></div>';
   bd.querySelectorAll('[data-c]').forEach(i=>i.addEventListener('input',()=>{c[i.dataset.c]=i.value;save();if(i.dataset.c==='type')viewForm()}));
   bd.querySelectorAll('[data-m]').forEach(i=>i.addEventListener('input',()=>{d.meta[i.dataset.m]=i.dataset.m==='delivery'?parseNum(i.value):i.value;save();sum()}));
-  $('doc-add').onclick=()=>{d.items.push({no:'',name:'',qty:1,uom:'',price:0,disc:0});items();save()};
+  $('doc-add').onclick=()=>{if(d.items.length>=DOC_MAX)return msg(DOC_ERR.baris,'err');d.items.push({no:'',name:'',qty:1,uom:'',price:0,disc:0});items();save()};
   $('doc-pastebtn').onclick=()=>{$('doc-paste').hidden=!$('doc-paste').hidden;$('doc-pastetx').focus()};
   $('doc-pasteok').onclick=()=>{const rows=parsePaste($('doc-pastetx').value);if(!rows.length)return;
-    d.items=d.items.filter(x=>String(x.name||x.no).trim()).concat(rows).slice(0,50);$('doc-pastetx').value='';$('doc-paste').hidden=true;items();save();msg(rows.length+' baris dimasukkan. Periksa Qty, UOM dan harga.','info')};
+    d.items=d.items.filter(x=>String(x.name||x.no).trim()).concat(rows);const cut=Math.max(0,d.items.length-DOC_MAX);d.items=d.items.slice(0,DOC_MAX);$('doc-pastetx').value='';$('doc-paste').hidden=true;items();save();msg(cut?(rows.length-cut)+' baris dimasukkan, '+cut+' baris tidak masuk. '+DOC_ERR.baris+' Buat dokumen baru untuk sisanya.':rows.length+' baris dimasukkan. Periksa Qty, UOM dan harga.',cut?'err':'info')};
   $('doc-back').onclick=()=>show('list');
   $('doc-prev').onclick=()=>{DOC=Object.assign({},d,{status:'menunggu',sales_name:NAME,sales_id:SID});show('view')};
   $('doc-submit').onclick=submit;
@@ -118,7 +118,7 @@ function items(){
     row.querySelectorAll('[data-f]').forEach(inp=>inp.addEventListener('input',()=>{const f=inp.dataset.f;x[f]=(f==='qty'||f==='price'||f==='disc')?parseNum(inp.value):inp.value;if(f==='uom')inp.value=inp.value.toUpperCase(),x.uom=inp.value;save();sum();if(f==='name'||f==='no')suggest(row,x,inp.value)}));
     row.querySelector('[data-a="min"]').onclick=()=>{x.qty=Math.max(1,(+x.qty||1)-1);row.querySelector('[data-f="qty"]').value=x.qty;save();sum()};
     row.querySelector('[data-a="plus"]').onclick=()=>{x.qty=(+x.qty||0)+1;row.querySelector('[data-f="qty"]').value=x.qty;save();sum()};
-    row.querySelector('[data-a="dup"]').onclick=()=>{if(d.items.length>=50)return msg('Maksimal 50 barang per dokumen.','err');d.items.splice(i+1,0,Object.assign({},x));items();save()};
+    row.querySelector('[data-a="dup"]').onclick=()=>{if(d.items.length>=DOC_MAX)return msg(DOC_ERR.baris,'err');d.items.splice(i+1,0,Object.assign({},x));items();save()};
     row.querySelector('[data-a="del"]').onclick=()=>{d.items.splice(i,1);if(!d.items.length)d.items.push({no:'',name:'',qty:1,uom:'',price:0,disc:0});items();save()};
   });
   sum();
