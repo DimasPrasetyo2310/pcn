@@ -175,7 +175,7 @@ function viewDoc(){
 }
 function printDoc(d){
   const w=document.createElement('div');w.className='doc-print';w.innerHTML=renderDoc(d);document.body.appendChild(w);
-  const done=()=>{w.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
+  document.body.classList.add('doc-printing');const done=()=>{w.remove();document.body.classList.remove('doc-printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
   const t=document.title;document.title=(d.no||'dokumen').replace(/\//g,'-');
   setTimeout(()=>{window.print();document.title=t;setTimeout(done,1000)},300); // beri waktu logo dimuat
 }

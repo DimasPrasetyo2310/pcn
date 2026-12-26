@@ -38,12 +38,21 @@ const STUB=`(function(){
       if(await page.isHidden('#simBtn')) errs.push('tombol Simulasi budget tidak tampil untuk admin');
       else { await page.click('#simBtn'); await page.waitForTimeout(300); if(await page.isHidden('#simOv')) errs.push('panel simulasi tidak terbuka'); else if(!(await page.$('#simRows tr.tot'))) errs.push('baris total simulasi tidak ada'); }
     }
+    if(pg==='monitoring.html'||pg==='dashboard.html'){ // menu approval dokumen untuk penyetuju
+      await page.waitForTimeout(300); const t=await page.textContent('.dap-btn').catch(()=>null);
+      if(!t||!/Approval dokumen\s*2/.test(t)) errs.push('tombol Approval dokumen (2) tidak tampil');
+      else { await page.$eval('.dap-btn',b=>b.click()); await page.waitForTimeout(400); const x=await page.textContent('#dap-ov').catch(()=>''); if(!/Tidak ada dokumen/.test(x||'')) errs.push('daftar approval tidak terbuka'); await page.$eval('#dap-x',b=>b.click()); }
+    }
     if(pg==='salesperson.html'){ // menu Penawaran & Proforma: kartu muncul setelah sesi, popup terbuka, daftar kosong
       await page.evaluate(()=>window.dispatchEvent(new CustomEvent('sp:render',{detail:{key:'k',code:'c',id:'S10005-0000000001',name:'Tes'}})));
       if(!(await page.$('#doc-open'))) errs.push('tombol Penawaran & Proforma tidak ada');
       else { await page.$eval('#doc-open',b=>b.click()); await page.waitForTimeout(400);
         const t=await page.textContent('#doc-ovl').catch(()=>''); if(!/Belum ada dokumen/.test(t||'')) errs.push('popup dokumen tidak menampilkan daftar kosong');
-        await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(200); if(!(await page.$('#doc-items .doc-it'))) errs.push('formulir penawaran tidak tampil'); }
+        await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(200); if(!(await page.$('#doc-items .doc-it'))) errs.push('formulir penawaran tidak tampil');
+        // cetak dokumen: hanya dokumen yang terlihat saat mode cetak
+        await page.evaluate(()=>{document.body.classList.add('doc-printing');const w=document.createElement('div');w.className='doc-print';w.innerHTML='<div class="docpage">x</div>';document.body.appendChild(w)});
+        await page.emulateMedia({media:'print'}); const v=await page.evaluate(()=>getComputedStyle(document.querySelector('.doc-print .docpage')).visibility); await page.emulateMedia({media:'screen'});
+        if(v!=='visible') errs.push('dokumen tidak terlihat saat dicetak'); await page.evaluate(()=>{document.body.classList.remove('doc-printing');document.querySelector('.doc-print').remove()}); }
     }
     if(pg==='login.html'){ // tombol Ganti password: login.html?ganti=... harus menampilkan form ganti password
       await page.goto('http://127.0.0.1:'+port+'/login.html?ganti=monitoring.html'); await page.waitForTimeout(800);
