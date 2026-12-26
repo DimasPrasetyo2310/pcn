@@ -11,6 +11,8 @@
 .doc-meta{text-align:right;font-size:11px}.doc-ttl{font-size:20px;font-weight:800;letter-spacing:.04em;color:#0d6e5a;margin-bottom:4px}
 .doc-to{margin:16px 0 6px}.doc-intro{margin:8px 0}
 .doc-tb{width:100%;border-collapse:collapse;margin:10px 0}
+.docpage .doc-tb th,.docpage .doc-tb td{font-size:11.5px;line-height:1.35;text-transform:none;letter-spacing:0;white-space:normal;font-family:inherit;height:auto}
+.docpage .doc-tb th{font-size:10.5px;font-weight:700}.docpage .doc-tb td{font-weight:400}.docpage .doc-tb tr.tot td{font-weight:800}.docpage h1,.docpage h2,.docpage h3{color:inherit}
 .doc-tb th,.doc-tb td{padding:5px 6px;text-align:left;vertical-align:top;border:1px solid #cfe5df}
 .doc-tb th{background:#0d6e5a;color:#fff;font-size:11px;border-color:#0d6e5a}
 .doc-tb .r{text-align:right}.doc-tb tbody tr:nth-child(even):not(.tot) td{background:#f1f8f6}
