@@ -28,6 +28,13 @@ Salesperson membuat Surat Penawaran dan Proforma Invoice untuk pelanggan (perora
 - Nomor otomatis urut per bulan per jenis dari Supabase saat dokumen pertama kali diajukan.
 - **Bulanan:** mulai tanggal 1, penyetuju admin mendapat tombol **Unduh arsip bulan lalu** (Excel: daftar dokumen + rincian barang). Setelah arsip diunduh, tombol **Hapus dokumen bulan lalu** aktif. Data tidak dihapus sebelum arsip diunduh.
 
+## Batas pemakaian (agar tidak melewati kuota Supabase)
+- Per dokumen: maksimal 50 baris barang; teks dibatasi (nama barang 120 karakter, catatan 300 karakter). Ditolak di server, bukan hanya di layar.
+- Per bulan: maksimal 2.000 dokumen per toko (±10 MB). Bila tercapai, pengajuan baru ditolak dengan pesan "kuota dokumen bulan ini penuh, minta admin mengarsip".
+- Daftar approval hanya memuat ringkasan; isi lengkap diunduh saat satu dokumen dibuka (hemat egress).
+- Menu approval menampilkan ukuran tabel dokumen saat ini; peringatan bila lebih dari 15 MB atau arsip bulan lalu belum diunduh lewat tanggal 7.
+- Tidak membaca log Supabase sama sekali (Log Query tidak bertambah).
+
 ## Non-goals
 - Tidak ada daftar harga/pricelist, tidak ada pilihan item dari master.
 - Bukan faktur pajak; tidak ada NPWP, DPP, atau nomor seri pajak.
