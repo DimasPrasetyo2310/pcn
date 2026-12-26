@@ -39,5 +39,7 @@ jobs:
         run: node tests/salper.js
       - name: Tes gabung unggahan YTD
         run: node tests/ytdmerge.js
+      - name: Tes perhitungan penawaran/proforma
+        run: node tests/doccalc.js
       - name: Smoke test semua halaman
         run: node tests/smoke.js
