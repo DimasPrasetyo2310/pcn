@@ -1,11 +1,11 @@
 /* Surat Penawaran & Proforma Invoice (desain final). Ukuran A4, dipakai layar, cetak, dan gambar. */
-.docpage{position:relative;box-sizing:border-box;width:794px;min-height:1123px;margin:0 auto;padding:34px 34px 34px 104px;background:#fff;color:#1b1b1b;font:12px/1.45 Arial,Helvetica,sans-serif;overflow:hidden}
-.docpage::before{content:'';position:absolute;left:0;top:0;bottom:0;width:70px;background:#0f2547}
-.docpage::after{content:'';position:absolute;left:70px;top:0;bottom:0;width:6px;background:#f5a800} /* aksen kuning tema dashboard */
-.doc-wm{position:absolute;left:70px;right:0;top:0;bottom:0;display:flex;flex-wrap:wrap;gap:34px 26px;padding:20px;align-content:flex-start;opacity:.09;pointer-events:none}
+.docpage{position:relative;box-sizing:border-box;width:794px;min-height:1123px;margin:0 auto;padding:34px 34px 34px 69px;background:#fff;color:#1b1b1b;font:12px/1.45 Arial,Helvetica,sans-serif;overflow:hidden}
+.docpage::before{content:'';position:absolute;left:0;top:0;bottom:0;width:35px;background:#0f2547}
+.docpage::after{content:'';position:absolute;left:35px;top:0;bottom:0;width:6px;background:#f5a800} /* aksen kuning tema dashboard */
+.doc-wm{position:absolute;left:35px;right:0;top:0;bottom:0;display:flex;flex-wrap:wrap;gap:34px 26px;padding:20px;align-content:flex-start;opacity:.09;pointer-events:none}
 .doc-wm span{display:flex;flex-direction:column;align-items:center;transform:rotate(-20deg);width:110px}
 .doc-wm img{width:84px}.doc-wm b{font-size:7.5px;color:#0f2547;white-space:nowrap;margin-top:1px}
-.doc-draft{position:absolute;z-index:2;left:70px;right:0;top:40%;text-align:center;font-size:38px;font-weight:900;color:rgba(180,38,30,.22);transform:rotate(-20deg);pointer-events:none;white-space:nowrap}
+.doc-draft{position:absolute;z-index:2;left:35px;right:0;top:40%;text-align:center;font-size:38px;font-weight:900;color:rgba(180,38,30,.22);transform:rotate(-20deg);pointer-events:none;white-space:nowrap}
 .docpage>*:not(.doc-wm):not(.doc-draft){position:relative}
 .doc-hd{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
 .doc-co b{display:block;font-size:14px;margin-top:4px}.doc-logo{height:44px;display:block}
