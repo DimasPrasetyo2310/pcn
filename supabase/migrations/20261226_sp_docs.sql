@@ -74,6 +74,7 @@ declare v_sid text; v_err text; v_ym text := to_char(now() at time zone 'Asia/Ja
 begin
   v_sid := public._sp_session(p_key, p_token);
   if v_sid is null then return jsonb_build_object('ok',false,'err','pin'); end if;
+  p_doc := public._sp_doc_clean(p_doc);
   v_err := public._sp_doc_validate(p_doc);
   if v_err is not null then return jsonb_build_object('ok',false,'err',v_err); end if;
   select p->>'name' into v_name from public.dashboard_schedule s, jsonb_array_elements(s.doc->'people') p where s.store_code='10005' and p->>'id'=v_sid limit 1;
@@ -191,3 +192,18 @@ grant execute on function public.sp_doc_submit(text,text,jsonb), public.sp_doc_l
 grant execute on function public.is_doc_approver(), public.doc_pending_count(), public.doc_list(text,text), public.doc_get(uuid), public.doc_decide(uuid,boolean,text),
   public.doc_archive(text), public.doc_purge(text), public.doc_usage() to authenticated;
 insert into public.doc_approvers(email) values ('agus.imam@mitra10.com'),('idham.fidiandra@mitra10.com'),('mumun@mitra10.com'),('elysabeth.daeli@mitra10.com') on conflict do nothing;
+
+-- Simpan hanya kolom yang dikenal (batas ukuran tidak bisa diakali dengan field tambahan); dipanggil pertama di sp_doc_submit
+create or replace function public._sp_doc_clean(p jsonb) returns jsonb language sql immutable set search_path = public as $$
+  select jsonb_build_object(
+    'kind', p->>'kind', 'id', p->>'id', 'from_no', left(coalesce(p->>'from_no',''),40),
+    'cust', jsonb_build_object('type',left(coalesce(p->'cust'->>'type',''),20),'name',coalesce(p->'cust'->>'name',''),'company',coalesce(p->'cust'->>'company',''),
+                               'up',coalesce(p->'cust'->>'up',''),'hp',coalesce(p->'cust'->>'hp',''),'addr',coalesce(p->'cust'->>'addr','')),
+    'meta', jsonb_build_object('date',left(coalesce(p->'meta'->>'date',''),10),'until',left(coalesce(p->'meta'->>'until',''),10),
+                               'delivery',coalesce((p->'meta'->>'delivery')::numeric,0),'note',coalesce(p->'meta'->>'note','')),
+    'items', coalesce((select jsonb_agg(jsonb_build_object('no',coalesce(x->>'no',''),'name',coalesce(x->>'name',''),'qty',coalesce((x->>'qty')::numeric,0),
+                               'uom',coalesce(x->>'uom',''),'price',coalesce((x->>'price')::numeric,0),'disc',coalesce((x->>'disc')::numeric,0)) order by o)
+                       from jsonb_array_elements(case when jsonb_typeof(p->'items')='array' then p->'items' else '[]'::jsonb end) with ordinality e(x,o)),'[]'::jsonb))
+$$;
+alter function public._sp_doc_validate(jsonb) set search_path = public;
+alter function public._sp_doc_total(jsonb) set search_path = public;
