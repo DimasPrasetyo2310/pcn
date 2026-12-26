@@ -17,26 +17,32 @@ Salesperson membuat Surat Penawaran dan Proforma Invoice untuk pelanggan (perora
 - Term and Condition tetap (teks dari pengguna, rekening BCA 801 551 1563 a/n PT Catur Mitra Sejati Sentosa, tautan faktur pajak).
 - Tanda tangan: "Hormat kami," + nama salesperson + ID.
 
+## Approval (keputusan pengguna)
+- **Semua** Surat Penawaran dan Proforma Invoice wajib disetujui sebelum bisa dicetak, dijadikan PDF, atau disalin sebagai gambar. Sebelum disetujui hanya bisa dilihat dengan tanda "DRAFT – menunggu approval".
+- Penyetuju: akun **admin** (pengguna) dan akun **manager**. Daftar manager disimpan sebagai daftar email penyetuju (tabel `doc_approvers`), diatur admin; peran akun lain tidak berubah.
+- Alur status: Draft → Menunggu approval → Disetujui / Ditolak (dengan catatan). Dokumen yang ditolak bisa diperbaiki sales lalu diajukan lagi. Mengubah dokumen yang sudah disetujui mengembalikannya ke Menunggu approval.
+- Penyetuju melihat menu **Approval dokumen** (dengan jumlah yang menunggu) di Monitoring dan Dashboard: isi lengkap dokumen, tombol Setujui / Tolak, dan riwayat per sales.
+
 ## Penyimpanan (keputusan pengguna)
-- Isi dokumen disimpan **di perangkat masing-masing sales** (browser, IndexedDB dengan cadangan localStorage), per ID salesperson. Tidak disimpan di Supabase.
-- Supabase hanya menyimpan **penghitung nomor**: tabel `sp_doc_counter(store_code, kind, ym, last)` — satu baris per jenis per bulan — dan RPC `sp_doc_next(p_key, p_code, p_kind)` (SECURITY DEFINER, cek sesi sales seperti `sp_view_data`) yang menaikkan dan mengembalikan nomor.
-- Daftar **Dokumen saya** di perangkat: cari, buka, ubah, duplikat, hapus.
-- **Unduh cadangan / Pulihkan** (file JSON) supaya dokumen bisa dipindah ke perangkat lain atau tidak hilang saat cache dibersihkan (panggilan saya; murah dan mengurangi risiko kehilangan).
+- Dokumen (teks data saja, tanpa PDF/gambar; ±3–5 KB per dokumen) disimpan di Supabase: tabel `sp_docs` (nomor, jenis, sales, pelanggan, barang, total, status, penyetuju, waktu). Sales mengakses lewat RPC dengan sesi ID + PIN (seperti `sp_view_data`); penyetuju lewat RLS.
+- Nomor otomatis urut per bulan per jenis dari Supabase saat dokumen pertama kali diajukan.
+- **Bulanan:** mulai tanggal 1, penyetuju admin mendapat tombol **Unduh arsip bulan lalu** (Excel: daftar dokumen + rincian barang). Setelah arsip diunduh, tombol **Hapus dokumen bulan lalu** aktif. Data tidak dihapus sebelum arsip diunduh.
 
 ## Non-goals
 - Tidak ada daftar harga/pricelist, tidak ada pilihan item dari master.
-- Admin tidak bisa melihat dokumen sales (akibat penyimpanan di perangkat).
 - Bukan faktur pajak; tidak ada NPWP, DPP, atau nomor seri pajak.
 
 ## Anti-goals
 - Nomor dokumen dobel antar sales.
 - Dokumen terlihat seperti faktur pajak resmi.
-- Menambah beban database berarti (hanya penghitung nomor).
+- Menambah beban database berarti (dibatasi oleh hapus bulanan).
+- Dokumen terkirim ke pelanggan tanpa approval.
 
 ## Pendekatan yang dipertimbangkan
 - A. Halaman salesperson + simpan di Supabase: riwayat bisa dilihat admin, tapi menambah database (ditolak pengguna).
 - B. Pembuat dokumen tanpa simpan: tidak ada nomor urut dan riwayat.
-- **Dipilih: A dengan penyimpanan di perangkat** + nomor urut dari Supabase.
+- Penyimpanan di perangkat sales: hemat database, tapi admin tidak bisa memberi approval (ditinggalkan setelah pengguna meminta approval).
+- **Dipilih: A** — simpan di Supabase, hapus bulanan setelah arsip diunduh.
 
 ## Panggilan saya (boleh dikoreksi)
 1. Masa berlaku penawaran default 14 hari, jatuh tempo proforma default 7 hari (bisa diubah di formulir).
