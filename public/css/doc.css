@@ -1,0 +1,29 @@
+/* Surat Penawaran & Proforma Invoice (desain final). Ukuran A4, dipakai layar, cetak, dan gambar. */
+.docpage{position:relative;box-sizing:border-box;width:794px;min-height:1123px;margin:0 auto;padding:34px 34px 34px 104px;background:#fff;color:#1b1b1b;font:12px/1.45 Arial,Helvetica,sans-serif;overflow:hidden}
+.docpage::before{content:'';position:absolute;left:0;top:0;bottom:0;width:70px;background:#0d6e5a}
+.doc-wm{position:absolute;left:70px;right:0;top:0;bottom:0;display:flex;flex-wrap:wrap;gap:34px 26px;padding:20px;align-content:flex-start;opacity:.09;pointer-events:none}
+.doc-wm span{display:flex;flex-direction:column;align-items:center;transform:rotate(-20deg);width:110px}
+.doc-wm img{width:84px}.doc-wm b{font-size:7.5px;color:#0d6e5a;white-space:nowrap;margin-top:1px}
+.doc-draft{position:absolute;z-index:2;left:70px;right:0;top:40%;text-align:center;font-size:38px;font-weight:900;color:rgba(180,38,30,.22);transform:rotate(-20deg);pointer-events:none;white-space:nowrap}
+.docpage>*:not(.doc-wm):not(.doc-draft){position:relative}
+.doc-hd{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.doc-co b{display:block;font-size:14px;margin-top:4px}.doc-logo{height:44px;display:block}
+.doc-meta{text-align:right;font-size:11px}.doc-ttl{font-size:20px;font-weight:800;letter-spacing:.04em;color:#0d6e5a;margin-bottom:4px}
+.doc-to{margin:16px 0 6px}.doc-intro{margin:8px 0}
+.doc-tb{width:100%;border-collapse:collapse;margin:10px 0}
+.doc-tb th,.doc-tb td{padding:5px 6px;text-align:left;vertical-align:top;border:1px solid #cfe5df}
+.doc-tb th{background:#0d6e5a;color:#fff;font-size:11px;border-color:#0d6e5a}
+.doc-tb .r{text-align:right}.doc-tb tbody tr:nth-child(even):not(.tot) td{background:#f1f8f6}
+.doc-tb tr.tot td{background:#0d6e5a;color:#fff;font-weight:800;border-color:#0d6e5a}
+.doc-note{margin:6px 0}.doc-tnc{font-size:10.5px;margin-top:10px}.doc-tnc ul{margin:4px 0 0;padding-left:16px}
+.doc-sig{display:flex;justify-content:flex-end;margin-top:26px;text-align:center}.doc-sig div{min-width:180px}
+.doc-sig span{display:block;margin-top:56px;border-top:1px solid #555;padding-top:3px;font-weight:700}.doc-sig small{color:#555}
+.doc-scroll{overflow:auto;max-width:100%;background:#e9edf3;padding:12px;border-radius:10px}
+@media print{
+  @page{size:A4;margin:0}
+  body *{visibility:hidden!important}
+  .doc-print,.doc-print *{visibility:visible!important}
+  .doc-print{position:absolute;left:0;top:0;margin:0}
+  .doc-print .docpage{box-shadow:none;margin:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

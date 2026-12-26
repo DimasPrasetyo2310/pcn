@@ -41,5 +41,7 @@ jobs:
         run: node tests/ytdmerge.js
       - name: Tes perhitungan penawaran/proforma
         run: node tests/doccalc.js
+      - name: Tes tampilan penawaran/proforma
+        run: node tests/docrender.js
       - name: Smoke test semua halaman
         run: node tests/smoke.js
