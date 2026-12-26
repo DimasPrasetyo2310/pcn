@@ -165,18 +165,22 @@ function viewDoc(){
    +(ok&&d.kind==='SP'?'<button class="btn ghost" type="button" id="doc-topi">Jadikan Proforma</button>':'')+'</div>'
    +(ok?'<p class="note">Mengubah dokumen yang sudah disetujui mengirimnya lagi untuk approval.</p>':'<p class="note">'+(saved?'Cetak, PDF dan gambar tersedia setelah dokumen disetujui.':'Ini pratinjau. Ajukan approval dari formulir.')+'</p>')
    +'<div class="doc-scroll"><div id="doc-page">'+renderDoc(d)+'</div></div>';
+  docFit($('doc-page').firstElementChild);
   $('doc-back').onclick=()=>saved?show('list'):show('form');
   if(saved) $('doc-edit').onclick=()=>{CUR={id:d.id,no:d.no,kind:d.kind,cust:Object.assign({},d.cust),items:(d.items||[]).map(x=>Object.assign({},x)),meta:Object.assign({},d.meta),from_no:d.from_no||''};show('form')};
   if(ok){
     $('doc-print').onclick=()=>printDoc(d);
-    $('doc-shot').onclick=e=>window.DomShot&&DomShot($('doc-page').firstElementChild,(d.no||'dokumen').replace(/\//g,'-')+'.png',{btn:e.currentTarget});
+    $('doc-shot').onclick=e=>{ // gambar HD (4x) dari salinan tanpa zoom: semua baris utuh
+      if(!window.DomShot) return; const w=document.createElement('div');w.className='doc-print';w.innerHTML=renderDoc(d);document.body.appendChild(w);
+      DomShot(w.firstElementChild,docFileName(d)+'.png',{btn:e.currentTarget,scale:4}).finally(()=>w.remove());
+    };
     if(d.kind==='SP') $('doc-topi').onclick=()=>{CUR=Object.assign(blank('PI'),{cust:Object.assign({},d.cust),items:(d.items||[]).map(x=>Object.assign({},x)),from_no:d.no});CUR.meta.delivery=(d.meta&&d.meta.delivery)||0;CUR.meta.note=(d.meta&&d.meta.note)||'';show('form')};
   }
 }
 function printDoc(d){
-  const w=document.createElement('div');w.className='doc-print';w.innerHTML=renderDoc(d);document.body.appendChild(w);
+  const w=document.createElement('div');w.className='doc-print';w.innerHTML=renderDoc(d);document.body.appendChild(w);docFit(w.firstElementChild);
   document.body.classList.add('doc-printing');const done=()=>{w.remove();document.body.classList.remove('doc-printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
-  const t=document.title;document.title=(d.no||'dokumen').replace(/\//g,'-');
+  const t=document.title;document.title=docFileName(d);
   setTimeout(()=>{window.print();document.title=t;setTimeout(done,1000)},300); // beri waktu logo dimuat
 }
 

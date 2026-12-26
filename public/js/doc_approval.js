@@ -82,6 +82,7 @@ async function detail(id){
   bd.innerHTML='<div class="dap-msg" id="dap-msg" hidden></div><div class="dap-bar"><button type="button" id="dap-back">Kembali</button>'
    +(wait?'<button type="button" class="pri" id="dap-ok">Setujui</button><button type="button" class="dan" id="dap-no">Tolak</button>':'<span class="dap-st '+ST[d.status][1]+'">'+ST[d.status][0]+'</span>'+(d.decided_by?' <span>oleh '+esc(d.decided_by)+'</span>':'')+(d.note?' <span>· '+esc(d.note)+'</span>':''))
    +'</div><div class="doc-scroll">'+renderDoc(Object.assign({},d,{status:'menunggu'}))+'</div>';
+  docFit([...document.querySelectorAll('.doc-scroll .docpage')].pop());
   $('dap-back').onclick=list;
   if(wait){
     $('dap-ok').onclick=()=>decide(id,true,'');

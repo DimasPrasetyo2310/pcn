@@ -17,7 +17,7 @@ function renderDoc(d){
   const kepada=biz?'<b>'+esc(c.company)+'</b>'+(c.up?'<br>Up. '+esc(c.up):'')+(c.hp?' · '+esc(c.hp):'')
                   :'<b>'+esc(c.name||c.company)+'</b>'+(c.hp?' · '+esc(c.hp):'');
   const wm=('<span><img src="'+LOGO+'" alt=""><b>MITRA10 Percetakan Negara</b></span>').repeat(80);
-  const rows=items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.no)+'</td><td>'+esc(x.name)+'</td><td class="r">'+esc((+x.qty||0).toLocaleString('id-ID'))+'</td><td>'+esc(x.uom)+'</td><td class="r">'+rp(x.price)+'</td><td class="r">'+(+x.disc?esc(x.disc)+'%':'–')+'</td><td class="r">'+rp(k.lines[i].net)+'</td><td class="r">'+rp(k.lines[i].total)+'</td></tr>').join('');
+  const rows=items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td class="nw">'+esc(x.no)+'</td><td>'+esc(x.name)+'</td><td class="r">'+esc((+x.qty||0).toLocaleString('id-ID'))+'</td><td class="nw">'+esc(x.uom)+'</td><td class="r">'+rp(x.price)+'</td><td class="r">'+(+x.disc?esc(x.disc)+'%':'–')+'</td><td class="r">'+rp(k.lines[i].net)+'</td><td class="r">'+rp(k.lines[i].total)+'</td></tr>').join('');
   return '<div class="docpage'+(d.status==='disetujui'?'':' draft')+'"><div class="doc-wm" aria-hidden="true">'+wm+'</div>'
    +(d.status==='disetujui'?'':'<div class="doc-draft" aria-hidden="true">DRAFT – menunggu approval</div>')
    +'<div class="doc-hd"><div class="doc-co"><img class="doc-logo" src="'+LOGO+'" alt="MITRA10"><b>MITRA10 Percetakan Negara</b>Jl. Percetakan Negara, Komplek Rawasari Mas<br>Jakarta, Indonesia<br>Email: Cs.Pcnegara@mitra10.com</div>'
@@ -32,6 +32,22 @@ function renderDoc(d){
    +'<div class="doc-tnc"><b>TERM AND CONDITION</b><ul>'+TNC.map(t=>'<li>'+t+'</li>').join('')+'</ul></div>'
    +'<div class="doc-sig"><div>Hormat kami,<span>'+esc(d.sales_name||'')+'</span><small>'+esc(d.sales_id||'')+'</small></div></div></div>';
 }
-const api={renderDoc,docFd:fd,docRp:rp};
+// Nama file PDF/gambar: "<nama tertuju> - <no surat>", hanya huruf/angka/spasi/-/_ agar aman di semua perangkat
+function docFileName(d){
+  const c=d.cust||{},biz=c.type&&c.type!=='Perorangan'&&String(c.company||'').trim();
+  const clean=x=>String(x||'').replace(/\//g,'-').replace(/[^\p{L}\p{N} _-]/gu,'').replace(/\s+/g,' ').trim();
+  const to=clean(biz?c.company:(c.name||c.company)),no=clean(d.no||'dokumen');
+  return (to?to.slice(0,60)+' - ':'')+no;
+}
+// Muat 1 halaman A4: kalau isi lebih tinggi dari halaman, seluruh halaman diperkecil (zoom) dan dilebarkan agar tetap penuh A4
+function docFit(el){
+  if(!el||!el.style) return; const H=1118; let s=1;
+  el.style.zoom='';el.style.width='';el.style.height='';el.style.minHeight='';
+  for(let i=0;i<4&&el.scrollHeight>H/s+1;i++){
+    s=s*(H/s)/el.scrollHeight*0.99; el.style.zoom=s; el.style.width=(794/s)+'px'; el.style.minHeight=el.style.height=(H/s)+'px';
+  }
+  return s;
+}
+const api={renderDoc,docFileName,docFit,docFd:fd,docRp:rp};
 if(typeof module!=='undefined'&&module.exports) module.exports=api; else Object.assign(root,api);
 })(typeof window!=='undefined'?window:globalThis);

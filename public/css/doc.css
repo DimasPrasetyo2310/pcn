@@ -15,7 +15,7 @@
 .docpage .doc-tb th{font-size:10.5px;font-weight:700}.docpage .doc-tb td{font-weight:400}.docpage .doc-tb tr.tot td{font-weight:800}.docpage h1,.docpage h2,.docpage h3{color:inherit}
 .doc-tb th,.doc-tb td{padding:5px 6px;text-align:left;vertical-align:top;border:1px solid #cfe5df}
 .doc-tb th{background:#0d6e5a;color:#fff;font-size:11px;border-color:#0d6e5a}
-.doc-tb .r{text-align:right}.doc-tb tbody tr:nth-child(even):not(.tot) td{background:#f1f8f6}
+.doc-tb .r{text-align:right}.docpage .doc-tb td.r,.docpage .doc-tb td.nw{white-space:nowrap} /* angka tidak turun baris; nama barang yang melebar */.doc-tb tbody tr:nth-child(even):not(.tot) td{background:#f1f8f6}
 .doc-tb tr.tot td{background:#0d6e5a;color:#fff;font-weight:800;border-color:#0d6e5a}
 .doc-note{margin:6px 0}.doc-tnc{font-size:10.5px;margin-top:10px}.doc-tnc ul{margin:4px 0 0;padding-left:16px}
 .doc-sig{display:flex;justify-content:flex-end;margin-top:26px;text-align:center}.doc-sig div{min-width:180px}
@@ -23,10 +23,11 @@
 .doc-scroll{overflow:auto;max-width:100%;background:#e9edf3;padding:12px;border-radius:10px}
 @media screen{.doc-print{position:fixed;left:-99999px;top:0}}
 @media print{
-  @page{size:A4;margin:0}
-  body.doc-printing *{visibility:hidden!important} /* hanya saat mencetak dokumen; cetak halaman lain tidak terpengaruh */
-  body.doc-printing .doc-print,body.doc-printing .doc-print *{visibility:visible!important}
-  .doc-print{position:absolute;left:0;top:0;margin:0}
-  .doc-print .docpage{box-shadow:none;margin:0}
+  @page{size:A4 portrait;margin:0}
+  /* hanya saat mencetak dokumen: isi halaman lain dibuang (bukan disembunyikan) agar tidak ada halaman kosong tambahan */
+  body.doc-printing>*:not(.doc-print){display:none!important}
+  html:has(body.doc-printing),body.doc-printing{background:#fff!important;margin:0!important;padding:0!important}
+  body.doc-printing .doc-print{position:static;margin:0}
+  body.doc-printing .doc-print .docpage{box-shadow:none;margin:0;width:210mm;height:296mm;min-height:0;page-break-after:avoid;break-inside:avoid}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
