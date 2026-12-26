@@ -17,7 +17,7 @@ const STUB=`(function(){
   return p;}
  window.supabase={createClient:()=>({
   auth:{getSession:async()=>({data:{session:{user,access_token:'x'}},error:null}),getUser:async()=>({data:{user},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({}),signInWithPassword:async()=>({data:{},error:{message:'stub'}})},
-  from:qb,rpc:async()=>({data:null,error:null}),
+  from:qb,rpc:async(n)=>({data:({sp_doc_list:{ok:true,rows:[]},is_doc_approver:true,doc_pending_count:2,doc_list:{ok:true,rows:[]},doc_usage:{ok:true,bytes:16384,count:0,last_month:'2611',last_month_docs:0,last_month_archived:true}})[n]??null,error:null}),
   channel:()=>{const c={on:()=>c,subscribe:()=>c,track:async()=>{},unsubscribe(){},presenceState:()=>({})};return c},removeChannel(){}})};
 })();`;
 (async()=>{
@@ -37,6 +37,22 @@ const STUB=`(function(){
     if(pg==='monitoring.html'){ // simulasi budget: tombol admin harus tampil dan panelnya terbuka tanpa error
       if(await page.isHidden('#simBtn')) errs.push('tombol Simulasi budget tidak tampil untuk admin');
       else { await page.click('#simBtn'); await page.waitForTimeout(300); if(await page.isHidden('#simOv')) errs.push('panel simulasi tidak terbuka'); else if(!(await page.$('#simRows tr.tot'))) errs.push('baris total simulasi tidak ada'); }
+    }
+    if(pg==='monitoring.html'||pg==='dashboard.html'){ // menu approval dokumen untuk penyetuju
+      await page.waitForTimeout(300); const t=await page.textContent('.dap-btn').catch(()=>null);
+      if(!t||!/Approval dokumen\s*2/.test(t)) errs.push('tombol Approval dokumen (2) tidak tampil');
+      else { await page.$eval('.dap-btn',b=>b.click()); await page.waitForTimeout(400); const x=await page.textContent('#dap-ov').catch(()=>''); if(!/Tidak ada dokumen/.test(x||'')) errs.push('daftar approval tidak terbuka'); await page.$eval('#dap-x',b=>b.click()); }
+    }
+    if(pg==='salesperson.html'){ // menu Penawaran & Proforma: kartu muncul setelah sesi, popup terbuka, daftar kosong
+      await page.evaluate(()=>window.dispatchEvent(new CustomEvent('sp:render',{detail:{key:'k',code:'c',id:'S10005-0000000001',name:'Tes'}})));
+      if(!(await page.$('#doc-open'))) errs.push('tombol Penawaran & Proforma tidak ada');
+      else { await page.$eval('#doc-open',b=>b.click()); await page.waitForTimeout(400);
+        const t=await page.textContent('#doc-ovl').catch(()=>''); if(!/Belum ada dokumen/.test(t||'')) errs.push('popup dokumen tidak menampilkan daftar kosong');
+        await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(200); if(!(await page.$('#doc-items .doc-it'))) errs.push('formulir penawaran tidak tampil');
+        // cetak dokumen: hanya dokumen yang terlihat saat mode cetak
+        await page.evaluate(()=>{document.body.classList.add('doc-printing');const w=document.createElement('div');w.className='doc-print';w.innerHTML='<div class="docpage">x</div>';document.body.appendChild(w)});
+        await page.emulateMedia({media:'print'}); const v=await page.evaluate(()=>getComputedStyle(document.querySelector('.doc-print .docpage')).visibility); await page.emulateMedia({media:'screen'});
+        if(v!=='visible') errs.push('dokumen tidak terlihat saat dicetak'); await page.evaluate(()=>{document.body.classList.remove('doc-printing');document.querySelector('.doc-print').remove()}); }
     }
     if(pg==='login.html'){ // tombol Ganti password: login.html?ganti=... harus menampilkan form ganti password
       await page.goto('http://127.0.0.1:'+port+'/login.html?ganti=monitoring.html'); await page.waitForTimeout(800);
