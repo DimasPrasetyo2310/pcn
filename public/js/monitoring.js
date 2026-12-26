@@ -1517,6 +1517,7 @@ $('spApply').addEventListener('click',async()=>{
 $('spClose').addEventListener('click',()=>{$('spOv').hidden=true});
 $('spShot').addEventListener('click',()=>runShot($('spShot'),$('spCard'),1400,'budget-salesperson-'+(SIMLAST&&SIMLAST.ev[0]?SIMLAST.ev[0][0]:'')+'.png',c=>{c.querySelectorAll('.br-tools').forEach(x=>x.remove());c.style.maxHeight='none';c.querySelectorAll('.tbl,.br-body').forEach(x=>{x.style.maxHeight='none';x.style.overflow='visible'})}));
 $('simShot').addEventListener('click',()=>runShot($('simShot'),$('simCard'),1800,'simulasi-budget-'+SIMYM+'.png',c=>{
+  c.style.paddingBottom='28px'; // id dibuang saat kloning, jadi ruang bawah diberi langsung agar baris terakhir tidak terpotong
   c.querySelectorAll('.br-tools,.simnote').forEach(x=>x.remove());
   c.querySelectorAll('tr.past').forEach(x=>x.remove()); // gambar untuk tim: hanya hari ini s.d. akhir bulan
   c.querySelectorAll('input').forEach(x=>{const sp=document.createElement('span'); sp.textContent=x.value?(x.dataset.f==='m'?'Rp '+x.value:x.value):(x.dataset.f==='m'?'Rp '+x.placeholder:''); x.replaceWith(sp)});
