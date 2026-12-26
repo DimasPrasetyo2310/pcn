@@ -42,10 +42,11 @@ function docFileName(d){
 // Muat 1 halaman A4: kalau isi lebih tinggi dari halaman, seluruh halaman diperkecil (zoom) dan dilebarkan agar tetap penuh A4
 function docFit(el){
   if(!el||!el.style) return; const H=1118; let s=1;
-  el.style.zoom='';el.style.width='';el.style.height='';el.style.minHeight='';
+  el.style.zoom='';el.style.width='';el.style.height='';el.style.minHeight='0px'; // ukur tinggi isi asli, bukan tinggi minimum halaman
   for(let i=0;i<4&&el.scrollHeight>H/s+1;i++){
     s=s*(H/s)/el.scrollHeight*0.99; el.style.zoom=s; el.style.width=(794/s)+'px'; el.style.minHeight=el.style.height=(H/s)+'px';
   }
+  if(s===1) el.style.minHeight='';
   return s;
 }
 const api={renderDoc,docFileName,docFit,docFd:fd,docRp:rp};
