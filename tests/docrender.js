@@ -1,7 +1,7 @@
 // Tes tampilan dokumen penawaran/proforma
 const assert=require('assert');
 global.docCalc=require('../public/js/doc_calc.js').docCalc;
-const {renderDoc}=require('../public/js/doc_render.js');
+const {renderDoc,docFileName}=require('../public/js/doc_render.js');
 const base={kind:'SP',no:'SP/10005/2612/001',status:'menunggu',sales_name:'Saepul Hidayat',sales_id:'S10005-0000000164',
   cust:{type:'PT',company:'PT <b>&</b> Jaya',up:'Budi',hp:'0812'},meta:{date:'2026-12-26',until:'2027-01-09',delivery:150000},
   items:[{no:'1000123456',name:'Cat tembok interior 20 L',qty:4,uom:'PAIL',price:1250000,disc:10},{no:'1000234567',name:'Keramik lantai 60x60',qty:30,uom:'DUS',price:185000,disc:5},{no:'1000345678',name:'Semen 50 kg',qty:20,uom:'SAK',price:72000,disc:0}]};
@@ -16,4 +16,7 @@ const pi=renderDoc(Object.assign({},base,{kind:'PI',no:'PI/10005/2612/001',from_
 ['PROFORMA INVOICE','Jatuh tempo','Ref. penawaran SP/10005/2612/001'].forEach(s=>assert(pi.includes(s),'PI tidak ada: '+s));
 assert(!pi.includes('DRAFT'),'disetujui tidak boleh DRAFT');
 assert.strictEqual((h.match(/<span><img/g)||[]).length,80,'watermark harus 80 logo utuh');
+assert.strictEqual(docFileName(base),'PT b-b Jaya - SP-10005-2612-001');
+assert.strictEqual(docFileName({no:'PI/10005/2612/002',cust:{type:'Perorangan',name:"Ibu Sri's / Rumah"}}),'Ibu Sris - Rumah - PI-10005-2612-002');
+assert.strictEqual(docFileName({no:'SP/1',cust:{}}),'SP-1');
 console.log('docrender ok');
