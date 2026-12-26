@@ -48,7 +48,14 @@ const STUB=`(function(){
       if(!(await page.$('#doc-open'))) errs.push('tombol Penawaran & Proforma tidak ada');
       else { await page.$eval('#doc-open',b=>b.click()); await page.waitForTimeout(400);
         const t=await page.textContent('#doc-ovl').catch(()=>''); if(!/Belum ada dokumen/.test(t||'')) errs.push('popup dokumen tidak menampilkan daftar kosong');
-        await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(200); if(!(await page.$('#doc-items .doc-it'))) errs.push('formulir penawaran tidak tampil');
+        await page.waitForTimeout(400); if(!(await page.$('.spt-tip'))) errs.push('panduan daftar tidak muncul otomatis');
+        else await page.$eval('.spt-tip .skip',b=>b.click());
+        await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(500); if(!(await page.$('#doc-items .doc-it'))) errs.push('formulir penawaran tidak tampil');
+        let n=0; while(n<30&&await page.$('.spt-tip')){ const h=await page.textContent('.spt-tip h4'); if(n===0&&!/Jenis pelanggan/.test(h)) errs.push('langkah panduan pertama salah: '+h); if(process.env.SHOT&&(n===3||n===4)) await page.waitForTimeout(600), await page.screenshot({path:process.env.SHOT+n+'.png'}); await page.$eval('.spt-tip .go',b=>b.click()); n++; await page.waitForTimeout(40); }
+        if(n!==16) errs.push('panduan formulir '+n+' langkah, harusnya 16');
+        if(!(await page.evaluate(()=>localStorage.getItem('spdoc_tour_form')==='1'))) errs.push('panduan tidak tersimpan sebagai sudah dilihat');
+        await page.$eval('#doc-help2',b=>b.click()); await page.waitForTimeout(100); if(!(await page.$('.spt-tip'))) errs.push('tombol Panduan tidak membuka panduan'); else await page.$eval('.spt-tip .skip',b=>b.click());
+        { const o=await page.evaluate(()=>{const c=document.getElementById('doc-card'),s=document.querySelector('#view .stats');return !!(c&&s&&(c.compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING))}); if(!o) errs.push('kartu surat penawaran tidak di atas achievement'); }
         // cetak dokumen: hanya dokumen yang terlihat saat mode cetak
         await page.evaluate(()=>{document.body.classList.add('doc-printing');const w=document.createElement('div');w.className='doc-print';w.innerHTML='<div class="docpage">x</div>';document.body.appendChild(w)});
         await page.emulateMedia({media:'print'}); const v=await page.evaluate(()=>getComputedStyle(document.querySelector('.doc-print .docpage')).visibility); await page.emulateMedia({media:'screen'});
