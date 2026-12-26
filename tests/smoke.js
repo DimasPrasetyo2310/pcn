@@ -55,6 +55,19 @@ const STUB=`(function(){
         if(n!==16) errs.push('panduan formulir '+n+' langkah, harusnya 16');
         if(!(await page.evaluate(()=>localStorage.getItem('spdoc_tour_form')==='1'))) errs.push('panduan tidak tersimpan sebagai sudah dilihat');
         await page.$eval('#doc-help2',b=>b.click()); await page.waitForTimeout(100); if(!(await page.$('.spt-tip'))) errs.push('tombol Panduan tidak membuka panduan'); else await page.$eval('.spt-tip .skip',b=>b.click());
+        { // draf tertinggal: tidak boleh membuat dokumen baru sebelum draf diselesaikan/dihapus
+          await page.evaluate(()=>localStorage.setItem('spdoc_draft_S10005-0000000001',JSON.stringify({kind:'SP',cust:{type:'PT',company:'PT Draf'},meta:{},items:[{name:'Cat',qty:1}]})));
+          await page.$eval('#doc-back',b=>b.click()); await page.waitForTimeout(300);
+          if(!/PT Draf/.test(await page.textContent('#doc-drbox').catch(()=>''))) errs.push('kotak draf tidak tampil');
+          const tip=await page.$('.spt-tip'); if(tip) await page.$eval('.spt-tip .skip',b=>b.click());
+          await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(150);
+          if(await page.$('#doc-items')) errs.push('dokumen baru bisa dibuat padahal ada draf');
+          if(!/Masih ada draf/.test(await page.textContent('#doc-msg').catch(()=>''))) errs.push('peringatan draf tidak muncul');
+          await page.$eval('#doc-drdel',b=>b.click()); if(!(await page.$('#doc-drbox'))) errs.push('draf terhapus tanpa konfirmasi');
+          await page.$eval('#doc-drdel',b=>b.click()); await page.waitForTimeout(300);
+          if(await page.$('#doc-drbox')) errs.push('draf tidak terhapus');
+          await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(300); if(!(await page.$('#doc-items'))) errs.push('setelah draf dihapus, dokumen baru tidak bisa dibuat');
+        }
         { const o=await page.evaluate(()=>{const c=document.getElementById('doc-card'),s=document.querySelector('#view .stats');return !!(c&&s&&(c.compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING))}); if(!o) errs.push('kartu surat penawaran tidak di atas achievement'); }
         // cetak dokumen: hanya dokumen yang terlihat saat mode cetak
         await page.evaluate(()=>{document.body.classList.add('doc-printing');const w=document.createElement('div');w.className='doc-print';w.innerHTML='<div class="docpage">x</div>';document.body.appendChild(w)});

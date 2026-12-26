@@ -49,13 +49,23 @@ function show(v){VIEW=v;({list:viewList,form:viewForm,view:viewDoc})[v]()}
 
 async function viewList(){
   const bd=$('doc-bd');if(!bd)return;
-  const dr=ls.get(dKey());
+  let dr=ls.get(dKey()); if(dr&&!hasDraft(dr)){ls.set(dKey(),null);dr=null} // draf kosong dibuang diam-diam
+  const drName=dr?(dr.kind==='PI'?'Proforma Invoice':'Surat Penawaran')+' · '+((dr.cust&&(dr.cust.company||dr.cust.name))||'tanpa nama')+' · '+dr.items.filter(x=>String(x.name||x.no).trim()).length+' barang':'';
   bd.innerHTML='<div class="doc-bar"><button class="btn" type="button" id="doc-newsp">+ Surat Penawaran</button><button class="btn" type="button" id="doc-newpi">+ Proforma Invoice</button><button class="btn ghost" type="button" id="doc-help1">? Panduan</button></div>'
-   +(dr?'<div class="doc-msg info">Ada draf belum diajukan ('+(dr.kind==='PI'?'Proforma':'Penawaran')+' · '+esc((dr.cust&&(dr.cust.company||dr.cust.name))||'tanpa nama')+'). <a href="#" id="doc-drf">Lanjutkan</a></div>':'')
+   +(dr?'<div class="doc-msg doc-draft" id="doc-drbox"><b>Draf belum selesai:</b> '+esc(drName)+'<div class="doc-dract"><button class="btn" type="button" id="doc-drf">Lanjutkan draf</button><button class="btn ghost" type="button" id="doc-drdel">Hapus draf</button></div></div>':'')
    +'<div class="doc-msg" id="doc-msg" hidden></div><h3 style="margin:14px 0 8px">Dokumen saya</h3><div id="doc-list">Memuat…</div>';
-  $('doc-newsp').onclick=()=>{CUR=blank('SP');show('form')};
-  $('doc-newpi').onclick=()=>{CUR=blank('PI');show('form')};
-  if(dr) $('doc-drf').onclick=e=>{e.preventDefault();CUR=dr;show('form')};
+  // Hanya satu draf: selesaikan atau hapus dulu sebelum membuat dokumen baru, agar tidak menumpuk
+  const nw=k=>()=>{if(dr){const b=$('doc-drbox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');b.scrollIntoView({block:'nearest'});
+      return msg('Masih ada draf yang belum selesai. Lanjutkan dan ajukan, atau hapus draf itu dulu sebelum membuat '+(k==='PI'?'Proforma Invoice':'Surat Penawaran')+' baru.','err')}
+    CUR=blank(k);show('form')};
+  $('doc-newsp').onclick=nw('SP');
+  $('doc-newpi').onclick=nw('PI');
+  if(dr){
+    $('doc-drf').onclick=()=>{CUR=dr;show('form')};
+    $('doc-drdel').onclick=e=>{const b=e.currentTarget;
+      if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Yakin hapus? Tekan lagi';b.classList.add('danger');return}
+      ls.set(dKey(),null);show('list')};
+  }
   $('doc-help1').onclick=()=>tour('list',1);
   const r=await rpc('sp_doc_list');
   const el=$('doc-list');if(!el)return;
@@ -78,6 +88,7 @@ const TOUR={
  list:[
   {el:'#doc-newsp',t:'Buat Surat Penawaran',d:'Mulai dari sini untuk membuat penawaran harga ke pelanggan.'},
   {el:'#doc-newpi',t:'Buat Proforma Invoice',d:'Untuk tagihan sebelum pembayaran. Penawaran yang sudah disetujui juga bisa langsung dijadikan Proforma.'},
+  {el:'#doc-drbox',t:'Draf belum selesai',d:'Hanya boleh ada 1 draf. Lanjutkan lalu ajukan, atau hapus dulu sebelum membuat dokumen baru, supaya tidak menumpuk.'},
   {el:'#doc-list',t:'Dokumen saya',d:'Semua dokumen Anda dan statusnya: Menunggu, Disetujui, atau Ditolak. Tekan dokumen untuk membuka, mengubah, mencetak, atau menyalin gambarnya.'},
   {el:'#doc-help1',t:'Ulangi panduan',d:'Tekan tombol ini kapan saja untuk melihat panduan lagi.'}],
  form:[
@@ -174,6 +185,7 @@ function sum(){
   document.querySelectorAll('#doc-items .doc-it').forEach((row,i)=>{const o=row.querySelector('.doc-net');if(o)o.textContent='Rp '+nf.format(k.lines[i].net)+' / Rp '+nf.format(k.lines[i].total)});
   const s=$('doc-sum');if(s)s.innerHTML='Subtotal barang <b>Rp '+nf.format(k.sub)+'</b> · Delivery <b>Rp '+nf.format(k.delivery)+'</b> · <span>TOTAL <b>Rp '+nf.format(k.total)+'</b></span>';
 }
+function hasDraft(d){return !!(d&&((d.cust&&String(d.cust.company||d.cust.name||d.cust.hp||'').trim())||(d.items||[]).some(x=>String(x.name||x.no).trim())))}
 function save(){if(!CUR.id)ls.set(dKey(),CUR)}
 async function submit(){
   const d=CUR, v=validateDoc(d);
