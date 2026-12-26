@@ -36,7 +36,7 @@ declare it jsonb; n int := coalesce(jsonb_array_length(p->'items'),0); c jsonb :
 begin
   if coalesce(p->>'kind','') not in ('SP','PI') then return 'jenis'; end if;
   if n = 0 then return 'kosong'; end if;
-  if n > 50 then return 'baris'; end if;
+  if n > 15 then return 'baris'; end if; -- 15 barang: muat 1 halaman A4
   if length(coalesce(c->>'name',''))>120 or length(coalesce(c->>'company',''))>120 or length(coalesce(c->>'addr',''))>120
      or length(coalesce(c->>'up',''))>120 or length(coalesce(c->>'hp',''))>30 or length(coalesce(p->'meta'->>'note',''))>300 then return 'teks'; end if;
   if btrim(coalesce(c->>'name',''))='' and btrim(coalesce(c->>'company',''))='' then return 'pelanggan'; end if;

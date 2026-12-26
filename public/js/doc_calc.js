@@ -39,11 +39,12 @@ function parsePaste(text){
   });
   return out;
 }
+const DOC_MAX=15; // batas barang per dokumen agar 1 halaman A4 tetap terbaca
 function validateDoc(d){
   const items=(d&&d.items)||[], c=(d&&d.cust)||{}, m=(d&&d.meta)||{}, L=(s,n)=>String(s||'').length>n;
   if(!d||(d.kind!=='SP'&&d.kind!=='PI')) return 'jenis';
   if(!items.length) return 'kosong';
-  if(items.length>50) return 'baris';
+  if(items.length>DOC_MAX) return 'baris';
   if(L(c.name,120)||L(c.company,120)||L(c.addr,120)||L(c.up,120)||L(c.hp,30)||L(m.note,300)) return 'teks';
   if(!String(c.name||'').trim()&&!String(c.company||'').trim()) return 'pelanggan';
   for(const x of items){
@@ -56,9 +57,9 @@ function validateDoc(d){
   if((+m.delivery||0)<0) return 'harga';
   return null;
 }
-const ERR={jenis:'Jenis dokumen tidak dikenal.',kosong:'Tambahkan minimal 1 barang.',baris:'Maksimal 50 barang per dokumen.',teks:'Ada teks yang terlalu panjang.',
+const ERR={jenis:'Jenis dokumen tidak dikenal.',kosong:'Tambahkan minimal 1 barang.',baris:'Maksimal '+DOC_MAX+' barang per dokumen (agar muat 1 halaman).',teks:'Ada teks yang terlalu panjang.',
   pelanggan:'Isi nama pelanggan atau perusahaan.',nama:'Ada barang tanpa nama.',qty:'Qty harus lebih dari 0.',disc:'Disc harus 0–100%.',harga:'Harga tidak boleh minus.',
   pin:'Sesi habis, silakan masuk lagi.',kuota:'Kuota dokumen bulan ini penuh, minta admin mengarsip.',tidak_ada:'Dokumen tidak ditemukan.'};
-const api={docCalc,parsePaste,parseNum,validateDoc,DOC_ERR:ERR};
+const api={docCalc,parsePaste,parseNum,validateDoc,DOC_ERR:ERR,DOC_MAX};
 if(typeof module!=='undefined'&&module.exports) module.exports=api; else Object.assign(root,api);
 })(typeof window!=='undefined'?window:this);
