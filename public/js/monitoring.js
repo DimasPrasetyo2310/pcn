@@ -327,7 +327,7 @@ function parseSheet(f,sh,sn){
   h=rows.findIndex(r=>r&&String(r[0]||'').trim().toLowerCase()==='category'&&(mon(r[1])===0||(/^tahun|^year/i.test(String(r[1]||'').trim())&&mon(r[2])===0)));
   if(h>=0){
     const iy=mon(rows[h][1])===0?-1:1, c0=iy<0?1:2, out=[];
-    rows.slice(h+1).forEach(r=>{const cat=String(r&&r[0]||'').trim().toUpperCase();if(!cat||/^TOTAL/.test(cat))return;
+    rows.slice(h+1).forEach(r=>{const cat=String(r&&r[0]||'').trim().toUpperCase();if(!cat||/TOTAL|JUMLAH/.test(cat))return; /* baris Total / Grand Total / Sub Total / Jumlah tidak ikut dihitung */
       const ry=iy>=0&&/^20\d\d$/.test(String(r[iy]==null?'':r[iy]).trim())?+String(r[iy]).trim():+yr;
       if(!ry) throw new Error('tahun budget tidak terbaca untuk '+cat+'. Isi kolom TAHUN, misalnya 2027');
       for(let m=0;m<12;m++){const v=r[c0+m];if(typeof v==='number'&&v>0)out.push({store_code:STORE,year:ry,month:m+1,category:cat,budget:Math.round(v),source:src})}});
