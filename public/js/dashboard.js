@@ -334,10 +334,11 @@ function setSched(s){
 // budget harian orang e pada tanggal d (per bulan dari doc.th; otomatis budget zona ÷ MPP ÷ 30)
 // Budget hari event dari Simulasi budget (sp_budget_override, hanya admin yang bisa mengubah) menggantikan budget harian biasa
 let OVB=new Map();
-function tpeOn(e,d){ const o=e&&OVB.get(e.id+'|'+d); if(o!=null) return o; const t=e&&e.tpeM&&e.tpeM[String(d||'').slice(0,7)]; return t!=null?t:((e&&e.tpe)||0); }
+// reg=true: budget reguler tanpa budget event (untuk MTD/bulan)
+function tpeOn(e,d,reg){ const o=reg?null:e&&OVB.get(e.id+'|'+d); if(o!=null) return o; const t=e&&e.tpeM&&e.tpeM[String(d||'').slice(0,7)]; return t!=null?t:((e&&e.tpe)||0); }
 function targetOf(e,sel){
   let target=0, wd=0, cov=0;
-  sel.forEach(d=>{ const c=e.by[d]; if(!c) return; cov++; if(isBud(c)){ target+=tpeOn(e,d); } if(isWork(c)) wd++; });
+  sel.forEach(d=>{ const c=e.by[d]; if(!c) return; cov++; if(isBud(c)){ target+=tpeOn(e,d,sel.length>1); } if(isWork(c)) wd++; });
   return {target:cov?target:null, wd, cov, code: sel.length===1 ? (e.by[sel[0]]||'') : ''};
 }
 function applyTargets(sel){
@@ -1248,9 +1249,9 @@ function renderSP(noFetch){
   let mB=0,mA=0,mMB=0,mCat=0,tInv=0,tBca=0,monthB=0,rows='';
   // MTD dan target sebulan hanya bulan data terakhir; bulan sebelum data pertama (histori yang sudah dihapus) tidak ditampilkan
   const CM=(last||SCH.dates[0]||'').slice(0,7), m1=(dates[0]||'').slice(0,7);
-  SCH.dates.forEach((d,i)=>{ const c=e.c[i], w=isWork(c), bd=isBud(c), fut=!last||d>last, b=bd?tpeOn(e,d):0, a=sales[d]||0, m=dq(d), mo=d.slice(0,7);
+  SCH.dates.forEach((d,i)=>{ const c=e.c[i], w=isWork(c), bd=isBud(c), fut=!last||d>last, b=bd?tpeOn(e,d):0, br=bd?tpeOn(e,d,true):0, a=sales[d]||0, m=dq(d), mo=d.slice(0,7);
     if(mo<m1) return;
-    if(mo===CM){ if(bd) monthB+=b; if(!fut){ tInv+=m.inv; tBca+=m.bca; mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=b; } }
+    if(mo===CM){ if(bd) monthB+=br; if(!fut){ tInv+=m.inv; tBca+=m.bca; mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=br; } }
     if((spShift.length&&!spShift.includes(c))||(spDate&&d!==spDate)) return;
     const pp=(bd&&b>0&&!fut)?a/b*100:null;
     const ap=apr[d]||{};

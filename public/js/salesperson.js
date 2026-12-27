@@ -44,7 +44,8 @@ function render(r){
   const tpe0=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0);
   // budget harian per bulan (otomatis: budget zona ÷ MPP ÷ 30); bulan tanpa data pakai target jadwal
   const OV=r.ov||{}; // budget hari event dari Simulasi budget (admin) menggantikan budget harian biasa
-  const tpeAt=d=>{ if(OV[d]!=null) return +OV[d]; const v=p.tb&&+p.tb[String(d||'').slice(0,7)]; return v>0?v:tpe0; };
+  const tpeReg=d=>{ const v=p.tb&&+p.tb[String(d||'').slice(0,7)]; return v>0?v:tpe0; };
+  const tpeAt=d=>OV[d]!=null?+OV[d]:tpeReg(d); // harian pakai budget event; MTD/bulan tetap budget reguler (tpeReg)
   const tpe=tpeAt(last);
   $('v-name').textContent=p.name||'';
   $('v-code').textContent=p.id||'';
@@ -81,12 +82,12 @@ function render(r){
     const c=p.c?p.c[i]:'';
     const w=isWork(c), bd=isBud(c);
     const fut=!last||d>last;
-    const b=bd?tpeAt(d):0;
+    const b=bd?tpeAt(d):0, br=bd?tpeReg(d):0;
     const x=byD[d]||{},a=sales[d]||0,m=dm(x),inv=Number(x.r)||0;
-    if(mo===CM&&!fut){ mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=b; }
+    if(mo===CM&&!fut){ mA+=a; mMB+=m.mb; mCat+=m.cat; if(bd) mB+=br; }
     if(mo!==SM) return;
-    if(bd) monthB+=b;
-    if(!fut){ tInv+=inv; tBca+=m.bca; tA+=a; if(bd) tB+=b; }
+    if(bd) monthB+=br;
+    if(!fut){ tInv+=inv; tBca+=m.bca; tA+=a; if(bd) tB+=br; }
     const pp=(bd&&b>0&&!fut)?a/b*100:null;
     const today=last&&d===last;
     const ap=apr[d]||{}, autoM=!ap.mod&&ap.tl&&pp!=null&&pp>=AUTO_MOD;
