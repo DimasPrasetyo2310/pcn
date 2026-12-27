@@ -33,7 +33,7 @@
     ov('<h3>Akun &amp; password tim</h3><p class="aa-note">Memuat…</p>');
     let d=null; try{ d=(await SB.rpc('pw_admin_list')).data; }catch(e){}
     if(!d||!d.ok){ ov('<h3>Akun &amp; password tim</h3><p class="aa-note">Gagal memuat (khusus admin).</p>'); return; }
-    const rows=d.rows||[], rq=rows.filter(x=>x.req_at), akt=rows.filter(x=>x.active!==false).length, sudah=rows.filter(x=>!x.must_change).length;
+    const rows=(d.rows||[]).filter(x=>!x.me) /* akun admin sendiri tidak ditampilkan */, rq=rows.filter(x=>x.req_at), akt=rows.filter(x=>x.active!==false).length, sudah=rows.filter(x=>!x.must_change).length;
     const act=x=>x.me?'':(x.active!==false?'<button class="aa-b" type="button" data-act="0" data-em="'+esc(x.email)+'">Nonaktifkan</button>':'<button class="aa-b go" type="button" data-act="1" data-em="'+esc(x.email)+'">Aktifkan</button>');
     const row=x=>'<div class="aa-row"'+(x.active===false?' style="opacity:.6"':'')+'><div><b>'+esc(x.email)+'</b>'+(x.me?' (Anda)':'')+' <span class="aa-chip '+(x.active!==false?'aa-on">● Aktif':'aa-off">○ Nonaktif')+'</span><br><small>'
       +(x.req_at?'diminta reset '+esc(fdt(x.req_at))+' · ':'')+(x.role==='admin'?'Admin':'Editor')+' · login terakhir '+esc(fdt(x.last_login))+' · '
@@ -72,7 +72,7 @@
   }
 
   async function badges(){
-    let n1=0,n2=0; try{ const d=(await SB.rpc('pw_admin_list')).data; if(d&&d.ok) n1=(d.rows||[]).filter(x=>x.req_at).length; }catch(e){}
+    let n1=0,n2=0; try{ const d=(await SB.rpc('pw_admin_list')).data; if(d&&d.ok) n1=(d.rows||[]).filter(x=>x.req_at&&!x.me).length; }catch(e){}
     try{ const d=(await SB.rpc('sp_link_pin_list',{p_store:STORE})).data; if(d&&d.ok) n2=Object.keys(d.req||{}).length; }catch(e){}
     const a=$('aa-akun'), p=$('aa-pin');
     if(a){ a.textContent='Akun & password tim'+(n1?' · '+n1:''); a.classList.toggle('aa-hot',!!n1); }

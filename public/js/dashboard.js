@@ -1055,13 +1055,13 @@ document.addEventListener('click',async e=>{ const t=e.target; if(!t||!t.closest
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'}); await saveBlob(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'daftar-mpp-budget-'+mo+'.xlsx'); }
 });
 async function pwAdmBadge(){ const b=$('pw-adm'); if(!b||!SB) return; let n=0;
-  try{ const r=await SB.rpc('pw_admin_list'); if(r.data&&r.data.ok) n=(r.data.rows||[]).filter(x=>x.req_at).length; }catch(e){}
+  try{ const r=await SB.rpc('pw_admin_list'); if(r.data&&r.data.ok) n=(r.data.rows||[]).filter(x=>x.req_at&&!x.me).length; }catch(e){}
   b.textContent='Akun & password tim'+(n?' · '+n+' lupa password':''); b.style.background=n?'#fdeae8':''; b.style.borderColor=n?'#ee9d96':''; b.style.color=n?'#b4271c':''; }
 async function pwAdmin(note){
   pinOv('<h3>Akun &amp; password tim</h3><p class="note">Memuat…</p>');
   let data=null; try{ const r=await SB.rpc('pw_admin_list'); data=r.data; }catch(e){}
   if(!data||!data.ok){ pinOv('<h3>Akun &amp; password tim</h3><p class="note">Gagal memuat daftar (khusus admin).</p><div class="pinbt"><button class="btn sm" data-pinx>Tutup</button></div>'); return; }
-  const rows=data.rows||[], fdt=v=>v?new Date(v).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'belum pernah';
+  const rows=(data.rows||[]).filter(x=>!x.me), fdt=v=>v?new Date(v).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'belum pernah';
   const rq=rows.filter(x=>x.req_at), sudah=rows.filter(x=>!x.must_change).length, akt=rows.filter(x=>x.active!==false).length;
   const actBtn=x=>(x.me||!('active' in x))?'':(x.active!==false?'<button class="btn sm" type="button" data-pwact="0" data-em="'+esc(x.email)+'">Nonaktifkan</button>':'<button class="btn sm" type="button" data-pwact="1" data-em="'+esc(x.email)+'" style="background:#0e6b49;color:#fff;border-color:#0e6b49">Aktifkan</button>');
   const row=x=>'<div class="pinrow"'+(x.active===false?' style="opacity:.6;background:#f3f4f7"':'')+'><div><b>'+esc(x.email)+'</b>'+(x.me?' (Anda)':'')+(!('active' in x)?'':' <span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;'+(x.active!==false?'background:#e4f4ec;color:#0e6b49">● Aktif':'background:#eceff5;color:#6b7690">○ Nonaktif')+'</span>')+'<br><small>'+(x.role==='admin'?'Admin':'Editor')+' · login terakhir '+esc(fdt(x.last_login))+' · '+(x.must_change?'<span style="color:#b4271c">'+(x.reason==='password sementara dari admin'?'memakai password sementara, wajib ganti':'belum ganti password default')+'</span>':'<span style="color:#0e6b49">sudah membuat password sendiri</span>')+'</small></div>'
