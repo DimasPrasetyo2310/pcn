@@ -187,6 +187,9 @@ function parseZona(XLSX, buf, storeCode, master){
   // 3. baris data
   const seen = new Map(), people = [], zonas = new Map();
   const idRe = /^S\d{5}-(?!0{10})\d{10}$/;  // ID semua nol (S10005-0000000000) ditolak
+  // Toko tutup (libur nasional, mis. 1 Januari): tanggal yang kosong untuk SEMUA salesperson dianggap OFF, bukan kesalahan
+  const dataRows = rows.slice(1).filter(r=>r && !r.slice(0,4+dim).every(c=>String(c).trim()===''));
+  const tutup = new Set([...Array(dim).keys()].filter(k=>dataRows.length && dataRows.every(r=>String(r[4+k]==null?'':r[4+k]).trim()==='')));
   for(let i=1;i<rows.length;i++){
     const r = rows[i], rn = i+1;
     if(!r || r.slice(0,4+dim).every(c=>String(c).trim()==='')) continue;
@@ -203,7 +206,8 @@ function parseZona(XLSX, buf, storeCode, master){
     }
     const c = [];
     for(let k=0;k<dim;k++){
-      const raw = String(r[4+k]).trim().toUpperCase();
+      const raw = String(r[4+k]==null?'':r[4+k]).trim().toUpperCase();
+      if(raw==='' && tutup.has(k)){ c.push('OFF'); continue; }
       if(raw===''){ add('Sel '+colName(4+k)+rn+' ('+(nm||'baris '+rn)+', tanggal '+(k+1)+') kosong. Isi kode jadwal, gunakan OFF untuk hari libur.'); bad=true; c.push(''); continue; }
       /* Kode di luar daftar baku (mis. P/JKP, S/JKS, RO/25) tetap diterima apa adanya untuk semua zona */
       c.push(raw);
