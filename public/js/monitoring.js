@@ -323,14 +323,17 @@ function parseSheet(f,sh,sn){
   const yr=(String(sn).match(/20\d\d/)||String(f.name).match(/20\d\d/)||[''])[0];
   const MI=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], ALT={MEI:'MAY',AGU:'AUG',AGS:'AUG',OKT:'OCT',DES:'DEC'};
   const mon=v=>{const k=String(v==null?'':v).trim().toUpperCase().slice(0,3);return MI.indexOf(ALT[k]||k)};
-  h=rows.findIndex(r=>r&&String(r[0]||'').trim().toLowerCase()==='category'&&mon(r[1])===0);
+  // Budget bulanan: Category | (TAHUN) | JAN..DEC. Kolom TAHUN (bila ada) diutamakan, lalu nama sheet, lalu nama file
+  h=rows.findIndex(r=>r&&String(r[0]||'').trim().toLowerCase()==='category'&&(mon(r[1])===0||(/^tahun|^year/i.test(String(r[1]||'').trim())&&mon(r[2])===0)));
   if(h>=0){
-    const out=[];
+    const iy=mon(rows[h][1])===0?-1:1, c0=iy<0?1:2, out=[];
     rows.slice(h+1).forEach(r=>{const cat=String(r&&r[0]||'').trim().toUpperCase();if(!cat||/^TOTAL/.test(cat))return;
-      for(let m=0;m<12;m++){const v=r[1+m];if(typeof v==='number'&&v>0)out.push({store_code:STORE,year:+yr,month:m+1,category:cat,budget:Math.round(v),source:src})}});
+      const ry=iy>=0&&/^20\d\d$/.test(String(r[iy]==null?'':r[iy]).trim())?+String(r[iy]).trim():+yr;
+      if(!ry) throw new Error('tahun budget tidak terbaca untuk '+cat+'. Isi kolom TAHUN, misalnya 2027');
+      for(let m=0;m<12;m++){const v=r[c0+m];if(typeof v==='number'&&v>0)out.push({store_code:STORE,year:ry,month:m+1,category:cat,budget:Math.round(v),source:src})}});
     if(!out.length) throw new Error('tidak ada angka budget yang terbaca');
-    if(!yr) throw new Error('tahun budget tidak terbaca. Tulis tahunnya di nama sheet, misalnya "Budget 2027"');
-    return {kind:'budget',name:src,rows:out,year:+yr};
+    const ys=[...new Set(out.map(x=>x.year))].sort();
+    return {kind:'budget',name:src,rows:out,year:ys.length===1?ys[0]:ys.join(', '),years:ys};
   }
   h=rows.findIndex(r=>r&&String(r[0]||'').trim().toUpperCase()==='CATEGORY'&&String(r[1]||'').trim().toLowerCase()==='tanggal');
   if(h>=1&&mon(rows[h-1][0])>=0){
@@ -488,7 +491,7 @@ function tplSheets(kind,y,m){
     return {name:'Compare FFC NAV',rows:[['Date','Store No (NAV)','Sales Exclude Tax (NAV)','Total Transaction (NAV)','Sales Exclude Tax (FFC)','Total Transaction (FFC)','Total Counter In','Total Counter Out'],...days.map(d=>{ const r=Dm.get(d); return r?[d,STORE,v(r.navr),v(r.tr),v(r.ffc),v(r.ffct),v(r.cin),v(r.cout)]:[d,STORE,null,null,null,null,null,null]; })]}; }
   if(kind==='detail') return {name:'Sales Detail',rows:[['Receipt Date','Store No','Category','Sub Category','Function','Sub Function','Master Brand','Brand','Item No','Item Name','Source Type Name','Master Type Brand','Quantity','Amount Include Sales','Amount Exclude Sales','Receipt No']]};
   if(kind==='budget'){ const cs=new Set(DATA.C.map(c=>c[1])); BM.forEach((_,k)=>{ const p=k.split('|'); if(+p[0]===y) cs.add(p.slice(2).join('|')); }); const cats=[...cs].sort();
-    return {name:'Budget '+y,rows:[['Category','JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],...(cats.length?cats:['KATEGORI 1']).map(c=>[c,...[...Array(12)].map((_,i)=>{ const b=BM.get(y+'|'+(i+1)+'|'+c); return b==null?null:b; })])]}; }
+    return {name:'Budget '+y,rows:[['Category','TAHUN','JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],...(cats.length?cats:['KATEGORI 1']).map(c=>[c,y,...[...Array(12)].map((_,i)=>{ const b=BM.get(y+'|'+(i+1)+'|'+c); return b==null?null:b; })])]}; }
   if(kind==='phasing') return {name:'Budget daily '+MON[m-1]+' '+y,rows:[[MON[m-1].toUpperCase()],['CATEGORY','Tanggal',...days.map((_,i)=>i+1)],['','cont %',...days.map(d=>PH.has(d)?PH.get(d):null)]]};
   const R=[['LY','PERSENTASE','TANGGAL','TRAFFIC',null,null,null,null,'MTD',null,null,'INVOICE',null,null,null,null,'EFFECTIVE TRAFFIC',null,null,null,null,'BASKET SIZE',null,null,null,null,'MITRA10 PROTEKSI',null,null,null,null,null,null,null,'PROJECT',null,null,null,null,null,'PRIVATE BRAND'],[],[]];
   days.forEach(d=>{ const r=Array(41).fill(null), k=KB.get(d); r[2]=d; if(PH.has(d)) r[1]=PH.get(d);
@@ -496,7 +499,7 @@ function tplSheets(kind,y,m){
   R[1][3]='BUDGET';R[1][11]='BUDGET';R[1][16]='BUDGET';R[1][21]='BUDGET';R[1][27]='BUDGET';R[1][34]='BUDGET';R[1][40]='BUDGET';
   return {name:'Budget KPI '+MON[m-1]+' '+y,rows:R};
 }
-function tplGuide(y,m){return {name:'Petunjuk',rows:[['PETUNJUK TEMPLATE UNGGAH DASHBOARD MONITORING'],[''],['1. Isi hanya sheet data. Jangan ubah nama kolom di baris judul.'],['2. Sheet Petunjuk ini otomatis dilewati saat diunggah.'],['   Template sudah terisi data yang pernah diunggah (Compare FFC NAV, Budget, Budget Harian, Budget KPI). Ubah yang perlu saja lalu unggah ulang. Sales Detail tetap kosong karena rincian per transaksi tidak disimpan; tempel ulang dari laporan sistem.'],['3. Compare FFC NAV: satu baris per tanggal, isi sales dan transaksi NAV dan FFC, serta Total Counter In dan Out.'],['4. Sales Detail: tempel data laporan Sales Detail dari sistem di bawah baris judul. Kolom wajib: Receipt Date, Category, Amount Exclude Sales. Kolom lain (Master Brand, Item No, Item Name, Source Type Name, Master Type Brand, Quantity) mengisi popup dan tabel.'],['5. Budget Bulanan: satu baris per kategori, isi target tiap bulan. Tahun dibaca dari nama sheet.'],['6. Budget Harian: isi baris cont % dengan persentase kontribusi tiap tanggal (jumlah 100%). Nama bulan di baris pertama, tahun dari nama sheet.'],['7. Budget KPI: isi Traffic (kolom D), Invoice (L), Effective Traffic (Q), Basket Size (V), Mitra10 Proteksi (AB) per tanggal.'],['8. Unggah lewat tombol Unggah database. Data tanggal yang sama akan diganti. Satu file boleh berisi beberapa sheet.'],['Periode template ini: '+MON[m-1]+' '+y]]}}
+function tplGuide(y,m){return {name:'Petunjuk',rows:[['PETUNJUK TEMPLATE UNGGAH DASHBOARD MONITORING'],[''],['1. Isi hanya sheet data. Jangan ubah nama kolom di baris judul.'],['2. Sheet Petunjuk ini otomatis dilewati saat diunggah.'],['   Template sudah terisi data yang pernah diunggah (Compare FFC NAV, Budget, Budget Harian, Budget KPI). Ubah yang perlu saja lalu unggah ulang. Sales Detail tetap kosong karena rincian per transaksi tidak disimpan; tempel ulang dari laporan sistem.'],['3. Compare FFC NAV: satu baris per tanggal, isi sales dan transaksi NAV dan FFC, serta Total Counter In dan Out.'],['4. Sales Detail: tempel data laporan Sales Detail dari sistem di bawah baris judul. Kolom wajib: Receipt Date, Category, Amount Exclude Sales. Kolom lain (Master Brand, Item No, Item Name, Source Type Name, Master Type Brand, Quantity) mengisi popup dan tabel.'],['5. Budget Bulanan: satu baris per kategori, isi kolom TAHUN (misalnya 2027) lalu target tiap bulan. Budget tahun yang sudah ada hanya diganti setelah Anda konfirmasi.'],['6. Budget Harian: isi baris cont % dengan persentase kontribusi tiap tanggal (jumlah 100%). Nama bulan di baris pertama, tahun dari nama sheet.'],['7. Budget KPI: isi Traffic (kolom D), Invoice (L), Effective Traffic (Q), Basket Size (V), Mitra10 Proteksi (AB) per tanggal.'],['8. Unggah lewat tombol Unggah database. Data tanggal yang sama akan diganti. Satu file boleh berisi beberapa sheet.'],['Periode template ini: '+MON[m-1]+' '+y]]}}
 function dlTpl(kinds){
   if(typeof XLSX==='undefined'){showMsg('Pustaka Excel belum termuat. Coba lagi sebentar.','err');return}
   const P=ckPeriod(), wb=XLSX.utils.book_new();
@@ -628,8 +631,8 @@ async function doUpload(files){
         const {error:e1}=await SB.from('store_pareto_member').delete().eq('store_code',STORE).lt('uploaded_at',stamp);if(e1)throw e1;
         parts.push('Database member pareto: '+nf.format(r.rows.length)+' member (daftar lama diganti)');PARC.clear()}
       else if(r.kind==='budget'){
-        const old=[...BM].filter(([k])=>+k.split('|')[0]===r.year).reduce((a,[,v])=>a+v,0), neu=r.rows.reduce((a,x)=>a+x.budget,0);
-        if(old&&Math.abs(old-neu)>1&&!confirm('Budget tahun '+r.year+' sudah ada (total Rp '+nf.format(old)+').\nFile "'+r.name+'" akan MENGGANTI-nya menjadi Rp '+nf.format(neu)+'.\n\nPastikan tahunnya benar. Lanjutkan?')){bad.push('Dibatalkan: '+r.name+' (budget '+r.year+' tidak diganti)');continue}
+        const chg=(r.years||[r.year]).map(y=>[y,[...BM].filter(([k])=>+k.split('|')[0]===+y).reduce((a,[,v])=>a+v,0),r.rows.filter(x=>x.year===+y).reduce((a,x)=>a+x.budget,0)]).filter(([,o,n])=>o&&Math.abs(o-n)>1);
+        if(chg.length&&!confirm(chg.map(([y,o,n])=>'Budget tahun '+y+' sudah ada (total Rp '+nf.format(o)+'), akan DIGANTI menjadi Rp '+nf.format(n)+'.').join('\n')+'\nFile: '+r.name+'\n\nPastikan kolom TAHUN benar. Lanjutkan?')){bad.push('Dibatalkan: '+r.name+' (budget '+r.year+' tidak diganti)');continue}
         await upsertChunks('store_budget_monthly',r.rows,'store_code,year,month,category');parts.push('Budget '+r.year+': '+r.rows.length+' angka bulanan')}
       else if(r.kind==='kpibudget'){await upsertChunks('store_budget_kpi_daily',r.rows,'store_code,budget_date');if(r.phase&&r.phase.length){await upsertChunks('store_budget_phasing',r.phase,'store_code,phase_date');parts.push('Budget harian (persentase) '+r.month+': '+r.phase.length+' hari, ikut dari file budget KPI')}parts.push('Budget traffic, invoice, basket, protection '+r.month+': '+r.rows.length+' hari')}
       else if(r.kind==='phasing'){await upsertChunks('store_budget_phasing',r.rows,'store_code,phase_date');parts.push('Budget harian '+r.month+': '+r.rows.length+' hari')}
