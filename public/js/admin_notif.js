@@ -55,7 +55,7 @@
     try{
       const a=await rpc('pw_admin_list'); if(!a||!a.ok){ if(a) isAdmin=false; return; } isAdmin=true;
       const p=await rpc('sp_link_pin_list',{p_store:STORE});
-      const pw=(a.rows||[]).filter(x=>x.req_at).length, pin=(p&&p.ok)?Object.keys(p.req||{}).length:0;
+      const pw=(a.rows||[]).filter(x=>x.req_at&&!x.me).length, pin=(p&&p.ok)?Object.keys(p.req||{}).length:0;
       const ch=pw!==last.pw||pin!==last.pin; last={pin,pw}; if(ch) badges(); render();
     }catch(e){} finally{ busy=false; }
   }
