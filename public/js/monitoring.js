@@ -366,8 +366,21 @@ function parseSheet(f,sh,sn){
 }
 const BADNOTE=[];
 function badRowsNote(src,b,a){BADNOTE.push(src+': '+nf.format(b)+' dari '+nf.format(a)+' baris tidak sesuai template dan dilewati')}
+// CSV/TXT: baca apa adanya (raw) supaya tanggal "02/01/26" tidak dibaca gaya Amerika (1 Feb), lalu angka teks dijadikan angka
+function csvFix(wb){
+  Object.values(wb.Sheets).forEach(ws=>Object.keys(ws).forEach(k=>{const c=ws[k];if(k[0]==='!'||!c||c.t!=='s')return;
+    const t=String(c.v).trim().replace(/^Rp\s*/i,'');let v=null;
+    if(/^-?\d+(\.\d+)?$/.test(t)) v=+t;                          // 571736 / 515077.48
+    else if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) v=+t.replace(/\./g,'').replace(',','.'); // 571.736 / 515.077,48
+    else if(/^-?\d+,\d+$/.test(t)) v=+t.replace(',','.');            // 515077,48
+    else if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) v=+t.replace(/,/g,''); // 571,736.00
+    if(v!=null&&isFinite(v)){c.t='n';c.v=v}}));
+  return wb;
+}
+window.__csvFix=csvFix; // untuk tes otomatis
 async function parseFile(f){
-  const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
+  const csv=/\.(csv|txt)$/i.test(f.name);
+  const wb=csv?csvFix(XLSX.read(await f.arrayBuffer(),{type:'array',raw:true})):XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
   const ok=[],bad=[];
   wb.SheetNames.filter(sn=>!/^petunjuk$/i.test(String(sn).trim())).forEach(sn=>{try{ok.push(parseSheet(f,wb.Sheets[sn],sn))}catch(err){bad.push(sn+': '+explain(err))}});
   if(!ok.length) throw new Error(bad.length===1?bad[0]:'tidak ada sheet yang dikenali ('+bad.join('; ')+')');
@@ -562,7 +575,7 @@ document.addEventListener('dragenter',e=>{if(canWrite&&e.dataTransfer&&[...e.dat
 document.addEventListener('dragleave',()=>{dragN=Math.max(0,dragN-1);if(!dragN)document.body.classList.remove('dropping')});
 document.addEventListener('dragover',e=>{if(canWrite&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 document.addEventListener('drop',e=>{if(!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();dragN=0;document.body.classList.remove('dropping');
-  const f=[...e.dataTransfer.files].filter(x=>/\.(xlsx?|csv)$/i.test(x.name)); if(f.length)handleFiles(f); else showMsg('Hanya file Excel atau CSV (.xlsx, .xls, .csv) yang bisa diunggah.','err')});
+  const f=[...e.dataTransfer.files].filter(x=>/\.(xlsx|xlsm|xlsb|xls|ods|fods|csv|txt)$/i.test(x.name)); if(f.length)handleFiles(f); else showMsg('Hanya file Excel, LibreOffice atau CSV (.xlsx, .xls, .xlsb, .ods, .csv) yang bisa diunggah.','err')});
 async function handleFiles(files){
   if(!files.length||!canWrite) return;
   if(SB&&!window.__DEMO&&!(await SB.auth.getSession()).data.session){toLogin();return} // sesi hilang: jangan unggah sebagai anonim

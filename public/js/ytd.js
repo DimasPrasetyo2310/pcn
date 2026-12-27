@@ -191,7 +191,7 @@ async function mergeUpload(files){
 }
 async function upload(files){
   try{
-    const xs=files.filter(f=>/\.xlsx?$/i.test(f.name));
+    const xs=files.filter(f=>/\.(xlsx|xlsm|xlsb|xls|ods)$/i.test(f.name));
     if(xs.length) return await mergeUpload(xs);
     const file=files[0];
     showMsg('Membaca file '+file.name+'…','info');
