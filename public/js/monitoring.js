@@ -640,14 +640,16 @@ async function doUpload(files){
   for(const sf of spFiles){
     try{
       const pr=window.SalesSync.parseReport(XLSX,sf.b,STORE), days=pr.days;
-      if(UPMON) Object.keys(days).forEach(d=>{if(d.slice(0,7)!==UPMON)delete days[d]});
+      const fileMon=[...new Set(Object.keys(days).map(d=>d.slice(0,7)))].sort();
       /* Hanya bulan berjalan & bulan sebelumnya yang masuk dashboard salesperson; data historis (mis. tahun lalu) cukup di Monitoring */
       { const t=new Date(Date.now()+7*3600e3), y=t.getUTCFullYear(), m=t.getUTCMonth(), pm=new Date(Date.UTC(y,m-1,1)).toISOString().slice(0,10);
         const old=Object.keys(days).filter(d=>d<pm); old.forEach(d=>{ delete days[d]; });
         if(old.length&&!Object.keys(days).length){ parts.push('Dashboard salesperson tidak diubah: '+sf.f.name+' berisi data lama ('+old[0].slice(0,7)+'), hanya disimpan di Monitoring'); continue; } }
+      // filter bulan pilihan SETELAH cek data lama, agar file historis dapat pesan "hanya disimpan di Monitoring", bukan gagal
+      if(UPMON) Object.keys(days).forEach(d=>{if(d.slice(0,7)!==UPMON)delete days[d]});
       Object.keys(days).forEach(d=>{if(LOWD.has(d))delete days[d]});
       const nd=Object.keys(days).length;
-      if(!nd){bad.push('Dashboard salesperson dari '+sf.f.name+': tidak ada hari yang sesuai bulan yang dipilih');continue}
+      if(!nd){bad.push('Dashboard salesperson dari '+sf.f.name+': isi file bulan '+(fileMon.join(', ')||'–')+(UPMON?', tidak sama dengan bulan yang dipilih ('+UPMON+')':'')+'. Data Monitoring tetap tersimpan');continue}
       const rs=await window.SalesSync.save(SB,STORE,days,sf.f.name);
       if(rs.error) bad.push('Dashboard salesperson dari '+sf.f.name+': '+explain(rs.error)+' ('+rs.saved+' dari '+nd+' hari tersimpan)');
       else parts.push('Dashboard salesperson ikut diperbarui: '+nd+' hari, '+nf.format(pr.used)+' baris');
