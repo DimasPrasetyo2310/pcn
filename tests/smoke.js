@@ -41,7 +41,10 @@ const STUB=`(function(){
     if(pg==='monitoring.html'){ // tahun budget: dari nama sheet, lalu nama file; tidak boleh menebak tahun berjalan
       const r=await page.evaluate(()=>{XLSX.utils.sheet_to_json=sh=>sh;const rows=[['Category','Jan','Feb'],['TOOLS',100,200]];
         const y=(fn,sn)=>{try{return __parseSheet({name:fn},rows,sn).year}catch(e){return 'ERR:'+e.message}};
-        return [y('Template Breakdown Budget Year 2027 (1).xlsx','Budget Cat'),y('budget.xlsx','Budget 2026'),y('budget.xlsx','Budget Cat')]});
+        const t=[['Category','TAHUN ','JAN','FEB'],['TOOLS',2027,100,200],['PAINT',2026,5,6],['total',null,105,206]];
+        let tr; try{const o=__parseSheet({name:'budget-2025.xlsx'},t,'Budget Cat');tr=[o.year,o.rows.length,o.rows[0].year,o.rows[0].month,o.rows[0].budget,o.rows[2].year,o.rows[2].budget].join('|')}catch(e){tr='ERR:'+e.message}
+        return [y('Template Breakdown Budget Year 2027 (1).xlsx','Budget Cat'),y('budget.xlsx','Budget 2026'),y('budget.xlsx','Budget Cat'),tr]});
+      if(r[3]!=='2026, 2027|4|2027|1|100|2026|5') errs.push('budget dengan kolom TAHUN salah dibaca: '+r[3]);
       if(r[0]!==2027) errs.push('tahun budget dari nama file salah: '+r[0]);
       const cf=await page.evaluate(()=>{const ws={'!ref':'A1:F1',A1:{t:'s',v:'02/01/26 12:00 AM'},B1:{t:'s',v:'571736'},C1:{t:'s',v:'515077.48'},D1:{t:'s',v:'515.077,48'},E1:{t:'s',v:'TOOLS'},F1:{t:'s',v:'S10005-0000000192'}};
         __csvFix({Sheets:{S:ws}});return ['A1','B1','C1','D1','E1','F1'].map(k=>ws[k].v)});
