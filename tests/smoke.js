@@ -38,6 +38,14 @@ const STUB=`(function(){
       if(await page.isHidden('#simBtn')) errs.push('tombol Simulasi budget tidak tampil untuk admin');
       else { await page.click('#simBtn'); await page.waitForTimeout(300); if(await page.isHidden('#simOv')) errs.push('panel simulasi tidak terbuka'); else if(!(await page.$('#simRows tr.tot'))) errs.push('baris total simulasi tidak ada'); }
     }
+    if(pg==='monitoring.html'){ // tahun budget: dari nama sheet, lalu nama file; tidak boleh menebak tahun berjalan
+      const r=await page.evaluate(()=>{XLSX.utils.sheet_to_json=sh=>sh;const rows=[['Category','Jan','Feb'],['TOOLS',100,200]];
+        const y=(fn,sn)=>{try{return __parseSheet({name:fn},rows,sn).year}catch(e){return 'ERR:'+e.message}};
+        return [y('Template Breakdown Budget Year 2027 (1).xlsx','Budget Cat'),y('budget.xlsx','Budget 2026'),y('budget.xlsx','Budget Cat')]});
+      if(r[0]!==2027) errs.push('tahun budget dari nama file salah: '+r[0]);
+      if(r[1]!==2026) errs.push('tahun budget dari nama sheet salah: '+r[1]);
+      if(!/^ERR:tahun budget tidak terbaca/.test(String(r[2]))) errs.push('budget tanpa tahun harus ditolak: '+r[2]);
+    }
     if(pg==='monitoring.html'||pg==='dashboard.html'){ // menu approval dokumen untuk penyetuju
       await page.waitForTimeout(300); const t=await page.textContent('.dap-btn').catch(()=>null);
       if(!t||!/Approval dokumen\s*2/.test(t)) errs.push('tombol Approval dokumen (2) tidak tampil');
