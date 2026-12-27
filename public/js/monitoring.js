@@ -252,6 +252,7 @@ function toISO(v){
   }
   return null;
 }
+window.__parseSheet=(f,sh,sn)=>parseSheet(f,sh,sn); // untuk tes otomatis
 function parseSheet(f,sh,sn){
   const rows=XLSX.utils.sheet_to_json(sh,{header:1,raw:true,defval:null});
   const src=f.name+' / '+sn;
@@ -318,7 +319,8 @@ function parseSheet(f,sh,sn){
     const members=[...mag].map(([k,e])=>{const p=k.split('|');return {store_code:STORE,sale_date:p[0],member_no:p[1],receipts:e.r.size||(irc<0?1:0),sales:Math.round(e.s),source:src}});
     return {kind:'detail',name:src,n,members,items:[...items].map(([k,e])=>{const a=JSON.parse(k);return {store_code:STORE,sale_date:a[0],category:a[1],master_brand:a[2],item_no:a[3],item_name:e.nm,qty:Math.round(e.q*100)/100,sales:Math.round(e.s),lines:e.n,source:src}}),cube:[...cube].map(([k,e])=>{const a=JSON.parse(k);return {store_code:STORE,sale_date:a[0],category:a[1],sub_category:a[2],func:a[3],sub_func:a[4],master_brand:a[5],brand:a[6],source_type:a[7],master_type_brand:a[8],sales:Math.round(e.s),sales_incl:Math.round(e.i),qty:Math.round(e.q*100)/100,lines:e.n,source:src}}),dims:[...dmap].map(([k,v])=>{const p=k.split('|');return {store_code:STORE,sale_date:p[0],dim:p[1],dim_value:p[2],sales:Math.round(v),source:src}}),brands:[...bm].map(([k,v])=>{const p=k.split('|');return {store_code:STORE,sale_date:p[0],category:p[1],master_brand:p[2],sales:Math.round(v.s),qty:Math.round(v.q*100)/100,source:src}}),rows:[...m].map(([k,v])=>{const p=k.split('|');return {store_code:STORE,sale_date:p[0],category:p[1],sales:Math.round(v),source:src}})};
   }
-  const yr=(sn.match(/20\d\d/)||[String(new Date().getFullYear())])[0];
+  // tahun dari nama sheet, kalau tidak ada dari nama file; JANGAN menebak tahun berjalan (dulu budget 2027 tersimpan sebagai 2026)
+  const yr=(String(sn).match(/20\d\d/)||String(f.name).match(/20\d\d/)||[''])[0];
   const MI=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], ALT={MEI:'MAY',AGU:'AUG',AGS:'AUG',OKT:'OCT',DES:'DEC'};
   const mon=v=>{const k=String(v==null?'':v).trim().toUpperCase().slice(0,3);return MI.indexOf(ALT[k]||k)};
   h=rows.findIndex(r=>r&&String(r[0]||'').trim().toLowerCase()==='category'&&mon(r[1])===0);
@@ -327,6 +329,7 @@ function parseSheet(f,sh,sn){
     rows.slice(h+1).forEach(r=>{const cat=String(r&&r[0]||'').trim().toUpperCase();if(!cat||/^TOTAL/.test(cat))return;
       for(let m=0;m<12;m++){const v=r[1+m];if(typeof v==='number'&&v>0)out.push({store_code:STORE,year:+yr,month:m+1,category:cat,budget:Math.round(v),source:src})}});
     if(!out.length) throw new Error('tidak ada angka budget yang terbaca');
+    if(!yr) throw new Error('tahun budget tidak terbaca. Tulis tahunnya di nama sheet, misalnya "Budget 2027"');
     return {kind:'budget',name:src,rows:out,year:+yr};
   }
   h=rows.findIndex(r=>r&&String(r[0]||'').trim().toUpperCase()==='CATEGORY'&&String(r[1]||'').trim().toLowerCase()==='tanggal');
@@ -336,6 +339,7 @@ function parseSheet(f,sh,sn){
     const out=[];
     rows[h].forEach((dv,i)=>{if(i>=2&&typeof dv==='number'&&typeof pr[i]==='number')out.push({store_code:STORE,phase_date:yr+'-'+pad(m)+'-'+pad(dv),pct:pr[i],source:src})});
     if(!out.length) throw new Error('tidak ada persentase harian yang terbaca');
+    if(!yr) throw new Error('tahun budget harian tidak terbaca. Tulis tahunnya di nama sheet, misalnya "Budget Des 2026"');
     return {kind:'phasing',name:src,rows:out,month:MON[m-1]+' '+yr};
   }
   /* Format standar baru: PERSENTASE | TANGGAL | TRAFFIC | INVOICE | EFFECTIVE TRAFFIC | BASKET SIZE | MITRA10 PROTEKSI (baris 2 = BUDGET, data mulai baris 3) */
@@ -610,7 +614,10 @@ async function doUpload(files){
         await upsertChunks('store_pareto_member',r.rows,'store_code,member_no');
         const {error:e1}=await SB.from('store_pareto_member').delete().eq('store_code',STORE).lt('uploaded_at',stamp);if(e1)throw e1;
         parts.push('Database member pareto: '+nf.format(r.rows.length)+' member (daftar lama diganti)');PARC.clear()}
-      else if(r.kind==='budget'){await upsertChunks('store_budget_monthly',r.rows,'store_code,year,month,category');parts.push('Budget '+r.year+': '+r.rows.length+' angka bulanan')}
+      else if(r.kind==='budget'){
+        const old=[...BM].filter(([k])=>+k.split('|')[0]===r.year).reduce((a,[,v])=>a+v,0), neu=r.rows.reduce((a,x)=>a+x.budget,0);
+        if(old&&Math.abs(old-neu)>1&&!confirm('Budget tahun '+r.year+' sudah ada (total Rp '+nf.format(old)+').\nFile "'+r.name+'" akan MENGGANTI-nya menjadi Rp '+nf.format(neu)+'.\n\nPastikan tahunnya benar. Lanjutkan?')){bad.push('Dibatalkan: '+r.name+' (budget '+r.year+' tidak diganti)');continue}
+        await upsertChunks('store_budget_monthly',r.rows,'store_code,year,month,category');parts.push('Budget '+r.year+': '+r.rows.length+' angka bulanan')}
       else if(r.kind==='kpibudget'){await upsertChunks('store_budget_kpi_daily',r.rows,'store_code,budget_date');if(r.phase&&r.phase.length){await upsertChunks('store_budget_phasing',r.phase,'store_code,phase_date');parts.push('Budget harian (persentase) '+r.month+': '+r.phase.length+' hari, ikut dari file budget KPI')}parts.push('Budget traffic, invoice, basket, protection '+r.month+': '+r.rows.length+' hari')}
       else if(r.kind==='phasing'){await upsertChunks('store_budget_phasing',r.rows,'store_code,phase_date');parts.push('Budget harian '+r.month+': '+r.rows.length+' hari')}
       else{
