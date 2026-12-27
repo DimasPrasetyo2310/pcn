@@ -10,9 +10,9 @@ const nf=new Intl.NumberFormat('id-ID');
 const BL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const ymLabel=ym=>BL[+ym.slice(2)-1]+' 20'+ym.slice(0,2);
 const ymOf=(d)=>d.toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'}).slice(2,7).replace('-','');
-const ST={menunggu:['Menunggu','am'],disetujui:['Disetujui','gd'],ditolak:['Ditolak','bd']};
+const ST={menunggu:['Menunggu','am'],disetujui:['Disetujui','gd'],ditolak:['Ditolak','bd'],riwayat:['Riwayat','']};
 async function rpc(fn,args){try{const {data,error}=await SB.rpc(fn,args||{});if(error)return {ok:false,err:error.message};return data}catch(e){return {ok:false,err:String(e&&e.message||e)}}}
-let TAB='menunggu', YM='', ARCH=new Set();
+let TAB='menunggu', YM='', ARCH=new Set(), ADMIN=false, HYM='';
 const css=`.dap-btn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:80;border:0;border-radius:99px;background:#0f2547;color:#fff;font:700 14px/1 var(--font-ui,system-ui,sans-serif);padding:12px 16px;box-shadow:0 10px 24px -8px rgba(0,0,0,.45);cursor:pointer}
 .dap-btn b{display:inline-block;min-width:22px;padding:3px 6px;margin-left:6px;border-radius:99px;background:#f5b400;color:#111;font-size:12px}
 .dap-ov{position:fixed;inset:0;z-index:2200;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:12px}
@@ -29,6 +29,7 @@ const css=`.dap-btn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-in
 let btn=null;
 async function init(){
   const ok=await rpc('is_doc_approver'); if(ok!==true) return;
+  ADMIN=(await rpc('app_role'))==='admin'; // tab Riwayat khusus admin (server juga menolak selain admin)
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   btn=document.createElement('button');btn.type='button';btn.className='dap-btn no-shot';btn.textContent='Approval dokumen';btn.addEventListener('click',open);document.body.appendChild(btn);
   count();setInterval(()=>{if(!document.hidden)count()},60000);
@@ -47,9 +48,10 @@ function msg(t,k){const m=$('dap-msg');if(!m)return;m.hidden=!t;m.className='dap
 
 async function list(){
   const bd=$('dap-bd');if(!bd)return;
+  if(TAB==='riwayat') return hist();
   const now=new Date(), last=new Date(now.getFullYear(),now.getMonth()-1,15), yms=[ymOf(now),ymOf(last),ymOf(new Date(now.getFullYear(),now.getMonth()-2,15))];
   bd.innerHTML='<div class="dap-msg" id="dap-msg" hidden></div><div class="dap-bar">'
-   +['menunggu','disetujui','ditolak'].map(s=>'<button type="button" data-t="'+s+'" aria-pressed="'+(TAB===s)+'">'+ST[s][0]+'</button>').join('')
+   +tabs().map(s=>'<button type="button" data-t="'+s+'" aria-pressed="'+(TAB===s)+'">'+ST[s][0]+'</button>').join('')
    +'<select id="dap-ym" aria-label="Bulan"><option value="">Semua bulan</option>'+yms.map(y=>'<option value="'+y+'"'+(y===YM?' selected':'')+'>'+ymLabel(y)+'</option>').join('')+'</select></div>'
    +'<div id="dap-list">Memuat…</div>'
    +'<div class="dap-arc"><h3>Arsip bulanan</h3><div id="dap-use" class="dap-msg" hidden></div><div class="dap-bar"><select id="dap-aym">'+yms.slice(1).map(y=>'<option value="'+y+'">'+ymLabel(y)+'</option>').join('')+'</select>'
@@ -66,6 +68,45 @@ async function list(){
     +r.rows.map(x=>'<tr data-id="'+esc(x.id)+'"><td><b>'+esc(x.no)+'</b></td><td>'+esc(x.sales_name||x.sales_id)+'</td><td>'+esc(x.cust_name||'')+'</td><td class="r">'+x.n+'</td><td class="r">Rp '+nf.format(Math.round(x.total))+'</td><td><span class="dap-st '+ST[x.status][1]+'">'+ST[x.status][0]+'</span></td></tr>').join('')+'</tbody></table>'
     :'<p>Tidak ada dokumen '+ST[TAB][0].toLowerCase()+'.</p>';
   el.querySelectorAll('tr[data-id]').forEach(t=>t.onclick=()=>detail(t.dataset.id));
+}
+const tabs=()=>['menunggu','disetujui','ditolak'].concat(ADMIN?['riwayat']:[]);
+const fdt=v=>v?new Date(v).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const stb=s=>'<span class="dap-st '+((ST[s]||[])[1]||'')+'">'+esc((ST[s]||[s])[0])+'</span>';
+/* ---------- Riwayat (khusus admin): tetap ada setelah dokumen bulanan dihapus ---------- */
+async function hist(){
+  const bd=$('dap-bd');if(!bd)return;
+  bd.innerHTML='<div class="dap-msg" id="dap-msg" hidden></div><div class="dap-bar">'+tabs().map(s=>'<button type="button" data-t="'+s+'" aria-pressed="'+(TAB===s)+'">'+ST[s][0]+'</button>').join('')
+    +'<select id="dap-hym" aria-label="Bulan"><option value="">Semua bulan</option></select></div><div id="dap-list">Memuat…</div>';
+  bd.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;list()});
+  const r=await rpc('doc_hist',{p_ym:HYM||null}), el=$('dap-list');if(!el)return;
+  if(!r||!r.ok){el.textContent=r&&r.err==='role'?'Riwayat khusus admin.':'Gagal memuat: '+((r&&r.err)||'');return}
+  const sel=$('dap-hym');(r.yms||[]).forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=ymLabel(y);if(y===HYM)o.selected=true;sel.appendChild(o)});
+  sel.onchange=e=>{HYM=e.target.value;hist()};
+  const tot=r.rows.reduce((a,x)=>a+(+x.total||0),0);
+  el.innerHTML=r.rows.length?'<p style="margin:0 0 8px;font-size:13px;color:#5b6678">'+r.rows.length+' dokumen · total Rp '+nf.format(Math.round(tot))+(r.rows.length>=500?' · menampilkan 500 terbaru, pilih bulan untuk melihat lainnya':'')+'. Klik baris untuk melihat detail.</p>'
+    +'<div style="overflow:auto"><table class="dap-tb"><thead><tr><th>Dibuat</th><th>No dokumen</th><th>Salesperson</th><th>Customer</th><th>No HP</th><th class="r">Barang</th><th class="r">Total</th><th>Status</th></tr></thead><tbody>'
+    +r.rows.map(x=>'<tr data-id="'+esc(x.id)+'"><td>'+esc(fdt(x.created_at))+'</td><td><b>'+esc(x.no)+'</b></td><td>'+esc(x.sales_name||x.sales_id)+'</td><td>'+esc(x.cust_name||'')+'</td><td>'+esc(x.cust_hp||'')+'</td><td class="r">'+x.n+'</td><td class="r">Rp '+nf.format(Math.round(x.total))+'</td><td>'+stb(x.status)+'</td></tr>').join('')
+    +'</tbody></table></div>':'<p>Belum ada riwayat.</p>';
+  el.querySelectorAll('tr[data-id]').forEach(t=>t.onclick=()=>histDetail(t.dataset.id));
+}
+async function histDetail(id){
+  const r=await rpc('doc_hist_get',{p_id:id});
+  if(!r||!r.ok){msg('Gagal membuka riwayat: '+((r&&r.err)||''),'err');return}
+  const d=r.doc,c=d.cust||{},m=d.meta||{},k=docCalc(d.items||[],m.delivery), rp=v=>'Rp '+nf.format(Math.round(+v||0));
+  const kv=(a,b)=>b?'<tr><th style="width:150px;color:#5b6678;font-weight:600">'+a+'</th><td>'+b+'</td></tr>':'';
+  const p=document.createElement('div');p.className='dap-ov';p.style.zIndex='2300';p.id='dap-hpop';
+  p.innerHTML='<div class="dap-box" role="dialog" aria-modal="true" aria-labelledby="dap-ht" style="max-width:820px"><div class="dap-hd"><h2 id="dap-ht">'+esc(d.no)+' '+stb(d.status)+'</h2><button class="dap-x" type="button" id="dap-hx" aria-label="Tutup">×</button></div><div class="dap-bd">'
+    +'<table class="dap-tb" style="margin-bottom:12px">'+kv('Jenis',d.kind==='PI'?'Proforma Invoice':'Surat Penawaran')+kv('Salesperson',esc((d.sales_name||'')+' · '+d.sales_id))
+    +kv('Customer',esc(c.company||c.name||'')+(c.type?' <small>('+esc(c.type)+')</small>':''))+kv('Up.',esc(c.up||''))+kv('No HP',esc(c.hp||''))+kv('Alamat',esc(c.addr||''))
+    +kv('Tanggal surat',esc(m.date||''))+kv(d.kind==='PI'?'Jatuh tempo':'Berlaku s.d.',esc(m.until||''))+kv('Ref. penawaran',esc(d.from_no||''))
+    +kv('Dibuat',esc(fdt(d.created_at)))+kv('Diputuskan',d.decided_at?esc(fdt(d.decided_at)+' oleh '+(d.decided_by||'')):'')+kv('Catatan',esc(m.note||''))+kv('Catatan penyetuju',esc(d.note||''))+'</table>'
+    +'<div style="overflow:auto"><table class="dap-tb"><thead><tr><th>No item</th><th>Nama barang</th><th class="r">Qty</th><th>UOM</th><th class="r">Harga</th><th class="r">Disc</th><th class="r">Harga net</th><th class="r">Total</th></tr></thead><tbody>'
+    +(d.items||[]).map((x,i)=>'<tr><td>'+esc(x.no||'')+'</td><td>'+esc(x.name||'')+'</td><td class="r">'+nf.format(+x.qty||0)+'</td><td>'+esc(x.uom||'')+'</td><td class="r">'+rp(x.price)+'</td><td class="r">'+(+x.disc||0)+'%</td><td class="r">'+rp(k.lines[i].net)+'</td><td class="r">'+rp(k.lines[i].total)+'</td></tr>').join('')
+    +(k.delivery?'<tr><td colspan="7">Delivery charge</td><td class="r">'+rp(k.delivery)+'</td></tr>':'')
+    +'<tr><td colspan="7"><b>TOTAL (termasuk PPN 11%)</b></td><td class="r"><b>'+rp(d.total)+'</b></td></tr></tbody></table></div></div></div>';
+  document.body.appendChild(p);
+  const x=()=>{p.remove();document.removeEventListener('keydown',ek,true)}, ek=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();x()}};
+  $('dap-hx').onclick=x;p.addEventListener('click',e=>{if(e.target===p)x()});document.addEventListener('keydown',ek,true);$('dap-hx').focus();
 }
 async function usage(){
   const u=await rpc('doc_usage'), el=$('dap-use');if(!u||!u.ok||!el)return;
