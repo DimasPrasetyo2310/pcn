@@ -1503,9 +1503,9 @@ function simSave(d){
   },600);
 }
 $('simBtn').addEventListener('click',simOpen);
-/* Budget hari event per salesperson: per zona, total budget simulasi zona di hari-hari event dibagi total MPP (orang masuk kerja S/P/M) di hari-hari itu; tiap orang dapat nilai itu per hari masuk */
+/* Budget hari event per salesperson: per zona, total budget simulasi zona di hari-hari event dibagi total MPP (orang masuk kerja S/P/M dan L = lembur) di hari-hari itu; tiap orang dapat nilai itu per hari masuk */
 let SIMLAST=null, SCHC=null, SPLAST=null;
-const isWorkC=c=>/^[SPM](?:[\/.].*)?$/.test(String(c||''));
+const isWorkC=c=>/^(?:[SPM](?:[\/.].*)?|L)$/.test(String(c||'').trim().toUpperCase()); // L = lembur ikut dapat budget hari event
 function spSplit(ev,Z,people,dates){
   const di=new Map(dates.map((d,i)=>[d,i])), share=new Map(Z.map(([k,p])=>[String(k),p])), out={};
   people.forEach(e=>{const k=(String(e.zona||'').match(/\d+/)||[''])[0]; if(!share.has(k)) return;
