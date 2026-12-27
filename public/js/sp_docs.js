@@ -119,6 +119,8 @@ function tour(k,force){
   setTimeout(()=>{if(VIEW===k)spTour(TOUR[k],{key})},force?0:250);
 }
 
+const ADMIN_WA='6285945301060'; // nomor WhatsApp admin penerima notif approval
+
 /* ---------- Formulir ---------- */
 const TYPES=['Perorangan','PT','CV','Lainnya'];
 function viewForm(){
@@ -201,7 +203,14 @@ async function submit(){
   if(!r.ok){msg(errText(r.err),'err');return}
   if(!d.id) ls.set(dKey(),null);
   await loadDoc(r.id);
-  msg('Dokumen '+r.no+' diajukan. Menunggu approval admin / manager.','ok');
+  msg('Dokumen '+r.no+' diajukan. Menunggu approval admin / manager. Kirim notif WhatsApp ke admin:','ok');
+  // Notif WA gratis: membuka WhatsApp sales dengan pesan siap kirim ke nomor admin; sales tinggal tekan Kirim
+  const m=$('doc-msg'), D=DOC||{}, c=D.cust||{}, a=document.createElement('a');
+  if(m){a.className='btn doc-wa';a.target='_blank';a.rel='noopener';a.textContent='Kirim notif WA ke admin';
+    a.href='https://wa.me/'+ADMIN_WA+'?text='+encodeURIComponent('Mohon approval '+(D.kind==='PI'?'Proforma Invoice':'Surat Penawaran')+' '+(D.no||r.no)
+      +'\nCustomer: '+(c.company||c.name||'-')+'\nTotal: Rp '+new Intl.NumberFormat('id-ID').format(Math.round(+D.total||0))
+      +'\nSalesperson: '+(D.sales_name||'')+' ('+(D.sales_id||'')+')\nBuka menu Approval dokumen: '+location.origin+location.pathname.replace(/[^/]*$/,'')+'monitoring.html');
+    m.appendChild(document.createElement('br'));m.appendChild(a);}
 }
 
 /* ---------- Lihat dokumen ---------- */

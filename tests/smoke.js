@@ -17,7 +17,11 @@ const STUB=`(function(){
   return p;}
  window.supabase={createClient:()=>({
   auth:{getSession:async()=>({data:{session:{user,access_token:'x'}},error:null}),getUser:async()=>({data:{user},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({}),signInWithPassword:async()=>({data:{},error:{message:'stub'}})},
-  from:qb,rpc:async(n)=>({data:({sp_doc_list:{ok:true,rows:[]},is_doc_approver:true,doc_pending_count:2,doc_list:{ok:true,rows:[]},doc_usage:{ok:true,bytes:16384,count:0,last_month:'2611',last_month_docs:0,last_month_archived:true}})[n]??null,error:null}),
+  from:qb,rpc:async(n)=>({data:({sp_doc_list:{ok:true,rows:[]},is_doc_approver:true,doc_pending_count:2,doc_list:{ok:true,rows:[]},doc_usage:{ok:true,bytes:16384,count:0,last_month:'2611',last_month_docs:0,last_month_archived:true},app_role:'admin',
+    doc_hist:{ok:true,rows:[{id:'h1',no:'SP/10005/2612/001',kind:'SP',status:'disetujui',sales_name:'MEISYA',sales_id:'S10005-0000000307',cust_name:'PT Riwayat',cust_hp:'0812999',total:4650000,n:1,created_at:'2026-12-26T03:00:00Z'}],yms:['2612']},
+    doc_hist_get:{ok:true,doc:{id:'h1',no:'SP/10005/2612/001',kind:'SP',status:'disetujui',sales_name:'MEISYA',sales_id:'S10005-0000000307',cust:{type:'PT',company:'PT Riwayat',hp:'0812999'},items:[{no:'1',name:'Cat Tembok',qty:4,uom:'PAIL',price:1250000,disc:10}],meta:{delivery:150000},total:4650000,created_at:'2026-12-26T03:00:00Z'}},
+    sp_doc_submit:{ok:true,id:'d1',no:'SP/10005/2612/009'},
+    sp_doc_get:{ok:true,doc:{id:'d1',no:'SP/10005/2612/009',kind:'SP',status:'menunggu',sales_name:'MEISYA',sales_id:'S10005-0000000307',cust:{type:'PT',company:'PT WA'},items:[{name:'Cat',qty:1,price:1000,disc:0}],meta:{},total:1000}}})[n]??null,error:null}),
   channel:()=>{const c={on:()=>c,subscribe:()=>c,track:async()=>{},unsubscribe(){},presenceState:()=>({})};return c},removeChannel(){}})};
 })();`;
 (async()=>{
@@ -56,7 +60,14 @@ const STUB=`(function(){
     if(pg==='monitoring.html'||pg==='dashboard.html'){ // menu approval dokumen untuk penyetuju
       await page.waitForTimeout(300); const t=await page.textContent('.dap-btn').catch(()=>null);
       if(!t||!/Approval dokumen\s*2/.test(t)) errs.push('tombol Approval dokumen (2) tidak tampil');
-      else { await page.$eval('.dap-btn',b=>b.click()); await page.waitForTimeout(400); const x=await page.textContent('#dap-ov').catch(()=>''); if(!/Tidak ada dokumen/.test(x||'')) errs.push('daftar approval tidak terbuka'); await page.$eval('#dap-x',b=>b.click()); }
+      else { await page.$eval('.dap-btn',b=>b.click()); await page.waitForTimeout(400); const x=await page.textContent('#dap-ov').catch(()=>''); if(!/Tidak ada dokumen/.test(x||'')) errs.push('daftar approval tidak terbuka');
+        const rb=await page.$('[data-t="riwayat"]'); if(!rb) errs.push('tab Riwayat (admin) tidak ada'); else {
+          await rb.click(); await page.waitForTimeout(300); const t=await page.textContent('#dap-list').catch(()=>'');
+          if(!/PT Riwayat/.test(t)||!/0812999/.test(t)||!/MEISYA/.test(t)||!/4\.650\.000/.test(t)) errs.push('tabel riwayat tidak lengkap: '+t.slice(0,120));
+          await page.$eval('#dap-list tr[data-id]',r=>r.click()); await page.waitForTimeout(300); const pp=await page.textContent('#dap-hpop').catch(()=>'');
+          if(!/Cat Tembok/.test(pp)||!/Delivery charge/.test(pp)) errs.push('pop up detail riwayat tidak lengkap');
+          await page.$eval('#dap-hx',b=>b.click()); if(await page.$('#dap-hpop')) errs.push('pop up riwayat tidak tertutup'); }
+        await page.$eval('#dap-x',b=>b.click()); }
     }
     if(pg==='salesperson.html'){ // menu Penawaran & Proforma: kartu muncul setelah sesi, popup terbuka, daftar kosong
       await page.evaluate(()=>window.dispatchEvent(new CustomEvent('sp:render',{detail:{key:'k',code:'c',id:'S10005-0000000001',name:'Tes'}})));
@@ -85,6 +96,11 @@ const STUB=`(function(){
           await page.$eval('#doc-drdel',b=>b.click()); await page.waitForTimeout(300);
           if(await page.$('.doc-pop')||!(await page.$('#doc-items'))) errs.push('setelah hapus draf, formulir baru tidak terbuka');
           if(await page.evaluate(()=>localStorage.getItem('spdoc_draft_S10005-0000000001')&&JSON.parse(localStorage.getItem('spdoc_draft_S10005-0000000001')).cust.company==='PT Draf')) errs.push('draf lama tidak terhapus');
+          // ajukan: muncul tombol notif WA ke nomor admin
+          await page.fill('[data-c="company"],[data-c="name"]','PT WA').catch(()=>{}); await page.fill('.doc-it [data-f="name"]','Cat'); await page.fill('.doc-it [data-f="price"]','1000');
+          await page.$eval('#doc-submit',b=>b.click()); await page.waitForTimeout(500);
+          const wa=await page.getAttribute('.doc-wa','href').catch(()=>null);
+          if(!wa||!/^https:\/\/wa\.me\/6285945301060\?text=/.test(wa)||!/SP%2F10005%2F2612%2F009/.test(wa)) errs.push('tombol notif WA tidak benar: '+wa+' | '+(await page.textContent('#doc-msg').catch(()=>'')));
         }
         { const o=await page.evaluate(()=>{const c=document.getElementById('doc-card'),s=document.querySelector('#view .stats');return !!(c&&s&&(c.compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING))}); if(!o) errs.push('kartu surat penawaran tidak di atas achievement'); }
         // cetak dokumen: hanya dokumen yang terlihat saat mode cetak
