@@ -60,6 +60,10 @@ const STUB=`(function(){
     if(pg==='monitoring.html'||pg==='dashboard.html'){ // menu approval dokumen untuk penyetuju
       await page.waitForTimeout(300); const t=await page.textContent('.dap-btn').catch(()=>null);
       if(!t||!/Approval dokumen\s*2/.test(t)) errs.push('tombol Approval dokumen (2) tidak tampil');
+      if(await page.$('#sidenav')){ await page.waitForTimeout(1700);
+        const sn=await page.evaluate(()=>{const g=document.querySelector('#sn-adm');if(!g)return null;const bs=[...g.querySelectorAll('[data-btn]')].map(b=>b.dataset.btn);const d=g.querySelector('[data-btn="dap-btn"]');return {bs,txt:d&&d.textContent,fab:getComputedStyle(document.getElementById('dap-btn')).display}});
+        if(!sn||!sn.txt||!/Approval dokumen\s*2/.test(sn.txt)) errs.push('menu Approval dokumen tidak ada di sidebar: '+JSON.stringify(sn));
+        else { const i=sn.bs.indexOf('dap-btn'),j=Math.max(sn.bs.indexOf('pin-sl'),sn.bs.indexOf('aa-pin')); if(j>=0&&i!==j+1) errs.push('Approval dokumen tidak tepat di bawah PIN link salesperson: '+sn.bs.join(',')); if(sn.fab!=='none') errs.push('tombol mengambang masih tampil padahal ada sidebar'); } }
       else { await page.$eval('.dap-btn',b=>b.click()); await page.waitForTimeout(400); const x=await page.textContent('#dap-ov').catch(()=>''); if(!/Tidak ada dokumen/.test(x||'')) errs.push('daftar approval tidak terbuka');
         const rb=await page.$('[data-t="riwayat"]'); if(!rb) errs.push('tab Riwayat (admin) tidak ada'); else {
           await rb.click(); await page.waitForTimeout(300); const t=await page.textContent('#dap-list').catch(()=>'');

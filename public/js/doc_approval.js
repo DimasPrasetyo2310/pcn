@@ -14,6 +14,7 @@ const ST={menunggu:['Menunggu','am'],disetujui:['Disetujui','gd'],ditolak:['Dito
 async function rpc(fn,args){try{const {data,error}=await SB.rpc(fn,args||{});if(error)return {ok:false,err:error.message};return data}catch(e){return {ok:false,err:String(e&&e.message||e)}}}
 let TAB='menunggu', YM='', ARCH=new Set(), ADMIN=false, HYM='';
 const css=`.dap-btn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:80;border:0;border-radius:99px;background:#0f2547;color:#fff;font:700 14px/1 var(--font-ui,system-ui,sans-serif);padding:12px 16px;box-shadow:0 10px 24px -8px rgba(0,0,0,.45);cursor:pointer}
+.has-sidenav .dap-btn{display:none} /* di sidebar: menu Admin, di bawah PIN link salesperson */
 .dap-btn b{display:inline-block;min-width:22px;padding:3px 6px;margin-left:6px;border-radius:99px;background:#f5b400;color:#111;font-size:12px}
 .dap-ov{position:fixed;inset:0;z-index:2200;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:12px}
 .dap-box{background:#fff;color:#16202e;border-radius:14px;width:100%;max-width:1000px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;font:14px/1.45 var(--font-ui,system-ui,sans-serif)}
@@ -31,7 +32,7 @@ async function init(){
   const ok=await rpc('is_doc_approver'); if(ok!==true) return;
   ADMIN=(await rpc('app_role'))==='admin'; // tab Riwayat khusus admin (server juga menolak selain admin)
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-  btn=document.createElement('button');btn.type='button';btn.className='dap-btn no-shot';btn.textContent='Approval dokumen';btn.addEventListener('click',open);document.body.appendChild(btn);
+  btn=document.createElement('button');btn.type='button';btn.id='dap-btn';btn.className='dap-btn no-shot';btn.textContent='Approval dokumen';btn.addEventListener('click',open);document.body.appendChild(btn);
   count();setInterval(()=>{if(!document.hidden)count()},60000);
 }
 async function count(){const n=await rpc('doc_pending_count');if(!btn)return;btn.innerHTML='Approval dokumen'+(+n>0?'<b>'+(+n)+'</b>':'')}

@@ -13,6 +13,7 @@
     ['pin-adm','Atur PIN tim','<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M12 15v2"/>'],
     ['aa-akun','Akun & password tim','<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14 9l2 2"/>'],
     ['aa-pin','PIN link salesperson','<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'],
+    ['dap-btn','Approval dokumen','<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>'],
     ['pin-chg','Ganti PIN saya','<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>']];
   const SHORT={'Peringkat penjualan':'Peringkat','Penjualan Mitra10 Proteksi':'Mitra10 Proteksi','Summary pencapaian per MPP':'Summary MPP','Summary MTD salesperson':'Summary MTD',
     'Tampilan salesperson (validasi)':'Validasi TL / MOD','Task Order Movement harian':'Order Movement','Detail per salesperson':'Detail salesperson','Salesperson di bawah 60% (MTD)':'Di bawah 60%','Target vs actual · MITRA10 Percetakan Negara':'Target vs actual','Pencapaian per Source Type Name':'Per Source Type','Pencapaian per Master Type Brand':'Per Master Brand','Daily Report Closing Region 1':'Closing Region 1'};
