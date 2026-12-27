@@ -462,10 +462,12 @@ function ckItems(){
   const Dm=new Map(DATA.D.map(r=>[r.d,r])), cs=new Map(); DATA.C.forEach(c=>cs.set(c[0],(cs.get(c[0])||0)+c[2]));
   const lyc=new Set(); LYC.forEach((v,k)=>lyc.add(k.slice(0,10)));
   const out=[], mk=(id,title,file,bad,warn,okTxt,badTxt,lines,tpl)=>out.push({id,title,file,state:bad.length?'bad':(warn&&warn.length?'warn':'ok'),summary:bad.length?badTxt:(warn&&warn.length?warn[0]:okTxt),lines,tpl});
-  const miss=exp.filter(d=>!Dm.has(d));
+  // shortcut: hanya 1 Januari (libur nasional, toko tutup); tambahkan tanggal lain di sini bila toko juga tutup
+  const tutup=d=>String(d).slice(5,10)==='01-01', tt=exp.filter(tutup), ttNote=tt.length?dlist(tt)+': libur nasional, toko tutup (tidak perlu data).':'';
+  const miss=exp.filter(d=>!Dm.has(d)&&!tutup(d));
   mk('nav','Report Compare FFC dan NAV (harian)','File: Report Compare FFC And Nav',miss,null,'Lengkap sampai '+dlab(P.ref),miss.length+' tanggal belum ada',
-    [miss.length?'Belum ada: '+dlist(miss):'Semua tanggal 1 sampai '+dlab(P.ref)+' sudah ada.','Isi: transaksi (invoice) dari kolom NAV, traffic masuk dan keluar. Kolom FFC diabaikan.'].filter(Boolean),['nav']);
-  const dm=[],inc=[]; exp.forEach(d=>{const r=Dm.get(d);if(!r)return;if(!cs.has(d))dm.push(d);});
+    [miss.length?'Belum ada: '+dlist(miss):'Semua tanggal 1 sampai '+dlab(P.ref)+' sudah ada.',ttNote,'Isi: transaksi (invoice) dari kolom NAV, traffic masuk dan keluar. Kolom FFC diabaikan.'].filter(Boolean),['nav']);
+  const dm=[],inc=[]; exp.forEach(d=>{const r=Dm.get(d);if(!r||tutup(d))return;if(!cs.has(d))dm.push(d);});
   const bad2=dm.concat(inc);
   mk('detail','Sales Detail Report (per transaksi)','File: Sales Detail Report (kolom Receipt Date)',bad2,null,'Lengkap',bad2.length+' tanggal belum ada atau belum lengkap',
     [dm.length?'Belum ada: '+dlist(dm):'',inc.length?'Total lebih kecil dari NAV (laporan ditarik sebelum hari selesai): '+inc.slice(0,12).join(', '):'',!bad2.length?'Semua tanggal ada dan totalnya sesuai NAV.':'','Isi: sales per kategori, master brand, item, source type, master type brand, dan qty. Tarik setelah hari selesai.'].filter(Boolean),['detail']);
@@ -478,9 +480,9 @@ function ckItems(){
   const mk2=all.filter(d=>!KB.has(d));
   mk('kpi','Budget traffic, invoice, basket size, dan Protection BCA','File: budget traffic dan invoice (kolom Tanggal, Traffic, Invoice, Effective Traffic, Basket Size, Mitra10 Proteksi)',mk2,null,'Lengkap '+dim+' hari',mk2.length+' tanggal belum ada',
     [mk2.length?'Belum ada: '+dlist(mk2):'Semua '+dim+' hari sudah ada.','Isi: target harian traffic, invoice, efektivitas, basket size, dan QTY Protection. Dipakai di kartu laporan WhatsApp dan Report Closing.'],['kpi']);
-  const ml=exp.filter(d=>{const l=lyDate(d);return !LYD.has(l)||!lyc.has(l)});
+  const ml=exp.filter(d=>{const l=lyDate(d);return !tutup(d)&&!tutup(l)&&(!LYD.has(l)||!lyc.has(l))});
   mk('ly','Data tahun lalu (pembanding LY)','File: Compare FFC and NAV dan Sales Detail tahun '+(P.y-1),ml,null,'Lengkap sampai '+dlab(P.ref),ml.length+' tanggal belum ada',
-    [ml.length?'Belum ada untuk tanggal: '+dlist(ml.map(d=>lyDate(d)))+' ('+(P.y-1)+')':'Pembanding tahun lalu lengkap.','Isi: file yang sama dengan nomor 1 dan 2, tetapi untuk tahun '+(P.y-1)+'.'],['nav','detail']);
+    [ml.length?'Belum ada untuk tanggal: '+dlist(ml.map(d=>lyDate(d)))+' ('+(P.y-1)+')':'Pembanding tahun lalu lengkap.',ttNote,'Isi: file yang sama dengan nomor 1 dan 2, tetapi untuk tahun '+(P.y-1)+'.'].filter(Boolean),['nav','detail']);
   return out;
 }
 const TPL={nav:'Compare FFC NAV',detail:'Sales Detail',budget:'Budget Bulanan',phasing:'Budget Harian',kpi:'Budget KPI'};
