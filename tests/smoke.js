@@ -43,6 +43,10 @@ const STUB=`(function(){
         const y=(fn,sn)=>{try{return __parseSheet({name:fn},rows,sn).year}catch(e){return 'ERR:'+e.message}};
         return [y('Template Breakdown Budget Year 2027 (1).xlsx','Budget Cat'),y('budget.xlsx','Budget 2026'),y('budget.xlsx','Budget Cat')]});
       if(r[0]!==2027) errs.push('tahun budget dari nama file salah: '+r[0]);
+      const cf=await page.evaluate(()=>{const ws={'!ref':'A1:F1',A1:{t:'s',v:'02/01/26 12:00 AM'},B1:{t:'s',v:'571736'},C1:{t:'s',v:'515077.48'},D1:{t:'s',v:'515.077,48'},E1:{t:'s',v:'TOOLS'},F1:{t:'s',v:'S10005-0000000192'}};
+        __csvFix({Sheets:{S:ws}});return ['A1','B1','C1','D1','E1','F1'].map(k=>ws[k].v)});
+      if(JSON.stringify(cf)!==JSON.stringify(['02/01/26 12:00 AM',571736,515077.48,515077.48,'TOOLS','S10005-0000000192'])) errs.push('CSV: angka/tanggal salah dibaca '+JSON.stringify(cf));
+      const acc=await page.getAttribute('#file','accept'); if(!/\.ods/.test(acc||'')||!/\.xlsb/.test(acc||'')||!/\.csv/.test(acc||'')) errs.push('upload belum menerima ods/xlsb/csv: '+acc);
       if(r[1]!==2026) errs.push('tahun budget dari nama sheet salah: '+r[1]);
       if(!/^ERR:tahun budget tidak terbaca/.test(String(r[2]))) errs.push('budget tanpa tahun harus ditolak: '+r[2]);
     }
