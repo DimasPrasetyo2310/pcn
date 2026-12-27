@@ -73,15 +73,18 @@ const STUB=`(function(){
         { // draf tertinggal: tidak boleh membuat dokumen baru sebelum draf diselesaikan/dihapus
           await page.evaluate(()=>localStorage.setItem('spdoc_draft_S10005-0000000001',JSON.stringify({kind:'SP',cust:{type:'PT',company:'PT Draf'},meta:{},items:[{name:'Cat',qty:1}]})));
           await page.$eval('#doc-back',b=>b.click()); await page.waitForTimeout(300);
-          if(!/PT Draf/.test(await page.textContent('#doc-drbox').catch(()=>''))) errs.push('kotak draf tidak tampil');
+          if(await page.$('#doc-drbox')) errs.push('kotak draf tidak boleh tampil sebelum tombol ditekan');
           const tip=await page.$('.spt-tip'); if(tip) await page.$eval('.spt-tip .skip',b=>b.click());
           await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(150);
           if(await page.$('#doc-items')) errs.push('dokumen baru bisa dibuat padahal ada draf');
-          if(!/Masih ada draf/.test(await page.textContent('#doc-msg').catch(()=>''))) errs.push('peringatan draf tidak muncul');
-          await page.$eval('#doc-drdel',b=>b.click()); if(!(await page.$('#doc-drbox'))) errs.push('draf terhapus tanpa konfirmasi');
+          if(!/PT Draf/.test(await page.textContent('.doc-pop').catch(()=>''))) errs.push('pop up draf tidak muncul');
+          { const st=await page.$eval('#doc-drbox',e=>getComputedStyle(e).transform); if(st!=='none') errs.push('pop up draf tampil miring: '+st); }
+          await page.$eval('#doc-drx',b=>b.click()); if(await page.$('.doc-pop')) errs.push('Batal tidak menutup pop up');
+          await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(100);
+          await page.$eval('#doc-drdel',b=>b.click()); if(!(await page.$('.doc-pop'))) errs.push('draf terhapus tanpa konfirmasi');
           await page.$eval('#doc-drdel',b=>b.click()); await page.waitForTimeout(300);
-          if(await page.$('#doc-drbox')) errs.push('draf tidak terhapus');
-          await page.$eval('#doc-newsp',b=>b.click()); await page.waitForTimeout(300); if(!(await page.$('#doc-items'))) errs.push('setelah draf dihapus, dokumen baru tidak bisa dibuat');
+          if(await page.$('.doc-pop')||!(await page.$('#doc-items'))) errs.push('setelah hapus draf, formulir baru tidak terbuka');
+          if(await page.evaluate(()=>localStorage.getItem('spdoc_draft_S10005-0000000001')&&JSON.parse(localStorage.getItem('spdoc_draft_S10005-0000000001')).cust.company==='PT Draf')) errs.push('draf lama tidak terhapus');
         }
         { const o=await page.evaluate(()=>{const c=document.getElementById('doc-card'),s=document.querySelector('#view .stats');return !!(c&&s&&(c.compareDocumentPosition(s)&Node.DOCUMENT_POSITION_FOLLOWING))}); if(!o) errs.push('kartu surat penawaran tidak di atas achievement'); }
         // cetak dokumen: hanya dokumen yang terlihat saat mode cetak
