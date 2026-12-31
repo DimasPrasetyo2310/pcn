@@ -1800,11 +1800,13 @@ function ckItems(){
   const P=ckPeriod('ck'), z=n=>String(n).padStart(2,'0'), ym=P.y+'-'+z(P.m), exp=[]; for(let i=1;i<=P.day;i++) exp.push(ym+'-'+z(i));
   const sd=new Set((SCH&&SCH.dates)||[]), hasS=!!(SCH&&SCH.people&&SCH.people.length);
   const out=[], mk=(id,title,file,bad,warn,okTxt,badTxt,lines,tpl)=>out.push({id,title,file,state:bad.length?'bad':(warn&&warn.length?'warn':'ok'),summary:bad.length?badTxt:(warn&&warn.length?warn[0]:okTxt),lines:lines.filter(Boolean),tpl});
-  const miss=exp.filter(d=>!days[d]);
-  const nojam=exp.filter(d=>days[d]&&!(days[d].hours&&days[d].hours.length));
+  // shortcut: hanya 1 Januari (libur nasional, toko tutup) yang tidak butuh data penjualan; jadwal tetap wajib
+  const expS=exp.filter(d=>d.slice(5)!=='01-01');
+  const miss=expS.filter(d=>!days[d]);
+  const nojam=expS.filter(d=>days[d]&&!(days[d].hours&&days[d].hours.length));
   mk('sales','Sales Detail Report (per transaksi)','File: Sales Detail Report (kolom Receipt Date)',miss,nojam.length?[nojam.length+' hari belum ada rincian jam transaksi']:null,'Lengkap sampai '+ckLab(P.ref),miss.length+' tanggal belum ada',
     [miss.length?'Belum ada: '+ckDates(miss):'Semua tanggal 1 sampai '+ckLab(P.ref)+' sudah ada.',nojam.length?'Belum ada rincian jam: '+ckDates(nojam):'','Isi: penjualan exclude PPN per salesperson, struk, dan jam transaksi. Tarik setelah hari selesai.'],['sales']);
-  const old=(f)=>exp.filter(d=>days[d]&&!f(days[d]));
+  const old=(f)=>expS.filter(d=>days[d]&&!f(days[d]));
   const mbOk=x=>!!(x.mb&&Object.keys(x.mb).length)&&Array.isArray(x.prot), itOk=x=>(x.people||[]).some(p=>Array.isArray(p.it)&&p.it.length);
   const mbOld=old(mbOk), mbBad=miss.concat(mbOld).sort();
   mk('mb','Master brand dan Mitra10 Proteksi (BCA)','File: Sales Detail Report (kolom Master Brand dan Item)',mbBad,null,'Lengkap sampai '+ckLab(P.ref),mbBad.length+' tanggal belum ada atau perlu unggah ulang',
