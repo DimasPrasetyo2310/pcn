@@ -1412,6 +1412,10 @@ document.addEventListener('click',ev=>{ const t=ev.target.closest&&ev.target.clo
   if(t.dataset.mvf) mvPop(null,t.dataset.mvf); else mvPop(null,'sp',t.dataset.mvz); });
 document.addEventListener('keydown',ev=>{ if(ev.key!=='Enter') return; const t=ev.target.closest&&ev.target.closest('#mv-body [data-mvf], #mv-body tr[data-mvz], #kpop-body tr[data-mvsp]'); if(!t||!MV.data) return; if(t.dataset.mvsp){ MVP={who:t.dataset.mvsp,f:'all',zone:MVP.zone}; mvPopDraw(); } else if(t.dataset.mvf) mvPop(null,t.dataset.mvf); else mvPop(null,'sp',t.dataset.mvz); });
 document.addEventListener('change',ev=>{ if(ev.target&&ev.target.id==='mv-date'){ MV.d=ev.target.value; mvRender(); } });
+// Print screen Monitoring private brand: huruf diperbesar & lebar tetap agar jelas dibaca di WhatsApp
+document.addEventListener('click',async ev=>{ const b=ev.target.closest&&ev.target.closest('#pbm-shot'); if(!b||!window.DomShot) return;
+  const c=$('pbm-card'), ym=(dates[dates.length-1]||'').slice(0,7); c.classList.add('shot-big');
+  try{ await DomShot(c,'monitoring-private-brand-'+ym+'.png',{btn:b,scale:3}); } finally{ c.classList.remove('shot-big'); } });
 document.addEventListener('click',ev=>{ const b=ev.target.closest&&ev.target.closest('#mv-shot,#kpop-shot,#pop-shot,#sp-shot'); if(!b||!window.DomShot) return;
   const dt=(MV&&MV.d)||''; let el,nm;
   if(b.id==='sp-shot'){ el=$('sp-card'); nm='validasi-salesperson'+(spDate?'-'+spDate:''); }
