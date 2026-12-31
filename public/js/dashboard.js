@@ -993,7 +993,7 @@ document.addEventListener('click',async e=>{ const t=e.target; if(!t||!t.closest
 async function mpbOpen(mo){
   const ms=mpbMonths(); if(!ms.length){ kShow('Daftar MPP & budget',[],'<p class="note" style="padding:14px 4px">Belum ada jadwal.</p>'); return; }
   if(!mo){ mo=ms.slice().reverse().find(m=>{ const c=(()=>{ const idx=[]; SCH.dates.forEach((d,i)=>{ if(d.slice(0,7)===m) idx.push(i); }); return SCH.people.some(e=>idx.some(i=>String((e.c||[])[i]||'').trim()!=='')); })(); return c; })||ms[ms.length-1]; }
-  MPB.mo=mo; MPB.bud={};
+  MPB.mo=mo; MPB.bud={}; MPB.pb=await pbZone(mo);
   try{ const {data}=await SB.from('zone_budget').select('zona,budget').eq('store_code',D.code).eq('month',mo); (data||[]).forEach(r=>{ MPB.bud[r.zona]=+r.budget; }); }catch(e){}
   // Zona yang belum diisi: ambil otomatis dari file budget tahunan (store_budget_monthly, per category)
   MPB.auto=[];
@@ -1005,6 +1005,38 @@ async function mpbOpen(mo){
   }
   mpbDraw();
 }
+/* ---------- Target Private Brand (server: pb_zone) ---------- */
+const PBZ={};
+async function pbZone(ym){ let tim=null; try{ tim=TIM; }catch(e){ return null; } if(tim||!SB||!ym) return null; // link tim (tanpa login) tidak bisa membaca target PB if(PBZ[ym]!==undefined) return PBZ[ym];
+  try{ const {data}=await SB.rpc('pb_zone',{p_store:D.code,p_ym:ym}); PBZ[ym]=data&&data.ok?data:null; }catch(e){ PBZ[ym]=null; } return PBZ[ym]; }
+const pbKind=e=>{ const x=MPB.pb&&MPB.pb.excl||{}; if(x[e.id]!=null) return 'Exclusive'; return String(e.brand||'').toUpperCase()==='PRIVATE BRAND'?'PB':'Eksternal'; };
+const pbTag=e=>{ const k=pbKind(e); return k==='Eksternal'?'':' <small class="pbtag'+(k==='PB'?'':' ex')+'">'+k+'</small>'; };
+function pbCells(z,rpz){ const Z=MPB.pb&&MPB.pb.zones||{};
+  if(!z){ const zs=Object.values(Z); const s=k=>zs.reduce((a,v)=>a+((v[k]||[]).length),0), t=zs.reduce((a,v)=>a+(+v.target||0),0);
+    return '<td class="num rt">'+(zs.length?s('div'):'')+'</td><td class="num rt">'+(zs.length?s('follow')+s('mark'):'')+'</td><td class="num rt">'+(t?rpz(t):'')+'</td><td class="zx"></td>'; }
+  const v=Z[z]; if(!v) return '<td class="num rt mut">–</td><td class="num rt mut">–</td><td class="num rt mut">–</td><td class="num rt mut">–</td>';
+  const ex=(v.follow||[]).length+(v.mark||[]).length;
+  return '<td class="num rt"><button type="button" class="lnk" data-pbn="'+esc(z)+'" data-k="div">'+(v.div||[]).length+'</button></td><td class="num rt"><button type="button" class="lnk" data-pbn="'+esc(z)+'" data-k="ex">'+ex+'</button></td><td class="num rt">'+rpz(v.target)+'</td><td class="num rt"><b>'+(v.pd?rpz(v.pd):'–')+'</b></td>'; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pbn]'); if(!b) return; const v=(MPB.pb&&MPB.pb.zones||{})[b.dataset.pbn]; const el=$('mpb-pbn'); if(!v||!el) return;
+  const nm=a=>(a||[]).map(x=>x.name+(x.days!=null?' ('+x.days+' hari kerja)':'')).join(', ')||'–';
+  el.hidden=false; el.textContent=b.dataset.pbn+' · '+(b.dataset.k==='div'?'PB pembagi: '+nm(v.div):'Exclusive ikut target: '+nm(v.follow)+' · Penanda saja (tanpa target): '+nm(v.mark)); });
+async function renderPbMon(){
+  const card=$('pbm-card'); if(!card) return; const ym=(dates[dates.length-1]||'').slice(0,7), d=await pbZone(ym), Z=d&&d.zones;
+  card.hidden=!Z; if(!Z) return;
+  const last=dates[dates.length-1], ds=dates.filter(x=>x.slice(0,7)===ym), fmo=MONFULL[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
+  const act=(id,cats)=>ds.reduce((a,dd)=>{ const q=(days[dd]&&days[dd].people||[]).find(x=>x.id===id), o=q&&q.pbc||{}; return a+Object.keys(o).reduce((s,k)=>s+(cats.has(String(k).toUpperCase())?+o[k]||0:0),0); },0);
+  let body='', T=[0,0,0];
+  Object.keys(Z).sort().forEach(z=>{ const v=Z[z], cats=new Set((v.cats||[]).map(c=>String(c).toUpperCase())); let zt=0,za=0,zi=0;
+    const ppl=(v.div||[]).map(x=>[x,'PB']).concat((v.follow||[]).map(x=>[x,'Exclusive']));
+    const rows=ppl.map(([x,k])=>{ const tg=v.days>0?Math.round(v.target*x.days/v.days):0, a=act(x.id,cats), p=tg>0?a/tg*100:null, ins=p!=null&&p>100?a*v.rate:0; zt+=tg; za+=a; zi+=ins;
+      return '<tr><td>'+esc(x.name)+' <small class="pbtag'+(k==='PB'?'':' ex')+'">'+k+'</small></td><td class="num rt">'+x.days+'</td><td class="num rt">'+rp(tg)+'</td><td class="num rt">'+rp(a)+'</td><td class="num rt"><b class="'+(p==null?'':p>100?'ok':p>=80?'am':'bd')+'">'+(p==null?'–':p.toFixed(1).replace('.',',')+'%')+'</b></td><td class="num rt">'+(ins?rp(ins):'–')+'</td></tr>'; }).join('');
+    T[0]+=zt;T[1]+=za;T[2]+=zi;
+    body+='<tr class="zhd"><td colspan="6"><b>'+esc(z)+'</b> <small class="mut">'+[...cats].map(c=>title(c)).join(', ')+' · insentif '+String(v.rate*100).replace('.',',')+'% di atas 100%</small></td></tr>'+rows
+      +'<tr class="tot"><td>Total '+esc(z)+'</td><td></td><td class="num rt">'+rp(zt)+'</td><td class="num rt">'+rp(za)+'</td><td class="num rt">'+(zt?(za/zt*100).toFixed(1).replace('.',',')+'%':'–')+'</td><td class="num rt">'+(zi?rp(zi):'–')+'</td></tr>'; });
+  $('pbm-sub').textContent=fmo+' · data s.d. '+fd(last,{day:'numeric',month:'short',year:'numeric'})+' · target = target zona ÷ hari kerja sales PB pembagi × hari kerja sendiri (OFF, RO, CT, MT tidak dihitung)';
+  $('pbm-body').innerHTML='<table class="pbm-t"><thead><tr><th>Salesperson</th><th class="rt">Hari kerja</th><th class="rt">Target bulan</th><th class="rt">Pencapaian MTD</th><th class="rt">%</th><th class="rt">Insentif</th></tr></thead><tbody>'+body
+    +'<tr class="tot"><td><b>Total private brand</b></td><td></td><td class="num rt"><b>'+rp(T[0])+'</b></td><td class="num rt"><b>'+rp(T[1])+'</b></td><td class="num rt"><b>'+(T[0]?(T[1]/T[0]*100).toFixed(1).replace('.',',')+'%':'–')+'</b></td><td class="num rt"><b>'+(T[2]?rp(T[2]):'–')+'</b></td></tr></tbody></table>';
+}
 function mpbDraw(){
   const mo=MPB.mo, ms=mpbMonths(), C=mpbCalc(mo), mlab=m=>MONFULL[+m.slice(5,7)-1]+' '+m.slice(0,4);
   const tb=C.zs.reduce((a,z)=>a+C.Z[z].b,0);
@@ -1013,10 +1045,10 @@ function mpbDraw(){
     +'<button type="button" class="btn sm" id="mpb-save">Simpan budget zona</button><button type="button" class="btn sm" id="mpb-tpl">Unduh template jadwal &amp; target</button><button type="button" class="btn sm" id="mpb-xlsx">Unduh daftar (Excel)</button><span class="note" id="mpb-msg"></span></div>'
     +'<p class="note"><b>Template jadwal &amp; target</b> berisi jadwal dari unggahan terakhir TL tiap zona dan Target/Month + Target/Day hasil hitungan di bawah. Salesperson yang sudah tidak ada di jadwal TL tidak dimasukkan; salesperson baru dari TL ikut masuk. Setelah dicek, unggah lewat Checklist database bulan '+esc(mlab(mo))+' agar menjadi target resmi.</p>'
     +'<p class="note">Budget per salesperson = budget zona ÷ MPP zona ÷ 30 hari. MPP = salesperson yang sudah ada di jadwal '+esc(mlab(mo))+' (diunggah TL zonasi). Isi budget zona lalu tekan Simpan.</p>'+((MPB.auto&&MPB.auto.length)?'<p class="note" style="color:#a86a00">Budget '+esc(MPB.auto.join(', '))+' diambil otomatis dari file budget tahunan (per category). Tekan Simpan budget zona untuk menyimpannya.</p>':'')
-    +'</div><div class="sc"><table class="mpb-z"><thead><tr><th>Zonasi</th><th class="rt">Budget zona (Rp)</th><th class="rt">MPP</th><th class="rt">Budget per orang per bulan</th><th class="rt">Budget per orang per hari</th></tr></thead><tbody>'
-    +C.zs.map(z=>{ const x=C.Z[z]; return '<tr><td class="zn">'+esc(z)+(x.mpp?(x.at?' <small class="mut">TL '+esc(x.at)+'</small>':''):' <small style="color:#b4271c">jadwal TL belum diunggah</small>')+'</td><td class="rt zb" data-l="Budget zona (Rp)"><input class="mpb-in" data-z="'+esc(z)+'" inputmode="numeric" value="'+(x.b?Math.round(x.b).toLocaleString('id-ID'):'')+'" placeholder="0"></td><td class="num rt zm" data-l="MPP">'+x.mpp+'</td><td class="num rt zp" data-l="Per orang/bulan">'+(x.pm?rpz(x.pm):'–')+'</td><td class="num rt zh" data-l="Per orang/hari"><b>'+(x.pd?rpz(x.pd):'–')+'</b></td></tr>'; }).join('')
-    +'<tr class="tot"><td class="zn">Total</td><td class="num rt zb" data-l="Budget zona (Rp)">'+rpz(tb)+'</td><td class="num rt zm" data-l="MPP">'+C.mpp+'</td><td class="zx"></td><td class="zx"></td></tr></tbody></table></div>';
-  const rows=C.rows.map((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; return '<tr'+(x.has?'':' style="opacity:.55'+(x.st==='out'?';text-decoration:line-through':'')+'"')+'><td class="num mut">'+(i+1)+'</td><td>'+esc(e.id)+'</td><td>'+esc(e.name)+'</td><td>'+esc(e.zona||'–')+'</td><td>'+esc(e.brand?title(e.brand):'–')+'</td><td>'+esc(e.cat?title(e.cat):'–')+'</td>'
+    +'</div><div class="sc"><table class="mpb-z"><thead><tr><th>Zonasi</th><th class="rt">Budget zona (Rp)</th><th class="rt">MPP</th><th class="rt">Budget per orang per bulan</th><th class="rt">Budget per orang per hari</th><th class="rt" title="Sales PRIVATE BRAND yang ikut membagi target PB">PB</th><th class="rt" title="Ikut target PB zona tanpa membagi / penanda">Exclusive</th><th class="rt">Target PB zona</th><th class="rt">Target PB / hari kerja</th></tr></thead><tbody>'
+    +C.zs.map(z=>{ const x=C.Z[z]; return '<tr><td class="zn">'+esc(z)+(x.mpp?(x.at?' <small class="mut">TL '+esc(x.at)+'</small>':''):' <small style="color:#b4271c">jadwal TL belum diunggah</small>')+'</td><td class="rt zb" data-l="Budget zona (Rp)"><input class="mpb-in" data-z="'+esc(z)+'" inputmode="numeric" value="'+(x.b?Math.round(x.b).toLocaleString('id-ID'):'')+'" placeholder="0"></td><td class="num rt zm" data-l="MPP">'+x.mpp+'</td><td class="num rt zp" data-l="Per orang/bulan">'+(x.pm?rpz(x.pm):'–')+'</td><td class="num rt zh" data-l="Per orang/hari"><b>'+(x.pd?rpz(x.pd):'–')+'</b></td>'+pbCells(z,rpz)+'</tr>'; }).join('')
+    +'<tr class="tot"><td class="zn">Total</td><td class="num rt zb" data-l="Budget zona (Rp)">'+rpz(tb)+'</td><td class="num rt zm" data-l="MPP">'+C.mpp+'</td><td class="zx"></td><td class="zx"></td>'+pbCells(null,rpz)+'</tr></tbody></table></div><p class="note" id="mpb-pbn" data-noshot hidden></p>';
+  const rows=C.rows.map((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; return '<tr'+(x.has?'':' style="opacity:.55'+(x.st==='out'?';text-decoration:line-through':'')+'"')+'><td class="num mut">'+(i+1)+'</td><td>'+esc(e.id)+'</td><td>'+esc(e.name)+'</td><td>'+esc(e.zona||'–')+'</td><td>'+esc(e.brand?title(e.brand):'–')+pbTag(e)+'</td><td>'+esc(e.cat?title(e.cat):'–')+'</td>'
     +'<td class="num rt">'+(x.has&&z.pm?rp(z.pm):x.has?'–':x.st==='out'?'<small style="text-decoration:none;display:inline-block">tidak ada di jadwal TL</small>':'<small>jadwal zona belum diunggah</small>')+'</td><td class="num rt"><b>'+(x.has&&z.pd?rp(z.pd):'–')+'</b></td><td class="num rt mut">'+(e.tpd?rp(e.tpd):'–')+'</td></tr>'; }).join('');
   const cards=C.rows.map((x,i)=>{ const e=x.e, z=C.Z[e.zona]||{}; const bm=x.has&&z.pm?rp(z.pm):x.has?'–':x.st==='out'?'tidak ada di jadwal TL':'jadwal zona belum diunggah';
     return '<div class="mc'+(x.has?'':' dim')+(x.st==='out'?' out':'')+'"><div class="mc1"><b>'+(i+1)+'. '+esc(e.name)+'</b><span>'+esc(e.zona||'–')+'</span></div><div class="mc2">'+esc(e.id)+' · '+esc(e.brand?title(e.brand):'–')+' · '+esc(e.cat?title(e.cat):'–')+'</div>'
@@ -1399,7 +1431,7 @@ function renderMonths(){
     return '<button type="button" class="chip2 mon" data-mon="'+ym+'" aria-pressed="'+on+'" title="'+(r[2]?'Database '+MONFULL[+ym.slice(5,7)-1]+' '+ym.slice(0,4):'Baru ada jadwal & target, belum ada data penjualan')+'">'+MONFULL[+ym.slice(5,7)-1]+(r[2]?'':' (jadwal)')+'</button>'; }).join('');
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#mon-chips [data-mon]'); if(!b) return; const r=monthRange(b.dataset.mon); if(!r) return; if(r[2]) setRange(r[0],r[1]); else { dF.value=r[0]; dT.value=r[1]; aggregate(r[0],r[1]); all(); } });
-function all(){ renderMonths(); renderSub(); renderKPI(); renderRank(); renderProt(); renderTopBrand(); renderMPP(); renderMtd(); renderSP(); mvRender(); renderTable(); renderLow(); renderFoot(); }
+function all(){ renderMonths(); renderSub(); renderKPI(); renderRank(); renderProt(); renderTopBrand(); renderMPP(); renderMtd(); renderSP(); mvRender(); renderTable(); renderLow(); renderFoot(); renderPbMon(); }
 document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',()=>{ S.role=b.dataset.role; document.querySelectorAll('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x===b)); all(); }));
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{ S.m=b.dataset.m; document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b)); renderRank(); }));
 $('topn').addEventListener('change',e=>{ S.topn=parseInt(e.target.value,10); renderRank(); });

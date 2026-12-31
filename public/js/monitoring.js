@@ -323,6 +323,24 @@ function parseSheet(f,sh,sn){
   const yr=(String(sn).match(/20\d\d/)||String(f.name).match(/20\d\d/)||[''])[0];
   const MI=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], ALT={MEI:'MAY',AGU:'AUG',AGS:'AUG',OKT:'OCT',DES:'DEC'};
   const mon=v=>{const k=String(v==null?'':v).trim().toUpperCase().slice(0,3);return MI.indexOf(ALT[k]||k)};
+  // Target Private Brand: Item Category | ZONASI | (cont%) | JAN..DEC. Tahun dari judul kolom (mis. "TOTAL 2027"), lalu nama sheet/file
+  h=rows.findIndex(r=>r&&/^item category$/i.test(String(r[0]||'').trim())&&/^zonasi$/i.test(String(r[1]||'').trim()));
+  if(h>=0){
+    const hd=rows[h], j0=hd.findIndex(c=>mon(c)===0), y=(hd.map(String).join(' ').match(/20\d\d/)||[yr])[0], out=[];
+    if(j0<0) throw new Error('kolom JAN tidak ditemukan di target private brand');
+    if(!y) throw new Error('tahun target private brand tidak terbaca. Tulis tahunnya di judul kolom, misalnya "TOTAL 2027"');
+    rows.slice(h+1).forEach(r=>{const cat=String(r&&r[0]||'').trim().toUpperCase(), z=String(r&&r[1]||'').trim().toUpperCase();if(!cat||/TOTAL|JUMLAH/.test(cat)||!/^ZONA\s*\d/.test(z))return;
+      for(let m=0;m<12;m++){const v=r[j0+m];if(typeof v==='number'&&v>=0)out.push({ym:y+'-'+String(m+1).padStart(2,'0'),cat,zona:z.replace(/\s+/g,' '),target:Math.round(v)})}});
+    if(!out.length) throw new Error('tidak ada angka target private brand yang terbaca');
+    return {kind:'pbtarget',name:src,rows:out,year:+y};
+  }
+  // Sheet EXCLUSIVE (opsional, menyertai target PB): ID sales | Nama | Zona | Target PB (YA = ikut target tanpa membagi, TIDAK = penanda saja)
+  if(/exclusive/i.test(String(sn))){
+    const hx=rows.findIndex(r=>r&&r.some(c=>/^(salesperson )?id/i.test(String(c||'').trim())));
+    if(hx>=0){ const hd=rows[hx].map(c=>String(c||'').trim().toLowerCase()), ii=hd.findIndex(c=>/^(salesperson )?id/.test(c)), inm=hd.findIndex(c=>/nama|name/.test(c)), iz=hd.findIndex(c=>/zona/.test(c)), it=hd.findIndex(c=>/target/.test(c));
+      const out=rows.slice(hx+1).filter(r=>r&&/^S\d{5}-\d{10}$/i.test(String(r[ii]||'').trim())).map(r=>({id:String(r[ii]).trim().toUpperCase(),name:inm>=0?String(r[inm]||'').trim():'',zona:iz>=0?String(r[iz]||'').trim().toUpperCase():'',follow:it<0||!/^(tidak|no|n|0)$/i.test(String(r[it]||'').trim())}));
+      return {kind:'pbexcl',name:src,rows:out}; }
+  }
   // Budget bulanan: Category | (TAHUN) | JAN..DEC. Kolom TAHUN (bila ada) diutamakan, lalu nama sheet, lalu nama file
   h=rows.findIndex(r=>r&&String(r[0]||'').trim().toLowerCase()==='category'&&(mon(r[1])===0||(/^tahun|^year/i.test(String(r[1]||'').trim())&&mon(r[2])===0)));
   if(h>=0){
@@ -632,6 +650,13 @@ async function doUpload(files){
         await upsertChunks('store_pareto_member',r.rows,'store_code,member_no');
         const {error:e1}=await SB.from('store_pareto_member').delete().eq('store_code',STORE).lt('uploaded_at',stamp);if(e1)throw e1;
         parts.push('Database member pareto: '+nf.format(r.rows.length)+' member (daftar lama diganti)');PARC.clear()}
+      else if(r.kind==='pbexcl'){ if(!ok.some(x=>x.kind==='pbtarget')) bad.push(r.name+': sheet EXCLUSIVE hanya disimpan bersama sheet target private brand'); }
+      else if(r.kind==='pbtarget'){
+        const ex=ok.find(x=>x.kind==='pbexcl'), tot=r.rows.reduce((a,x)=>a+x.target,0);
+        if(!confirm('Target Private Brand tahun '+r.year+' (total Rp '+nf.format(tot)+') akan MENGGANTI target PB tahun itu yang sudah tersimpan.'+(ex?'\nDaftar exclusive juga diganti ('+ex.rows.length+' orang).':'')+'\nFile: '+r.name+'\n\nLanjutkan?')){bad.push('Dibatalkan: '+r.name);continue}
+        const {data,error}=await SB.rpc('pb_target_save',{p_store:STORE,p_rows:r.rows,p_excl:ex?ex.rows:null,p_source:r.name});
+        if(error)throw error; if(!data||!data.ok)throw new Error(data&&data.err==='role'?'hanya admin yang bisa menyimpan target private brand':'target private brand tidak tersimpan');
+        parts.push('Target Private Brand '+r.year+': '+nf.format(data.rows)+' baris'+(ex?' · exclusive '+ex.rows.length+' orang':'')); }
       else if(r.kind==='budget'){
         const chg=(r.years||[r.year]).map(y=>[y,[...BM].filter(([k])=>+k.split('|')[0]===+y).reduce((a,[,v])=>a+v,0),r.rows.filter(x=>x.year===+y).reduce((a,x)=>a+x.budget,0)]).filter(([,o,n])=>o&&Math.abs(o-n)>1);
         if(chg.length&&!confirm(chg.map(([y,o,n])=>'Budget tahun '+y+' sudah ada (total Rp '+nf.format(o)+'), akan DIGANTI menjadi Rp '+nf.format(n)+'.').join('\n')+'\nFile: '+r.name+'\n\nPastikan kolom TAHUN benar. Lanjutkan?')){bad.push('Dibatalkan: '+r.name+' (budget '+r.year+' tidak diganti)');continue}

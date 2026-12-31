@@ -49,6 +49,11 @@ const STUB=`(function(){
         let tr; try{const o=__parseSheet({name:'budget-2025.xlsx'},t,'Budget Cat');tr=[o.year,o.rows.length,o.rows[0].year,o.rows[0].month,o.rows[0].budget,o.rows[2].year,o.rows[2].budget].join('|')}catch(e){tr='ERR:'+e.message}
         return [y('Template Breakdown Budget Year 2027 (1).xlsx','Budget Cat'),y('budget.xlsx','Budget 2026'),y('budget.xlsx','Budget Cat'),tr]});
       if(r[3]!=='2026, 2027|4|2027|1|100|2026|5') errs.push('budget dengan kolom TAHUN salah dibaca: '+r[3]);
+      const pb=await page.evaluate(()=>{const t=[['BUDGET PRIVATE BRAND '],['Item Category','ZONASI','cont% 2027','JAN','FEB'],['TOOLS','ZONA 5 ',0.05,143111580,134248032],['PAINT AND SUNDRIES','ZONA 5',0.03,66810720,0],[' TOTAL',null,1,1,1]];
+        const x=[['Salesperson ID','Nama','Zona','Target PB'],['S10005-0000000546','ABY HEATSAFE','ZONA 2','YA'],['S10005-0000000577','GATOT','ZONA 5','TIDAK']];
+        try{const a=__parseSheet({name:'TARGET_PRIVATE_BRAND_27.xlsx'},t,'Sheet1'),b=__parseSheet({name:'TARGET_PRIVATE_BRAND_27.xlsx'},x,'EXCLUSIVE');
+          return [a.kind,a.year,a.rows.length,a.rows[0].ym,a.rows[0].zona,a.rows[0].target,b.kind,b.rows.map(r=>r.follow).join(',')].join('|')}catch(e){return 'ERR:'+e.message}});
+      if(pb!=='pbtarget|2027|4|2027-01|ZONA 5|143111580|pbexcl|true,false') errs.push('file target private brand salah dibaca: '+pb);
       if(r[0]!==2027) errs.push('tahun budget dari nama file salah: '+r[0]);
       const cf=await page.evaluate(()=>{const ws={'!ref':'A1:F1',A1:{t:'s',v:'02/01/26 12:00 AM'},B1:{t:'s',v:'571736'},C1:{t:'s',v:'515077.48'},D1:{t:'s',v:'515.077,48'},E1:{t:'s',v:'TOOLS'},F1:{t:'s',v:'S10005-0000000192'}};
         __csvFix({Sheets:{S:ws}});return ['A1','B1','C1','D1','E1','F1'].map(k=>ws[k].v)});
@@ -74,6 +79,15 @@ const STUB=`(function(){
         await page.$eval('#dap-x',b=>b.click()); }
     }
     if(pg==='salesperson.html'){ // menu Penawaran & Proforma: kartu muncul setelah sesi, popup terbuka, daftar kosong
+      { // kartu Target Private Brand: hanya bila server mengirim pbt; pencapaian = penjualan PB di kategori zona; insentif hanya di atas 100%
+        const r=await page.evaluate(()=>{const byD={'2027-01-02':{pbc:{'BATHROOM':60000000,'TOOLS':999}},'2027-01-03':{pbc:{'PLUMBING':45000000}}};
+          const R=x=>{__pbtRender({pbt:x},byD,'2027-01-03','2027-01');const c=document.getElementById('pbt-card');return [c.hidden,document.getElementById('pbt-a').textContent,document.getElementById('pbt-i').textContent,document.getElementById('pbt-p').textContent]};
+          const t={pd:3789109,days:25,target:94727725,cats:['BATHROOM','PLUMBING'],rate:0.005};
+          return [R(null),R({'2027-01':t}),R({'2027-01':Object.assign({},t,{target:120000000})})]});
+        if(!r[0][0]) errs.push('kartu target PB tampil untuk sales non-PB');
+        if(r[1][0]||!/105\.000\.000/.test(r[1][1])||!/525\.000/.test(r[1][2])) errs.push('kartu target PB (>100%) salah: '+JSON.stringify(r[1]));
+        if(!/^Rp 0$/.test(r[2][2])||!/87,5%/.test(r[2][3])) errs.push('kartu target PB (<100%) salah: '+JSON.stringify(r[2]));
+      }
       await page.evaluate(()=>window.dispatchEvent(new CustomEvent('sp:render',{detail:{key:'k',code:'c',id:'S10005-0000000001',name:'Tes'}})));
       if(!(await page.$('#doc-open'))) errs.push('tombol Penawaran & Proforma tidak ada');
       else { await page.$eval('#doc-open',b=>b.click()); await page.waitForTimeout(400);

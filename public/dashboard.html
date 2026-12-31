@@ -285,6 +285,7 @@ body{background:#e8edf5}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100%}}
 .det-ps{display:flex;gap:6px;align-self:flex-end}#psdock .psbtn,#psdock .psdl{display:none!important}
 </style>
+<style>.pbtag{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:700;background:#e4eefc;color:#1f5fbf;vertical-align:1px}.pbtag.ex{background:#fdf1d6;color:#8a5a00}.pbm-t{width:100%;border-collapse:collapse;font-size:13px}.pbm-t th,.pbm-t td{padding:7px 10px;border-bottom:1px solid #e3e8f1;text-align:left}.pbm-t th{background:#0f2547;color:#fff;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}.pbm-t .rt{text-align:right}.pbm-t tr.zhd td{background:#f4f6fb;border-top:2px solid #0f2547}.pbm-t tr.tot td{background:#fbfcfe;font-weight:600}.pbm-t b.ok{color:#0e6b49}.pbm-t b.am{color:#a86a00}.pbm-t b.bd{color:#b4271c}.pbm-t .mut{color:#7a8699}button.lnk{border:0;background:none;color:#1f5fbf;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}</style>
 <style>.lchip{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:600;margin:1px 2px 1px 0;white-space:nowrap}.lchip.sel{background:#e4eefc;color:#1f5fbf}.lchip.wh{background:#ffefd9;color:#a45a00}.lchip.nil{background:#fde3e0;color:#b4271c}.lchip.oth{background:#eceff5;color:#4a5a78}</style>
 <style>.mpb-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px}.mpb-top select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px}.mpb-in{width:150px;text-align:right;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:7px}table.mpb-z,table.mpb-t{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 12px}table.mpb-z th,table.mpb-z td,table.mpb-t th,table.mpb-t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}table.mpb-z .rt,table.mpb-t .rt{text-align:right}table.mpb-z tr.tot td{font-weight:700;border-top:2px solid var(--line)}.pro-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) auto auto;gap:8px;align-items:end;margin:6px 0 12px;padding:12px;border:1px dashed var(--line);border-radius:12px;background:#f8fafd}
 .pro-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2);font-weight:600}.pro-form input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;min-width:0;width:100%;box-sizing:border-box;background:#fff}
@@ -438,6 +439,11 @@ body{background:#e8edf5}
       <div id="sp-body" hidden></div>
     </section>
 
+    <section class="card" id="pbm-card" hidden>
+      <div class="hd"><div><h2>Monitoring salesperson private brand</h2><p class="hint" id="pbm-sub"></p></div></div>
+      <div class="scroll" style="max-height:none"><div id="pbm-body"></div></div>
+    </section>
+
     <section class="card" id="mv-card" hidden>
       <div class="hd"><div><h2>Task Order Movement harian</h2><p class="hint">Item yang terjual (Sales Detail) dicocokkan dengan Stock Movement. Hijau = sudah di-movement, merah = belum. Klik kartu atau baris zonasi untuk melihat detail salesperson dan item.</p></div>
         <div class="ctl"><select id="mv-date" aria-label="Tanggal movement"></select><button type="button" class="btn" id="mv-shot" data-noshot title="Salin gambar HD ke clipboard, lalu tempel di WhatsApp">📷 Print screen</button></div></div>
@@ -529,7 +535,7 @@ body{background:#e8edf5}
 <script src="js/presence.js"></script>
 <script src="js/shot.js"></script>
 <script src="js/hemat.js"></script>
-<script src="js/dashboard.js?v=20261227c"></script>
+<script src="js/dashboard.js?v=20261231"></script>
 <script src="js/fu_admin.js?v=20261217a"></script>
 
 <script src="js/ui_ext.js"></script>
