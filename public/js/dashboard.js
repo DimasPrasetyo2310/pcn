@@ -1022,8 +1022,10 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   el.hidden=false; el.textContent=b.dataset.pbn+' · '+(b.dataset.k==='div'?'PB pembagi: '+nm(v.div):'Exclusive ikut target: '+nm(v.follow)+' · Penanda saja (tanpa target): '+nm(v.mark)); });
 async function renderPbMon(){
   const card=$('pbm-card'); if(!card) return; const ym=(dates[dates.length-1]||'').slice(0,7), d=await pbZone(ym), Z=d&&d.zones;
-  card.hidden=!Z; if(!Z) return;
-  const last=dates[dates.length-1], ds=dates.filter(x=>x.slice(0,7)===ym), fmo=MONFULL[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
+  card.hidden=!Z; if(!Z) return; pbMonFill(Z,days,dates);
+}
+function pbMonFill(Z,days,dates){
+  const ym=(dates[dates.length-1]||'').slice(0,7), last=dates[dates.length-1], ds=dates.filter(x=>x.slice(0,7)===ym), fmo=MONFULL[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
   const act=(id,cats)=>ds.reduce((a,dd)=>{ const q=(days[dd]&&days[dd].people||[]).find(x=>x.id===id), o=q&&q.pbc||{}; return a+Object.keys(o).reduce((s,k)=>s+(cats.has(String(k).toUpperCase())?+o[k]||0:0),0); },0);
   let body='', T=[0,0,0];
   Object.keys(Z).sort().forEach(z=>{ const v=Z[z], cats=new Set((v.cats||[]).map(c=>String(c).toUpperCase())); let zt=0,za=0,zi=0;
@@ -1037,6 +1039,7 @@ async function renderPbMon(){
   $('pbm-body').innerHTML='<table class="pbm-t"><thead><tr><th>Salesperson</th><th class="rt">Hari kerja</th><th class="rt">Target bulan</th><th class="rt">Target / hari</th><th class="rt">Pencapaian MTD</th><th class="rt">%</th><th class="rt">Insentif</th></tr></thead><tbody>'+body
     +'<tr class="tot"><td><b>Total private brand</b></td><td></td><td class="num rt"><b>'+rp(T[0])+'</b></td><td></td><td class="num rt"><b>'+rp(T[1])+'</b></td><td class="num rt"><b>'+(T[0]?(T[1]/T[0]*100).toFixed(1).replace('.',',')+'%':'–')+'</b></td><td class="num rt"><b>'+(T[2]?rp(T[2]):'–')+'</b></td></tr></tbody></table>';
 }
+window.__pbMonFill=pbMonFill; // untuk tes otomatis
 function mpbDraw(){
   const mo=MPB.mo, ms=mpbMonths(), C=mpbCalc(mo), mlab=m=>MONFULL[+m.slice(5,7)-1]+' '+m.slice(0,4);
   const tb=C.zs.reduce((a,z)=>a+C.Z[z].b,0);

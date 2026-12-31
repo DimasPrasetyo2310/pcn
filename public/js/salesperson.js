@@ -261,7 +261,7 @@ function pbtRender(r,byD,last,CM){
   if(p!=null&&p>100){ $('pbt-i').textContent='Rp '+rp(a*rate); $('pbt-in').textContent='pencapaian × '+String(rate*100).replace('.',',')+'%'; }
   else { $('pbt-i').textContent='Rp 0'; $('pbt-in').textContent=tg>a?'kurang Rp '+rp(tg-a)+' lagi ke 100% · insentif berlaku di atas 100%':'insentif berlaku di atas 100%'; }
 }
-window.__pbtRender=pbtRender; // untuk tes otomatis
+window.__pbtRender=pbtRender; window.__spRender=render; // untuk tes otomatis
 function renderApprover(){
   const card=$('ap-card'); if(!card) return;
   if(!APR||!RD||!RD.p){ card.hidden=true; return; }
