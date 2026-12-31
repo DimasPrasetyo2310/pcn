@@ -11,7 +11,8 @@ begin
   assert c->'ZONA 5'->'cats'='["TOOLS"]'::jsonb and (c->'ZONA 5'->>'target')::numeric=143111580, 'zona 5 hanya tools';
   assert (c->'ZONA 1'->>'rate')::numeric=0.0025 and (c->'ZONA 2'->>'rate')::numeric=0.005, 'rate';
   select p->>'id' into id_of from dashboard_schedule s, jsonb_array_elements(s.doc->'people') p where p->>'name'='ABY HEATSAFE';
-  r := public.sp_view_data_raw(k,id_of); assert (r->'pbt'->'2027-01'->>'pd')=(c->'ZONA 2'->>'pd'), 'exclusive ikut target per hari kerja zona';
+  r := public.sp_view_data_raw(k,id_of); assert (r->'pbt'->'2027-01'->>'target')::numeric=(c->'ZONA 2'->>'pm')::numeric, 'exclusive ikut target bulan per orang zona';
+  assert (c->'ZONA 1'->>'pm')::numeric=round(1311925000/11.0), 'zona 1: target dibagi 11 orang';
   select p->>'id' into id_of from dashboard_schedule s, jsonb_array_elements(s.doc->'people') p where p->>'name'='GATOT';
   r := public.sp_view_data_raw(k,id_of); assert jsonb_typeof(r->'pbt') is distinct from 'object', 'Davies tidak boleh mendapat target';
   select p->>'id' into id_of from dashboard_schedule s, jsonb_array_elements(s.doc->'people') p where coalesce(p->>'brand','')<>'PRIVATE BRAND' and p->>'id' not in (select sales_id from pb_exclusive) limit 1;

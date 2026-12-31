@@ -82,7 +82,7 @@ const STUB=`(function(){
       { // kartu Target Private Brand: hanya bila server mengirim pbt; pencapaian = penjualan PB di kategori zona; insentif hanya di atas 100%
         const r=await page.evaluate(()=>{const byD={'2027-01-02':{pbc:{'BATHROOM':60000000,'TOOLS':999}},'2027-01-03':{pbc:{'PLUMBING':45000000}}};
           const R=x=>{__pbtRender({pbt:x},byD,'2027-01-03','2027-01');const c=document.getElementById('pbt-card');return [c.hidden,document.getElementById('pbt-a').textContent,document.getElementById('pbt-i').textContent,document.getElementById('pbt-p').textContent]};
-          const t={pd:3789109,days:25,target:94727725,cats:['BATHROOM','PLUMBING'],rate:0.005};
+          const t={pm:95675000,pd:3827000,days:25,target:94727725,cats:['BATHROOM','PLUMBING'],rate:0.005};
           return [R(null),R({'2027-01':t}),R({'2027-01':Object.assign({},t,{target:120000000})})]});
         if(!r[0][0]) errs.push('kartu target PB tampil untuk sales non-PB');
         if(r[1][0]||!/105\.000\.000/.test(r[1][1])||!/525\.000/.test(r[1][2])) errs.push('kartu target PB (>100%) salah: '+JSON.stringify(r[1]));
