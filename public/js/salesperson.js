@@ -151,6 +151,7 @@ function render(r){
   $('stamp').textContent='Jadwal diunggah: '+st(r.sched_at)+' · Data penjualan diunggah: '+st(r.data_at)+' · Dimuat: '+st(new Date().toISOString());
   $('login').hidden=true;$('view').hidden=false;
   renderApprover();
+  pbtRender(r,byD,last,CM);
   try{window.dispatchEvent(new CustomEvent('sp:render',{detail:{key:KEY,code:CODE,id:p.id,name:p.name}}))}catch(e){}
 }
 
@@ -247,6 +248,20 @@ const AUTO_MOD=100; // MOD otomatis disetujui bila pencapaian harian >= 100%
 function dayPct(d){ if(!RD||!RD.p) return null; const p=RD.p, i=(RD.dates||[]).indexOf(d); if(i<0) return null; if(!isBud(p.c?p.c[i]:'')) return null; const t0=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0), tv=p.tb&&+p.tb[String(d).slice(0,7)], t=tv>0?tv:t0; if(!(t>0)) return null; const x=(RD.sales||[]).find(y=>y.d===d); return (x?Number(x.s)||0:0)/t*100; }
 function todayWIB(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
 function apDay(){ return (RD&&RD.today)||todayWIB(); } // hari H
+// Target Private Brand: hanya sales PB / exclusive yang ikut target (server mengirim pbt hanya untuk mereka)
+function pbtRender(r,byD,last,CM){
+  const card=$('pbt-card'); if(!card) return;
+  const t=r.pbt&&r.pbt[CM]; card.hidden=!t; if(!t) return;
+  const cats=new Set((t.cats||[]).map(x=>String(x).toUpperCase())); let a=0;
+  Object.keys(byD).forEach(d=>{ if(d.slice(0,7)!==CM||(last&&d>last)) return; const o=byD[d].pbc||{}; Object.keys(o).forEach(k=>{ if(cats.has(String(k).toUpperCase())) a+=+o[k]||0; }); });
+  const tg=+t.target||0, p=tg>0?a/tg*100:null, rate=+t.rate||0;
+  $('pbt-sub').textContent=monName(CM)+' · kategori '+[...cats].map(c=>c.toLowerCase()).join(', ')+' · data s.d. '+(last?fdl(last):'–');
+  $('pbt-t').textContent='Rp '+rp(tg); $('pbt-tn').textContent=(t.days||0)+' hari kerja × Rp '+rp(t.pd);
+  $('pbt-a').textContent='Rp '+rp(a); $('pbt-p').textContent=p==null?'–':pct(p);
+  if(p!=null&&p>100){ $('pbt-i').textContent='Rp '+rp(a*rate); $('pbt-in').textContent='pencapaian × '+String(rate*100).replace('.',',')+'%'; }
+  else { $('pbt-i').textContent='Rp 0'; $('pbt-in').textContent=tg>a?'kurang Rp '+rp(tg-a)+' lagi ke 100% · insentif berlaku di atas 100%':'insentif berlaku di atas 100%'; }
+}
+window.__pbtRender=pbtRender; // untuk tes otomatis
 function renderApprover(){
   const card=$('ap-card'); if(!card) return;
   if(!APR||!RD||!RD.p){ card.hidden=true; return; }
