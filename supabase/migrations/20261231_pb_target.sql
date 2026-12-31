@@ -15,7 +15,7 @@ create or replace function public._pb_work(c text) returns boolean language sql 
   select coalesce(upper(btrim(c)),'') !~ '^(|OFF|RO.*|CT|CUTI|MT|MEET)$'
 $$;
 
--- Hitungan satu bulan: per zona target, kategori, pembagi (hari kerja), target per hari kerja; per orang hari kerja & target
+-- Hitungan satu bulan: per zona target, kategori, pembagi; target per orang per bulan = target zona ÷ jumlah pembagi (yang punya hari kerja)
 create or replace function public._pb_calc(p_store text, p_ym text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare s jsonb; r jsonb := '{}'::jsonb; z record;
 begin
@@ -31,12 +31,13 @@ begin
                 from jsonb_array_elements(s->'people') p left join public.pb_exclusive x on x.store_code=p_store and x.sales_id=p->>'id')
     select t.zona, sum(t.target) tg, jsonb_agg(distinct t.cat) cats,
       (select coalesce(sum(days),0) from pp where pp.zona=t.zona and pp.br='PRIVATE BRAND' and pp.follow is null) dd,
+      (select count(*) from pp where pp.zona=t.zona and pp.br='PRIVATE BRAND' and pp.follow is null and pp.days>0) nd,
       (select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',nm,'days',days) order by nm),'[]') from pp where pp.zona=t.zona and pp.br='PRIVATE BRAND' and pp.follow is null) dv,
       (select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',nm,'days',days) order by nm),'[]') from pp where pp.zona=t.zona and pp.follow) fo,
       (select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',nm) order by nm),'[]') from pp where pp.zona=t.zona and pp.follow=false) mk
     from t group by t.zona
   loop
-    r := r || jsonb_build_object(z.zona, jsonb_build_object('target',z.tg,'cats',z.cats,'days',z.dd,'pd',case when z.dd>0 then round(z.tg/z.dd) else 0 end,
+    r := r || jsonb_build_object(z.zona, jsonb_build_object('target',z.tg,'cats',z.cats,'days',z.dd,'n',z.nd,'pm',case when z.nd>0 then round(z.tg/z.nd) else 0 end,
       'div',z.dv,'follow',z.fo,'mark',z.mk,'rate',case when z.zona='ZONA 1' then 0.0025 else 0.005 end));
   end loop;
   return r;
@@ -86,7 +87,8 @@ begin
     c := public._pb_calc(p_store, m); z := c->zn;
     if z is null then continue; end if;
     select count(*) into d from jsonb_array_elements_text(p_sched->'dates') with ordinality x(v,o) where left(v,7)=m and public._pb_work(p_p->'c'->>(o::int-1));
-    r := r || jsonb_build_object(m, jsonb_build_object('pd',z->'pd','days',d,'target',case when (z->>'days')::numeric>0 then round((z->>'target')::numeric*d/(z->>'days')::numeric) else 0 end,'cats',z->'cats','rate',z->'rate'));
+    -- target bulan sama untuk tiap sales (target zona ÷ jumlah pembagi); target harian = target bulan ÷ hari kerja sendiri
+    r := r || jsonb_build_object(m, jsonb_build_object('pm',case when d>0 then z->'pm' else '0'::jsonb end,'pd',case when d>0 then round((z->>'pm')::numeric/d) else 0 end,'days',d,'target',case when d>0 then (z->>'pm')::numeric else 0 end,'cats',z->'cats','rate',z->'rate'));
   end loop;
   return case when r='{}'::jsonb then null else r end;
 end $$;

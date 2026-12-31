@@ -256,7 +256,7 @@ function pbtRender(r,byD,last,CM){
   Object.keys(byD).forEach(d=>{ if(d.slice(0,7)!==CM||(last&&d>last)) return; const o=byD[d].pbc||{}; Object.keys(o).forEach(k=>{ if(cats.has(String(k).toUpperCase())) a+=+o[k]||0; }); });
   const tg=+t.target||0, p=tg>0?a/tg*100:null, rate=+t.rate||0;
   $('pbt-sub').textContent=monName(CM)+' · kategori '+[...cats].map(c=>c.toLowerCase()).join(', ')+' · data s.d. '+(last?fdl(last):'–');
-  $('pbt-t').textContent='Rp '+rp(tg); $('pbt-tn').textContent=(t.days||0)+' hari kerja × Rp '+rp(t.pd);
+  $('pbt-t').textContent='Rp '+rp(tg); $('pbt-tn').textContent='÷ '+(t.days||0)+' hari kerja = Rp '+rp(t.pd)+' per hari';
   $('pbt-a').textContent='Rp '+rp(a); $('pbt-p').textContent=p==null?'–':pct(p);
   if(p!=null&&p>100){ $('pbt-i').textContent='Rp '+rp(a*rate); $('pbt-in').textContent='pencapaian × '+String(rate*100).replace('.',',')+'%'; }
   else { $('pbt-i').textContent='Rp 0'; $('pbt-in').textContent=tg>a?'kurang Rp '+rp(tg-a)+' lagi ke 100% · insentif berlaku di atas 100%':'insentif berlaku di atas 100%'; }
