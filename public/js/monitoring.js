@@ -895,9 +895,37 @@ $('tg').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;co
 $('kpis').addEventListener('click',e=>{const k=e.target.closest('.kpi[data-kpi]');if(k)openKpi(k.dataset.kpi)});
 $('kpis').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const k=e.target.closest('.kpi[data-kpi]');if(k){e.preventDefault();openKpi(k.dataset.kpi)}});
 
-/* Ekspor cadangan: seluruh tabel monitoring dalam satu file JSON */
-$('bkBtn').addEventListener('click',async()=>{
-  const b=$('bkBtn'), old=b.textContent; b.disabled=true; b.textContent='Mengekspor…';
+/* Ekspor Excel per zona (susunan tabel ada di mon_export.js) */
+let EXZ=0;
+function exRender(){
+  const r=monExport.monExportRange(from,to);
+  $('exZ').innerHTML=[0,1,2,3,4,5].map(z=>'<button type="button" class="chip" data-z="'+z+'" aria-pressed="'+(z===EXZ)+'">'+(z?'Zona '+z:'Semua zona')+'</button>').join('');
+  $('exSub').textContent='Kolom harian '+fdy(r.from)+' – '+fdy(r.to)+' · MTD '+fdy(r.m1)+' – '+fdy(r.to)+(from<r.m1?' (rentang lintas bulan: dipakai bulan dari tanggal akhir)':'');
+}
+const exClose=()=>{$('exOv').hidden=true};
+const exLib=()=>new Promise((ok,no)=>{if(window.ExcelJS)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=()=>ok();s.onerror=()=>no(new Error('pustaka Excel gagal dimuat, periksa koneksi'));document.head.appendChild(s)});
+$('bkBtn').addEventListener('click',()=>{if(!from||!to)return;$('exNote').textContent='';exRender();$('exOv').hidden=false});
+$('exZ').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b){EXZ=+b.dataset.z;exRender()}});
+$('exClose').addEventListener('click',exClose);
+$('exOv').addEventListener('click',e=>{if(e.target===$('exOv'))exClose()});
+$('exGo').addEventListener('click',async()=>{
+  const b=$('exGo'), note=$('exNote'), R=monExport.monExportRange(from,to), z=EXZ; b.disabled=true; note.textContent='Mengambil data…';
+  try{
+    const [pk]=await Promise.all([SB.rpc('mtd_pack',{p_store:STORE,p_from:R.m1,p_to:R.to}),exLib()]);
+    if(pk.error)throw pk.error;
+    if(!pk.data||!pk.data.catd.some(x=>x[0]>=R.m1))throw new Error('belum ada data penjualan pada bulan ini');
+    const days=pk.data.day.map(x=>x[0]).filter(d=>d>=R.m1&&d<=R.to), sp=await kcSalper(days);
+    note.textContent='Menyusun Excel…';
+    const sh=monExport.monExportSheets({zona:z,from,to,pack:pk.data,people:sp?sp.list:[],zn,budgetDay,budCats:[...new Set([...BM.keys()].map(k=>k.split('|').slice(2).join('|')))]});
+    const url=URL.createObjectURL(await monExport.monExportBlob(sh,'MITRA10 Percetakan Negara')), a=document.createElement('a');
+    a.href=url;a.download='Pencapaian '+(z?'Zona '+z:'Semua Zona')+' MTD '+R.to+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    note.textContent='Excel terunduh: '+a.download;
+  }catch(err){note.textContent='Gagal mengekspor: '+((err&&err.message)||err)}
+  b.disabled=false;
+});
+/* Cadangan lengkap: seluruh tabel monitoring dalam satu file JSON */
+$('exJson').addEventListener('click',async()=>{
+  const b=$('exJson'), old=b.textContent; b.disabled=true; b.textContent='Mengekspor…';
   const T=[['store_daily',['sale_date']],['store_day_category',['sale_date','category']],['store_day_brand',['sale_date','category','master_brand']],['store_day_dim',['sale_date','dim','dim_value']],['store_day_detail',['sale_date','category','sub_category','func','sub_func','master_brand','brand','source_type','master_type_brand']],['store_budget_monthly',['year','month','category']],['store_budget_phasing',['phase_date']]];
   try{
     const out={dibuat:new Date().toISOString(),toko:STORE,tabel:{}};
@@ -1117,7 +1145,7 @@ async function kcSalper(days){
       if(!cov||!(t>0)) return;
       sl=SPS.get(e.id)||0;
       n++; if(sl>=t) hi++;
-      list.push({name:e.name||e.id,zona:e.zona||'',cat:e.cat||'',t,sl,ach:sl/t});
+      list.push({id:e.id,brand:e.brand||'',name:e.name||e.id,zona:e.zona||'',cat:e.cat||'',t,sl,ach:sl/t});
     });
     return n?{n,hi,pc:hi/n,list}:null;
   })();
@@ -1468,7 +1496,7 @@ $('waCopy').addEventListener('click',()=>copyTxt('waText','waMsg'));
 $('waSend').addEventListener('click',()=>{window.open('https://wa.me/?text='+encodeURIComponent($('waText').value),'_blank','noopener')});
 $('brClose').addEventListener('click',closeBrand);
 $('brOv').addEventListener('click',e=>{if(e.target===$('brOv'))closeBrand()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('spOv').hidden){$('spOv').hidden=true}else if(!$('simOv').hidden){$('simOv').hidden=true;document.body.style.overflow=''}else if(!$('itOv').hidden)closeItems();else if(!$('brOv').hidden)closeBrand()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('exOv').hidden){exClose()}else if(!$('spOv').hidden){$('spOv').hidden=true}else if(!$('simOv').hidden){$('simOv').hidden=true;document.body.style.overflow=''}else if(!$('itOv').hidden)closeItems();else if(!$('brOv').hidden)closeBrand()});
 $('brShot').addEventListener('click',()=>runShot($('brShot'),$('brPanel'),1140,'brand-'+String(brCat||'kategori').toLowerCase().replace(/\W+/g,'-')+'.png'));
 $('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const r=presetRange(c.dataset.p);setRange(r[0],r[1])});
 

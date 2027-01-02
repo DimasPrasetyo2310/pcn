@@ -45,5 +45,7 @@ jobs:
         run: node tests/docrender.js
       - name: Jadwal zona, toko tutup
         run: node tests/zonalibur.js
+      - name: Ekspor Excel per zona
+        run: node tests/ekspor.js
       - name: Smoke test semua halaman
         run: node tests/smoke.js

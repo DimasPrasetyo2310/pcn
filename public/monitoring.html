@@ -418,7 +418,7 @@ table.rgt .rneg{color:#c0392b;font-weight:700}table.rgt td.tot .rneg{color:#ff9b
     <div class="up" id="upbox" hidden>
       <button type="button" class="btn primary" id="upBtn">Unggah database</button>
       <button type="button" class="btn" id="simBtn" hidden>Simulasi budget</button>
-      <button type="button" class="chip" id="bkBtn" title="Unduh salinan seluruh data monitoring sebagai satu file JSON">Ekspor cadangan</button>
+      <button type="button" class="chip" id="bkBtn" title="Unduh laporan pencapaian per zona dalam file Excel">Ekspor cadangan</button>
       <input type="file" id="file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods,.fods,.csv,.txt" multiple hidden>
       <span class="hint2" id="uphint">Tersimpan di Supabase, dilihat seluruh tim.</span>
     </div>
@@ -554,6 +554,14 @@ table.rgt .rneg{color:#c0392b;font-weight:700}table.rgt td.tot .rneg{color:#ff9b
   <p class="hint simnote" id="simNote">Hanya admin. Hari abu-abu sudah lewat (aktual). Isi <b>Budget simulasi</b> dengan angka penuh (contoh 1000000000); kosongkan untuk memakai budget resmi hari itu. Kolom zona membagi budget simulasi sesuai porsi budget resmi tiap zona bulan ini. Tidak mengubah budget resmi.</p>
   <div class="br-body"><div class="tbl"><table class="simtb"><thead><tr id="simHead"></tr></thead><tbody id="simRows"></tbody></table></div></div>
 </div></div>
+<div class="br-ov" id="exOv" style="z-index:2000" hidden><div class="br-panel" role="dialog" aria-modal="true" aria-labelledby="exTitle" style="width:min(520px,100%)">
+  <div class="br-head"><div><h2 id="exTitle">Ekspor Excel per zona</h2><p class="tg-period" id="exSub"></p></div>
+    <div class="br-tools"><button type="button" class="chip" id="exClose">Tutup</button></div></div>
+  <div class="chips" id="exZ" role="group" aria-label="Pilih zona"></div>
+  <p class="hint">Isi file, 4 sheet: kategori harian s.d. MTD, master brand vs tahun lalu, detail item vs tahun lalu, dan salesperson dari pencapaian tertinggi.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" id="exGo">Unduh Excel</button><button type="button" class="btn sm" id="exJson" title="Salinan seluruh data monitoring dalam satu file JSON">Cadangan lengkap (JSON)</button></div>
+  <p class="hint" id="exNote" role="status"></p>
+</div></div>
 <div class="br-ov" id="spOv" hidden><div class="br-panel" id="spCard" role="dialog" aria-modal="true" aria-labelledby="spTitle">
   <div class="br-head"><div><h2 id="spTitle">Budget hari event per salesperson</h2><p class="tg-period" id="spSub"></p></div>
     <div class="br-tools"><button type="button" class="chip" id="spApply">Terapkan ke dashboard salesperson</button><button type="button" class="chip" id="spShot">Salin gambar</button><button type="button" class="chip" id="spClose">Tutup</button></div></div>
@@ -575,7 +583,8 @@ table.rgt .rneg{color:#c0392b;font-weight:700}table.rgt td.tot .rneg{color:#ff9b
 <script src="js/mtd_ppt.js?v=20270102a"></script>
 <script src="js/pb_ppt.js"></script>
 <script src="js/ui_ext.js"></script>
-<script src="js/monitoring.js?v=202701021500"></script>
+<script src="js/mon_export.js?v=202701021600"></script>
+<script src="js/monitoring.js?v=202701021600"></script>
   <div class="br-kpi" id="brKpi"></div>
   <div class="br-body" id="brBody"></div>
 </div></div>
