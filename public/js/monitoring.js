@@ -1111,9 +1111,9 @@ async function kcSalper(days){
     let n=0,hi=0; const list=[];
     sch.people.forEach(e=>{
       if(KCRS.includes(e.id)) return;
-      const tpe=e.tpd>0?e.tpd:(e.tpm>0?e.tpm/30:0); if(!(tpe>0)) return;
+      const tpe0=e.tpd>0?e.tpd:(e.tpm>0?e.tpm/30:0), tpeB=d=>{const v=e.tb&&+e.tb[d.slice(0,7)];return v>0?v:tpe0}; /* target sesuai bulannya */
       let t=0,cov=0,sl=0;
-      days.forEach(d=>{const i=sch.dates.indexOf(d);if(i<0||d.slice(5)==='01-01')return;/* 1 Januari toko tutup */cov++;if(String((e.c||[])[i]==null?'':(e.c||[])[i]).trim()!=='')t+=tpe /* budget harian di semua hari berkode jadwal */});
+      days.forEach(d=>{const i=sch.dates.indexOf(d);if(i<0||d.slice(5)==='01-01')return;/* 1 Januari toko tutup */cov++;if(String((e.c||[])[i]==null?'':(e.c||[])[i]).trim()!=='')t+=tpeB(d) /* budget harian di semua hari berkode jadwal */});
       if(!cov||!(t>0)) return;
       sl=SPS.get(e.id)||0;
       n++; if(sl>=t) hi++;
