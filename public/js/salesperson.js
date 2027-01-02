@@ -44,8 +44,9 @@ function render(r){
   const tpe0=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0);
   // budget harian per bulan (otomatis: budget zona ÷ MPP ÷ 30); bulan tanpa data pakai target jadwal
   const OV=r.ov||{}; // budget hari event dari Simulasi budget (admin) menggantikan budget harian biasa
-  const tpeReg=d=>{ const v=p.tb&&+p.tb[String(d||'').slice(0,7)]; return v>0?v:tpe0; };
-  const tpeAt=d=>OV[d]!=null?+OV[d]:tpeReg(d); // harian pakai budget event; MTD/bulan tetap budget reguler (tpeReg)
+  const tutup=d=>String(d||'').slice(5)==='01-01'; // 1 Januari toko tutup: tidak ada budget walau berkode OFF
+  const tpeReg=d=>{ if(tutup(d)) return 0; const v=p.tb&&+p.tb[String(d||'').slice(0,7)]; return v>0?v:tpe0; };
+  const tpeAt=d=>!tutup(d)&&OV[d]!=null?+OV[d]:tpeReg(d); // harian pakai budget event; MTD/bulan tetap budget reguler (tpeReg)
   const tpe=tpeAt(last);
   $('v-name').textContent=p.name||'';
   $('v-code').textContent=p.id||'';
@@ -245,7 +246,7 @@ async function initApprover(){
   try{ const {data}=await SB.rpc('sp_approvers',{p_key:KEY}); if(data&&data.ok){ APR={tl:data.tl||[],mod:data.mod||[]}; renderApprover(); } }catch(e){}
 }
 const AUTO_MOD=100; // MOD otomatis disetujui bila pencapaian harian >= 100%
-function dayPct(d){ if(!RD||!RD.p) return null; const p=RD.p, i=(RD.dates||[]).indexOf(d); if(i<0) return null; if(!isBud(p.c?p.c[i]:'')) return null; const t0=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0), tv=p.tb&&+p.tb[String(d).slice(0,7)], t=tv>0?tv:t0; if(!(t>0)) return null; const x=(RD.sales||[]).find(y=>y.d===d); return (x?Number(x.s)||0:0)/t*100; }
+function dayPct(d){ if(!RD||!RD.p||String(d).slice(5)==='01-01') return null; const p=RD.p, i=(RD.dates||[]).indexOf(d); if(i<0) return null; if(!isBud(p.c?p.c[i]:'')) return null; const t0=p.tpd>0?p.tpd:(p.tpm>0?p.tpm/30:0), tv=p.tb&&+p.tb[String(d).slice(0,7)], t=tv>0?tv:t0; if(!(t>0)) return null; const x=(RD.sales||[]).find(y=>y.d===d); return (x?Number(x.s)||0:0)/t*100; }
 function todayWIB(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
 function apDay(){ return (RD&&RD.today)||todayWIB(); } // hari H
 // Target Private Brand: hanya sales PB / exclusive yang ikut target (server mengirim pbt hanya untuk mereka)

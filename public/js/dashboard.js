@@ -335,7 +335,8 @@ function setSched(s){
 // Budget hari event dari Simulasi budget (sp_budget_override, hanya admin yang bisa mengubah) menggantikan budget harian biasa
 let OVB=new Map();
 // reg=true: budget reguler tanpa budget event (untuk MTD/bulan)
-function tpeOn(e,d,reg){ const o=reg?null:e&&OVB.get(e.id+'|'+d); if(o!=null) return o; const t=e&&e.tpeM&&e.tpeM[String(d||'').slice(0,7)]; return t!=null?t:((e&&e.tpe)||0); }
+// 1 Januari toko tutup: tidak ada budget walau jadwalnya berkode OFF
+function tpeOn(e,d,reg){ if(String(d||'').slice(5)==='01-01') return 0; const o=reg?null:e&&OVB.get(e.id+'|'+d); if(o!=null) return o; const t=e&&e.tpeM&&e.tpeM[String(d||'').slice(0,7)]; return t!=null?t:((e&&e.tpe)||0); }
 function targetOf(e,sel){
   let target=0, wd=0, cov=0;
   sel.forEach(d=>{ const c=e.by[d]; if(!c) return; cov++; if(isBud(c)){ target+=tpeOn(e,d,sel.length>1); } if(isWork(c)) wd++; });
@@ -774,7 +775,7 @@ function lowLayout(){
   sd.forEach(d=>{ hdr.push('SHIFT','BUDGET','ACHIEV','%'); lab.push(dl(d),'','',''); });
   hdr.push('TARGET s/d '+lowTL(),'ACTUAL','ACHIEVEMENT'); lab.push('TOTAL','','');
   const rows=lowInfo.rows.map((p,k)=>{ const R=7+k, x=[p.id,p.name,p.zona||'',p.cat||''], bs=[], as=[];
-    sd.forEach((d,i)=>{ const c=LC+4*i, bC=colL(c+1)+R, aC=colL(c+2)+R; x.push(p.codes[i]||'', isBud(p.codes[i])?Math.round(p.tpd):0, null, '=IF('+bC+'>0,N('+aC+')/'+bC+',0)'); bs.push(bC); as.push(aC); });
+    sd.forEach((d,i)=>{ const c=LC+4*i, bC=colL(c+1)+R, aC=colL(c+2)+R; x.push(p.codes[i]||'', isBud(p.codes[i])&&d.slice(5)!=='01-01'?Math.round(p.tpd):0, null, '=IF('+bC+'>0,N('+aC+')/'+bC+',0)'); bs.push(bC); as.push(aC); });
     x.push('=SUM('+bs.join(',')+')','=SUM('+as.join(',')+')','=IF('+colL(T)+R+'>0,'+colL(T+1)+R+'/'+colL(T)+R+',0)');
     return x; });
   const per='MTD '+fd(lowInfo.from,{day:'numeric',month:'short'})+' sampai '+fd(lowInfo.to,{day:'numeric',month:'short',year:'numeric'});

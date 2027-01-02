@@ -430,6 +430,9 @@ async function unchangedDates(r){
   return same;
 }
 /* Unggah per potongan: 3 jalur paralel, otomatis coba ulang bila koneksi putus ("Failed to fetch") */
+/* Kategori budget tahun y yang tersimpan tetapi tidak ada di file baru: harus dihapus, kalau tidak ikut menambah total */
+const budGone=(bm,rows,y)=>{const ada=new Set(rows.filter(x=>x.year===+y).map(x=>x.category));return [...new Set([...bm.keys()].map(k=>k.split('|')).filter(p=>+p[0]===+y).map(p=>p.slice(2).join('|')))].filter(c=>!ada.has(c)).sort()};
+window.__budGone=budGone; // untuk tes otomatis
 async function upsertChunks(table,rows,conflict){
   const SZ=1000, chunks=[]; for(let i=0;i<rows.length;i+=SZ) chunks.push(rows.slice(i,i+SZ));
   let next=0;
@@ -658,9 +661,11 @@ async function doUpload(files){
         if(error)throw error; if(!data||!data.ok)throw new Error(data&&data.err==='role'?'hanya admin yang bisa menyimpan target private brand':'target private brand tidak tersimpan');
         parts.push('Target Private Brand '+r.year+': '+nf.format(data.rows)+' baris'+(ex?' · exclusive '+ex.rows.length+' orang':'')); }
       else if(r.kind==='budget'){
-        const chg=(r.years||[r.year]).map(y=>[y,[...BM].filter(([k])=>+k.split('|')[0]===+y).reduce((a,[,v])=>a+v,0),r.rows.filter(x=>x.year===+y).reduce((a,x)=>a+x.budget,0)]).filter(([,o,n])=>o&&Math.abs(o-n)>1);
-        if(chg.length&&!confirm(chg.map(([y,o,n])=>'Budget tahun '+y+' sudah ada (total Rp '+nf.format(o)+'), akan DIGANTI menjadi Rp '+nf.format(n)+'.').join('\n')+'\nFile: '+r.name+'\n\nPastikan kolom TAHUN benar. Lanjutkan?')){bad.push('Dibatalkan: '+r.name+' (budget '+r.year+' tidak diganti)');continue}
-        await upsertChunks('store_budget_monthly',r.rows,'store_code,year,month,category');parts.push('Budget '+r.year+': '+r.rows.length+' angka bulanan')}
+        const chg=(r.years||[r.year]).map(y=>[y,[...BM].filter(([k])=>+k.split('|')[0]===+y).reduce((a,[,v])=>a+v,0),r.rows.filter(x=>x.year===+y).reduce((a,x)=>a+x.budget,0),budGone(BM,r.rows,y)]).filter(([,o,n,g])=>o&&(Math.abs(o-n)>1||g.length));
+        if(chg.length&&!confirm(chg.map(([y,o,n,g])=>'Budget tahun '+y+' sudah ada (total Rp '+nf.format(o)+'), akan DIGANTI menjadi Rp '+nf.format(n)+'.'+(g.length?'\nKategori yang tidak ada di file akan DIHAPUS untuk tahun '+y+': '+g.join(', ')+'.':'')).join('\n')+'\nFile: '+r.name+'\n\nPastikan kolom TAHUN benar. Lanjutkan?')){bad.push('Dibatalkan: '+r.name+' (budget '+r.year+' tidak diganti)');continue}
+        await upsertChunks('store_budget_monthly',r.rows,'store_code,year,month,category');
+        for(const [y,,,g] of chg) if(g.length){const {error:e1}=await SB.from('store_budget_monthly').delete().eq('store_code',STORE).eq('year',+y).in('category',g);if(e1)throw e1}
+        parts.push('Budget '+r.year+': '+r.rows.length+' angka bulanan')}
       else if(r.kind==='kpibudget'){await upsertChunks('store_budget_kpi_daily',r.rows,'store_code,budget_date');if(r.phase&&r.phase.length){await upsertChunks('store_budget_phasing',r.phase,'store_code,phase_date');parts.push('Budget harian (persentase) '+r.month+': '+r.phase.length+' hari, ikut dari file budget KPI')}parts.push('Budget traffic, invoice, basket, protection '+r.month+': '+r.rows.length+' hari')}
       else if(r.kind==='phasing'){await upsertChunks('store_budget_phasing',r.rows,'store_code,phase_date');parts.push('Budget harian '+r.month+': '+r.rows.length+' hari')}
       else{
@@ -1108,7 +1113,7 @@ async function kcSalper(days){
       if(KCRS.includes(e.id)) return;
       const tpe=e.tpd>0?e.tpd:(e.tpm>0?e.tpm/30:0); if(!(tpe>0)) return;
       let t=0,cov=0,sl=0;
-      days.forEach(d=>{const i=sch.dates.indexOf(d);if(i<0)return;cov++;if(String((e.c||[])[i]==null?'':(e.c||[])[i]).trim()!=='')t+=tpe /* budget harian di semua hari berkode jadwal */});
+      days.forEach(d=>{const i=sch.dates.indexOf(d);if(i<0||d.slice(5)==='01-01')return;/* 1 Januari toko tutup */cov++;if(String((e.c||[])[i]==null?'':(e.c||[])[i]).trim()!=='')t+=tpe /* budget harian di semua hari berkode jadwal */});
       if(!cov||!(t>0)) return;
       sl=SPS.get(e.id)||0;
       n++; if(sl>=t) hi++;

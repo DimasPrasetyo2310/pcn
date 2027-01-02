@@ -97,7 +97,7 @@ async function load(){
   const tf=a=>a&&a[0]>0?a[0]:(a&&a[1]>0?a[1]/30:0);
   const ppl=[];
   (doc.people||[]).forEach(e=>{if(RESIGNED.has(e.id))return;const tpe=e.tpd>0?e.tpd:(e.tpm>0?e.tpm/30:0);const thm=doc.th&&doc.th[MONTH]&&doc.th[MONTH][e.id];const tp=thm?tf(thm):tpe;
-    let target=0,cov=0,remW=0,remB=0;dates.forEach((d,i)=>{if(d.slice(0,7)!==MONTH)return;const c=(e.c||[])[i];if(d<=to){if(c){cov++;if(isBud(c))target+=tp}}else{if(isWork(c))remW++;if(isBud(c))remB++}});
+    let target=0,cov=0,remW=0,remB=0;dates.forEach((d,i)=>{if(d.slice(0,7)!==MONTH||d.slice(5)==='01-01')return;/* 1 Januari toko tutup */const c=(e.c||[])[i];if(d<=to){if(c){cov++;if(isBud(c))target+=tp}}else{if(isWork(c))remW++;if(isBud(c))remB++}});
     if(!(target>0))return;const x=sales.get(e.id);const s=x?x.s:0;
     ppl.push({id:e.id,name:nm(e.name||(x&&x.name)||e.id),zona:zn(e.zona),cat:e.cat||'',brand:e.brand||'',tp,target,sales:s,ach:s/target*100,remW,remB,fullTarget:target+remB*tp})});
   SP={ppl,hasSch:dates.some(d=>d.slice(0,7)===MONTH)};

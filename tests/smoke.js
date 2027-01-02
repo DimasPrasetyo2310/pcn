@@ -48,6 +48,9 @@ const STUB=`(function(){
         const t=[['Category','TAHUN ','JAN','FEB'],['TOOLS',2027,100,200],['PAINT',2026,5,6],['total',null,105,206],['GRAND TOTAL',2026,105,206]];
         let tr; try{const o=__parseSheet({name:'budget-2025.xlsx'},t,'Budget Cat');tr=[o.year,o.rows.length,o.rows[0].year,o.rows[0].month,o.rows[0].budget,o.rows[2].year,o.rows[2].budget].join('|')}catch(e){tr='ERR:'+e.message}
         return [y('Template Breakdown Budget Year 2027 (1).xlsx','Budget Cat'),y('budget.xlsx','Budget 2026'),y('budget.xlsx','Budget Cat'),tr]});
+      const gone=await page.evaluate(()=>{const bm=new Map([['2027|1|PAINT AND SUNDRIES',5],['2027|1|MISCELLANEOUS',5],['2027|2|MISCELLANEOUS',5],['2026|1|KITCHEN',5]]);
+        const f=[{year:2027,month:1,category:'PAINT AND SUNDRIES',budget:5}];return JSON.stringify([__budGone(bm,f,2027),__budGone(bm,f.concat({year:2027,month:1,category:'MISCELLANEOUS',budget:1}),2027)])});
+      if(gone!=='[["MISCELLANEOUS"],[]]') errs.push('kategori budget lama yang harus dihapus salah: '+gone);
       if(r[3]!=='2026, 2027|4|2027|1|100|2026|5') errs.push('budget dengan kolom TAHUN salah dibaca: '+r[3]);
       const pb=await page.evaluate(()=>{const t=[['BUDGET PRIVATE BRAND '],['Item Category','ZONASI','cont% 2027','JAN','FEB'],['TOOLS','ZONA 5 ',0.05,143111580,134248032],['PAINT AND SUNDRIES','ZONA 5',0.03,66810720,0],[' TOTAL',null,1,1,1]];
         const x=[['Salesperson ID','Nama','Zona','Target PB'],['S10005-0000000546','ABY HEATSAFE','ZONA 2','YA'],['S10005-0000000577','GATOT','ZONA 5','TIDAK']];
