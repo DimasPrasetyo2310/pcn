@@ -337,6 +337,8 @@ let OVB=new Map();
 // reg=true: budget reguler tanpa budget event (untuk MTD/bulan)
 // 1 Januari toko tutup: tidak ada budget walau jadwalnya berkode OFF
 function tpeOn(e,d,reg){ if(String(d||'').slice(5)==='01-01') return 0; const o=reg?null:e&&OVB.get(e.id+'|'+d); if(o!=null) return o; const t=e&&e.tpeM&&e.tpeM[String(d||'').slice(0,7)]; return t!=null?t:((e&&e.tpe)||0); }
+// target harian untuk ditampilkan: sesuai bulan rentang yang dipilih, bukan selalu bulan berjalan
+function tpeSel(e){ const d=curSel&&curSel[curSel.length-1], t=d&&e.tpeM&&e.tpeM[d.slice(0,7)]; return t!=null?t:e.tpe; }
 function targetOf(e,sel){
   let target=0, wd=0, cov=0;
   sel.forEach(d=>{ const c=e.by[d]; if(!c) return; cov++; if(isBud(c)){ target+=tpeOn(e,d,sel.length>1); } if(isWork(c)) wd++; });
@@ -346,14 +348,14 @@ function applyTargets(sel){
   curSel=sel;
   P.forEach(p=>{
     const e=SCHM[p.id];
-    if(e){ Object.assign(p, targetOf(e,sel), {zona:e.zona, brand:e.brand, hasSch:true, tpe:e.tpe, wdays:e.wdays}); }
+    if(e){ Object.assign(p, targetOf(e,sel), {zona:e.zona, brand:e.brand, hasSch:true, tpe:tpeSel(e), wdays:e.wdays}); }
     else { p.target=null; p.wd=0; p.cov=0; p.code=''; p.zona=''; p.hasSch=false; }
   });
   const have=new Set(P.map(p=>p.id));
   Object.values(SCHM).forEach(e=>{
     if(have.has(e.id)) return;
     const t=targetOf(e,sel);
-    if(t.target>0) P.push(Object.assign({id:e.id,name:e.name||e.id,role:'Sales',sales:0,qty:0,receipts:0,lines:0,disc:0,cats:{},cat:'',avg:0,zona:e.zona,brand:e.brand,hasSch:true,tpe:e.tpe,wdays:e.wdays},t));
+    if(t.target>0) P.push(Object.assign({id:e.id,name:e.name||e.id,role:'Sales',sales:0,qty:0,receipts:0,lines:0,disc:0,cats:{},cat:'',avg:0,zona:e.zona,brand:e.brand,hasSch:true,tpe:tpeSel(e),wdays:e.wdays},t));
   });
   P.sort((a,b)=>b.sales-a.sales); P.forEach((p,i)=>{ p.rank=i+1; });
 }
@@ -564,7 +566,7 @@ function nonBrand(p){ const b=brandSales(p); return b<0? -1 : Math.max(0,p.sales
 function brandTip(p){ const e=Object.entries(p.brands||{}).sort((a,b)=>b[1]-a[1]); if(!e.length) return 'Belum ada rincian master brand'; return 'Master brand yang dijual: '+e.slice(0,8).map(x=>title(x[0])+' '+rp(x[1])).join(' · ')+(e.length>8?' · +'+(e.length-8)+' lainnya':''); }
 const shortD = d => d? fd(d,{day:'numeric',month:'short'}) : '';
 function ghost(e){
-  return Object.assign({id:e.id,name:e.name||e.id,role:'Sales',sales:0,qty:0,receipts:0,lines:0,disc:0,cats:{},cat:'',avg:0,zona:e.zona,brand:e.brand,hasSch:true,rank:null,tpe:e.tpe,wdays:e.wdays}, targetOf(e,curSel));
+  return Object.assign({id:e.id,name:e.name||e.id,role:'Sales',sales:0,qty:0,receipts:0,lines:0,disc:0,cats:{},cat:'',avg:0,zona:e.zona,brand:e.brand,hasSch:true,rank:null,tpe:tpeSel(e),wdays:e.wdays}, targetOf(e,curSel));
 }
 function renderSchFilter(){
   const box=$('schf');
